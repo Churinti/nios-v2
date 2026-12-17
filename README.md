@@ -9,8 +9,9 @@
 [![CI Status](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
-[![Tests](https://img.shields.io/badge/tests-747%20passed-brightgreen)](tests/)
-[![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-751%20passed-brightgreen)](tests/)
+[![Coverage](https://img.shields.io/badge/coverage-93.13%25-brightgreen)](tests/)
+[![Apoie o projeto](https://img.shields.io/badge/Apoie%20o%20projeto-Pix%20%7C%20BMC-ff69b4?style=flat-square)](docs/SUPPORT.md)
 
 ---
 
@@ -33,6 +34,7 @@ By Paul Gonçalves
 - [📊 Resultados reais (V2)](#-resultados-reais-v2)
 - [🗺️ Roadmap v2.0](#️-roadmap-v20)
 - [🤝 Contribuição](#-contribuição)
+- [💚 Apoie o projeto](#-apoie-o-projeto)
 - [📄 Licença](#-licença)
 
 ---
@@ -164,7 +166,7 @@ NIOS_v2/
 │   ├── benchmark_eegbci.py          # Benchmark no PhysioNet EEGBCI
 │   ├── validate_ea_physionet.py     # Valida o EA no PhysionetMI (v2.11)
 │   └── quality_gate.py              # Gate único de qualidade (v2.11)
-├── tests/                      # 747 testes unitários e de integração
+├── tests/                      # 751 testes unitários e de integração
 │   ├── test_basic.py
 │   ├── test_benchmark.py
 │   ├── test_firewall.py
@@ -601,7 +603,7 @@ parado, com aviso explícito.
 ### 1. Clonar o repositório
 
 ```bash
-git clone https://github.com/nios-team/nios.git
+git clone https://github.com/Churinti/nios-v2.git
 cd NIOS_v2
 ```
 
@@ -765,7 +767,7 @@ pytest tests/e2e/ -v
 ### Resultado Esperado
 
 ```
-747 passed in ~70s
+751 passed in ~65s
 ```
 
 Os testes de rede/dataset são opt-in: a suíte roda offline e o benchmark real é executado por script.
@@ -776,7 +778,7 @@ Para medir cobertura:
 pytest tests/ --cov=src/nios --cov-report=term
 ```
 
-Cobertura atual: **93,11%** (gate `--cov-fail-under=93` no CI e no comando local abaixo).
+Cobertura atual: **93,13%** (gate `--cov-fail-under=93` no CI e no comando local abaixo).
 
 ```bash
 pytest tests/ --cov=src --cov-fail-under=92 -q
@@ -1216,6 +1218,23 @@ Seguindo convenções de commits semânticos:
 - `feature/*` — Novas funcionalidades
 - `fix/*` — Correções de bugs
 - `release/*` — Preparação de releases
+
+---
+
+## 💚 Apoie o projeto
+
+O NIOS é gratuito, sem anúncios e sem paywall. Se ele ajudou no seu estudo ou no
+seu trabalho, você pode apoiar o projeto por **Pix** ou **Buy Me a Coffee**.
+
+- **Pix:** chave aleatória `319c34c1-f659-443c-ad41-753acc89dafb` (titular: Paul Gonçalves)
+- **Buy Me a Coffee:** [buymeacoffee.com/cervejahulc](https://buymeacoffee.com/cervejahulc)
+
+O apoio é **voluntário** e **não compra** prioridade, consultoria, suporte nem
+influência nos resultados. A licença continua MIT. O valor ajuda a pagar dados e
+computação para validações maiores (por exemplo, os 20 ou 54 sujeitos do
+Lee2019_MI) e, no futuro, hardware real de teste.
+
+Detalhes, titularidade da chave e o que o apoio não compra: [`docs/SUPPORT.md`](docs/SUPPORT.md).
 
 ---
 
