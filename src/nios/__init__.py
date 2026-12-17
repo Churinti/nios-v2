@@ -183,7 +183,6 @@ __all__ = [
     "NeuralSignal",
     "NeurofeedbackEngine",
     "NeurofeedbackProtocol",
-    "NeurofeedbackProtocol",
     "PlasticityUpdate",
     "ProtocolEngine",
     "RecorderFrame",
