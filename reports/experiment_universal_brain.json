@@ -1,0 +1,275 @@
+{
+  "created_at": "2026-12-12T20:13:17+00:00",
+  "dataset": "BNCI2014_001 (MOABB)",
+  "universal_brain_model": "xtiny",
+  "onnx_model": "models/motor_imagery_v2.onnx",
+  "channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ],
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "embedding_dim": 128,
+  "universal_brain": {
+    "accuracy": 0.6504629629629629,
+    "kappa": 0.30092592592592593,
+    "epochs": 2592,
+    "protocol": "LOSO (deixa um sujeito de fora)",
+    "folds": [
+      {
+        "subject": 1,
+        "accuracy": 0.7256944444444444,
+        "epochs": 288
+      },
+      {
+        "subject": 2,
+        "accuracy": 0.5069444444444444,
+        "epochs": 288
+      },
+      {
+        "subject": 3,
+        "accuracy": 0.7604166666666666,
+        "epochs": 288
+      },
+      {
+        "subject": 4,
+        "accuracy": 0.5763888888888888,
+        "epochs": 288
+      },
+      {
+        "subject": 5,
+        "accuracy": 0.5590277777777778,
+        "epochs": 288
+      },
+      {
+        "subject": 6,
+        "accuracy": 0.5798611111111112,
+        "epochs": 288
+      },
+      {
+        "subject": 7,
+        "accuracy": 0.5069444444444444,
+        "epochs": 288
+      },
+      {
+        "subject": 8,
+        "accuracy": 0.8784722222222222,
+        "epochs": 288
+      },
+      {
+        "subject": 9,
+        "accuracy": 0.7604166666666666,
+        "epochs": 288
+      }
+    ]
+  },
+  "onnx_v2_with_ea": {
+    "accuracy": 0.7280092592592593,
+    "kappa": 0.4560185185185185,
+    "epochs": 2592,
+    "protocol": "artefato com EA por sujeito"
+  },
+  "onnx_v2_without_ea": {
+    "accuracy": 0.5,
+    "kappa": 0.0,
+    "epochs": 2592,
+    "protocol": "artefato sem EA"
+  },
+  "per_subject": [
+    {
+      "subject": 1,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.8333333333333334,
+        "kappa": 0.6666666666666667,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 2,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.5486111111111112,
+        "kappa": 0.09722222222222221,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 3,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.8923611111111112,
+        "kappa": 0.7847222222222222,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 4,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.7152777777777778,
+        "kappa": 0.4305555555555556,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 5,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.5520833333333334,
+        "kappa": 0.10416666666666663,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 6,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.6805555555555556,
+        "kappa": 0.36111111111111116,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 7,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.6145833333333334,
+        "kappa": 0.22916666666666663,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 8,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.8784722222222222,
+        "kappa": 0.7569444444444444,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    },
+    {
+      "subject": 9,
+      "epochs": 288,
+      "sampling_rate": 250.0,
+      "onnx_with_ea": {
+        "accuracy": 0.8368055555555556,
+        "kappa": 0.6736111111111112,
+        "epochs": 288
+      },
+      "onnx_without_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 288
+      },
+      "token_shape": [
+        288,
+        112,
+        128
+      ]
+    }
+  ],
+  "elapsed_seconds": 79.6
+}

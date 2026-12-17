@@ -1,0 +1,80 @@
+{
+  "protocol": "Global ONNX v2 + few-shot calibration",
+  "zero_shot_mean": 0.7280092592592593,
+  "few_shot_mean": 0.7181899641577061,
+  "per_subject": [
+    {
+      "subject": 1,
+      "zero_shot_acc": 0.8333333333333334,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.8588709677419355,
+      "n_test": 248
+    },
+    {
+      "subject": 2,
+      "zero_shot_acc": 0.5486111111111112,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.5483870967741935,
+      "n_test": 248
+    },
+    {
+      "subject": 3,
+      "zero_shot_acc": 0.8923611111111112,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.8629032258064516,
+      "n_test": 248
+    },
+    {
+      "subject": 4,
+      "zero_shot_acc": 0.7152777777777778,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.7137096774193549,
+      "n_test": 248
+    },
+    {
+      "subject": 5,
+      "zero_shot_acc": 0.5520833333333334,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.4838709677419355,
+      "n_test": 248
+    },
+    {
+      "subject": 6,
+      "zero_shot_acc": 0.6805555555555556,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.6693548387096774,
+      "n_test": 248
+    },
+    {
+      "subject": 7,
+      "zero_shot_acc": 0.6145833333333334,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.6088709677419355,
+      "n_test": 248
+    },
+    {
+      "subject": 8,
+      "zero_shot_acc": 0.8784722222222222,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.9435483870967742,
+      "n_test": 248
+    },
+    {
+      "subject": 9,
+      "zero_shot_acc": 0.8368055555555556,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.7741935483870968,
+      "n_test": 248
+    }
+  ],
+  "k": 40,
+  "channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ]
+}

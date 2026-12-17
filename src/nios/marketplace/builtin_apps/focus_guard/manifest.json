@@ -1,0 +1,14 @@
+{
+  "module_id": "focus_guard",
+  "name": "Focus Guard",
+  "version": "1.0.0",
+  "required_consent": "read_only",
+  "inputs": ["packet", "user_id"],
+  "author": "NIOS Team",
+  "description": "Attention and cognitive fatigue monitor using beta/theta and engagement ratios.",
+  "domain": "attention",
+  "entry_point": "focus_guard:handle",
+  "requires_sandbox": true,
+  "dependencies": [],
+  "checksum": ""
+}

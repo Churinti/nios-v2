@@ -1,0 +1,14 @@
+{
+  "module_id": "intent_commander",
+  "name": "Intent Commander",
+  "version": "1.0.0",
+  "required_consent": "read_only",
+  "inputs": ["packet", "user_id"],
+  "author": "NIOS Team",
+  "description": "Dispatches accessibility actions from four decoded intents, blocked by Artifact Gate.",
+  "domain": "security",
+  "entry_point": "intent_commander:handle",
+  "requires_sandbox": true,
+  "dependencies": [],
+  "checksum": ""
+}

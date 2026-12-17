@@ -1,0 +1,219 @@
+# NIOS v2.0 — Implementation Roadmap
+
+> **Status verificado em 2026-12-07**: 177 testes passando, cobertura 93%, `ruff` sem erros e `mypy --strict` sem issues em 32 arquivos. Benchmark V2 executado em EEG real do PhysionetMI com três decodificadores (ver `SCIENTIFIC_BENCHMARK_CONTRACT_v2.md`). Os checkboxes abaixo refletem o código existente, não a intenção original.
+
+## Visão Geral
+
+Roadmap de 5 fases para implementação do NIOS v2.0, do congelamento de arquitetura ao release público.
+
+## Fase P0 — Architecture Freeze & Audit (Semanas 1–2)
+
+### Objetivo
+Congelar arquitetura, definir contratos e auditar código v1.x.
+
+### Entregáveis
+- [x] Estrutura de diretórios v2.0 criada
+- [x] Documentos de especificação (este conjunto)
+- [x] Interfaces de contrato definidas
+- [x] Stack de dependências listada
+- [x] Auditoria de código v1.x concluída
+
+### Critérios de Aceitação
+- [x] Todos os documentos de spec escritos e revisados
+- [x] Estrutura de pastas criada
+- [x] Lista de dependências definida
+
+## Fase P1 — BCI Drivers & Hardware Interface (Semanas 3–5)
+
+### Objetivo
+Implementar drivers para hardware BCI real (OpenBCI, Neuralink placeholder).
+
+### Entregáveis
+- [x] Interface BaseBCIDriver implementada
+- [x] Driver OpenBCI com suporte a 8 canais EEG
+- [x] Driver Neuralink (placeholder)
+- [x] Driver simulado para desenvolvimento
+- [ ] Testes de driver com dados sintéticos para o OpenBCI (o simulador é testado; o parsing serial do OpenBCI ainda não tem teste dedicado)
+
+### Critérios de Aceitação
+- [ ] Driver OpenBCI interpreta pacotes de 33 bytes corretamente (implementado, sem teste automatizado e sem hardware)
+- [x] Todos os drivers retornam NeuralSignal padronizado
+- [x] Testes do driver simulado passando
+
+## Fase P2 — Cognitive Kernel & Bus v2 (Semanas 6–8)
+
+### Objetivo
+Implementar kernel cognitivo v2 e barramento cognitivo aprimorado.
+
+### Entregáveis
+- [x] Cognitive Bus v2 com pub/sub por domínio
+- [x] Kernel cognitivo com escalonamento hierárquico
+- [x] Roteamento baseado em confiança e prioridade
+- [x] Métricas de roteamento
+- [x] Testes de integração kernel-bus
+
+### Critérios de Aceitação
+- [x] Hierarquia BIOLOGICAL → LOCAL_SLM → EDGE → CLOUD → HYBRID
+- [x] Regras de roteamento funcionando
+- [x] Métricas rastreadas corretamente
+
+## Fase P3 — Local SLM & Privacy (Semanas 9–11)
+
+### Objetivo
+Implementar SLM local com ONNX Runtime e garantir privacidade cognitiva.
+
+### Entregáveis
+- [x] Carregamento de modelo ONNX local
+- [x] Inferência 100% offline
+- [x] Classificação de intenção local
+- [x] Fallback para regras quando modelo indisponível
+- [x] Zero dependência de nuvem
+
+### Critérios de Aceitação
+- [x] Inferência sem conexão com internet
+- [x] Nenhum dado enviado para nuvem
+- [x] Fallback funcional
+
+> **Fechado em 2026-12-07:** `models/motor_imagery_v1.onnx` está versionado (8 canais sensorimotores, 16 features de log band power, janela de 3 s). LOSO nos 9 sujeitos: **0,6247** (p = 0,005, 200 permutações); paridade ONNX/scikit-learn = 1,0. A `NeuralAPI` usa o artefato por padrão (`backend == "onnx"`) e só cai na heurística quando o modelo falta, o número de canais não bate ou a janela ainda não encheu.
+
+## Fase P4 — Security, Memory & Marketplace (Semanas 12–14)
+
+### Objetivo
+Implementar segurança avançada, memória persistente e marketplace cognitivo.
+
+### Entregáveis
+- [x] Neural Firewall com regras dinâmicas e sandbox
+- [x] Audit log com hash encadeado e verificação de integridade
+- [x] SMFS com criptografia AES-256 e isolamento por usuário
+- [x] Marketplace com registro, instalação e execução de módulos
+- [x] Sandbox verdadeiro (subprocesso isolado) — `marketplace/sandbox.py` + worker dedicado
+
+### Critérios de Aceitação
+- [x] Firewall respeita expiração antes de políticas ALLOW
+- [x] Audit log imutável e verificável
+- [x] Memória persistente com recuperação na inicialização
+- [x] Marketplace com sandbox verificado por teste (PID distinto, timeout, protocolo protegido)
+
+## Fase P5 — Testing, CI/CD & Release (Semanas 15–16)
+
+### Objetivo
+Validar tudo, configurar CI/CD e preparar release público.
+
+### Entregáveis
+- [x] 57+ testes passando — **177 passando** (12 de marketplace/sandbox, 32 de benchmark, 26 de ONNX/inferência/OpenBCI, 45 de cobertura de módulos restantes)
+- [x] Cobertura mínima 90% — **93% medido** (`pytest --cov=src/nios --cov-report=term-missing`), com gate `--cov-fail-under=90` no CI
+- [x] Driver OpenBCI validado com serial sintética (framing de 33 bytes, checksum, timeouts)
+- [x] GitHub Actions CI configurado
+- [x] Documentação completa (README, API, exemplos)
+- [ ] Release v2.0.0 tagado (exige repositório Git; o diretório atual não é um repositório)
+
+### Critérios de Aceitação
+- [x] Todos os testes passando
+- [x] ruff e mypy aprovados
+- [x] CI/CD pipeline configurado
+- [ ] Documentação publicada (sem `mkdocs` configurado)
+
+## Próximos passos prioritários
+
+1. **Poder estatístico**: com 7 canais e N = 20 o CSP + EA lidera numericamente (0,603 vs 0,562 do baseline), mas o teste pareado dá p = 0,13 (12/20). Próximo passo é aumentar N (30–50 sujeitos) ou repetir com múltiplas sementes/sessões para reduzir a variância entre sujeitos.
+2. **Hardware**: validar o driver OpenBCI em uma placa real (o framing já está coberto por serial sintética).
+3. **Calibração por sujeito**: comparar o artefato global com um modelo ajustado com poucas epochs do usuário (transfer learning), que é o caminho prático para BCI.
+4. **Release**: taguear v2.0.0 quando o diretório estiver em um repositório Git.
+
+## Cronograma Resumido
+
+| Fase | Semanas | Foco Principal |
+|------|---------|----------------|
+| P0 | 1–2 | Arquitetura e contratos |
+| P1 | 3–5 | Drivers BCI |
+| P2 | 6–8 | Kernel e Bus |
+| P3 | 9–11 | SLM Local e Privacidade |
+| P4 | 12–14 | Segurança, Memória, Marketplace |
+| P5 | 15–16 | Testes, CI/CD, Release |
+
+## Marcos (Milestones)
+
+- M1 (Semana 2): Arquitetura congelada
+- M2 (Semana 5): Drivers BCI funcionais
+- M3 (Semana 8): Kernel e Bus v2
+- M4 (Semana 11): SLM local offline
+- M5 (Semana 14): Segurança e Marketplace
+- M6 (Semana 16): Release v2.0.0
+
+## v2.1 — Calibração Few-Shot (início)
+
+- [x] Infraestrutura: `calibration_trials`, `calibration_mode` (`append`/`weighted`/`oversample`/`subject_specific`/`threshold`), `calibration_weight` em `BenchmarkConfig`.
+- [x] Split estratificado e determinístico (`_split_calibration`) + testes (`tests/test_calibration.py`, 13 testes).
+- [x] Arg `--calibration` / `--calibration-mode` em `benchmark_moabb.py`.
+- [x] Rodada N=9 e N=20 com curva k (0, 5, 10, 15, 20, 30).
+- [x] Filter Bank CSP (`fb_csp`) e MDM riemanniano (`riemann_mdm`) implementados e testados.
+- [ ] Atingir 70–80% com 6–10 trials — **não confirmado** (MDM k=10 dá 0,623; k=40 dá 0,722; ver README).
+- [ ] Exportar MDM riemanniano (k≈40) para `motor_imagery_v2.onnx`.
+- [ ] Adaptação riemanniana (transporte paralelo) e mais canais.
+- [ ] Curva few-shot within-subject.
+- [ ] Release v2.1.0.
+
+## v2.10.0 — Fechamento (Frentes 1–4)
+
+- [x] Frente 1 — ONNX v2 re-treino: Euclidean Alignment por sujeito em `_load_subjects` e na predição; `models/motor_imagery_v2.onnx` regenerado (47,0 KB). LOSO per-fold ONNX 0,7041 (scikit-learn 0,6840, divergência 2,01 pp, paridade 1,000); global zero-shot 0,7280; few-shot k=40 0,7182.
+- [x] Frente 2 — `import_external_bids` + CLI `nios import-bids`.
+- [x] Frente 3 — `NeuralGrammar` + CLI `grammar`.
+- [x] Frente 4 — `NeuralVault` KDF Argon2id/PBKDF2 + `rotate_key`; `nios doctor --security`.
+- [x] 11ª aba do dashboard (Segurança & Governança).
+- [x] Auditoria de código: ruff/mypy verdes; 707 testes; cobertura 93,02%.
+- [x] README/CHANGELOG/WHITEPAPER atualizados com números corrigidos.
+
+## v2.10.1 — Correções de dashboard e SLM
+
+- [x] `NeuralFirewall.metrics` ganhou a chave `sandboxed` (motivos `policy_sandbox` e `sandbox_requires_consent`), com testes.
+- [x] Dashboard: Identity Manager usa `MemoryRegistration` e as coleções reais; Language Module mostra ONLINE e o modo de operação.
+- [x] `LanguageModule`: `vectorize_text` com n-gramas de letras (24 posições), derivado de `INTENT_KEYWORDS`; `INTENT_LABELS` e `FEATURE_DIM` exportados.
+- [x] `models/language_slm.onnx` (MLP 24 → 64 → 9, cerca de 9 KB) e `scripts/train_language_slm.py` (opção 7 do `run.bat`).
+- [x] Sem palavra-chave → `idle_observe` com confiança 0,0; com confiança ONNX abaixo de 0,5, as regras vencem.
+- [x] Documentação atualizada: README, CHANGELOG, WHITEPAPER, `LOCAL_SLM_CONTRACT_v2` e `SECURITY_FIREWALL_CONTRACT_v2`.
+- [x] Teste de integração com o artefato versionado (`tests/test_language_slm_integration.py`).
+- [x] EA no runtime do `NeuralAPI` (2.10.1): whitener antes do artefato v2, referência de sessão e calibração pelo dashboard; validação nos 9 sujeitos em `scripts/validate_ea_bnci.py` → `reports/ea_validation_bnci.json`.
+
+## v2.10.2 — Fechamento de qualidade (Frentes 1–4)
+
+- [x] Frente 1 — Warnings do Pytest exterminados: montagem MNE `standard_1020` → `colin27_1020`; testes EDF/VHDR com 100 amostras; filtro `filterwarnings` para warning inerente do BrainVision. Suite: 715 passed, 0 warnings.
+- [x] Frente 2 — Calibração Few-Shot Online: barra de progresso na inferência few-shot; bloco de calibração 10–20 trials com progresso antes do loop fechado; loop reutiliza API calibrada.
+- [x] Frente 3 — Robustez do Driver OpenBCI: `read_signal` com buffer e ressincronização (bytes descartados, pacotes de 33 B dessincronizados, leituras parciais); `TimeoutError` mantido.
+- [x] Frente 4 — BCI Híbrido: aba "Híbrido (SSVEP+Motor)" demonstrando seleção SSVEP + navegação Center-Out; reutiliza `SSVEPCCADecoder` e `CenterOutTask`.
+- [x] Testes: 4 novos para ressincronização OpenBCI + 2 para aba híbrida/calibração. Total 715 testes.
+- [x] mypy `src/` verde (63 arquivos) após remover `nios.*` da lista de `ignore_missing_imports`.
+- [x] AppTest no dashboard: página Neural Research Lab carrega sem exceções.
+- [x] README atualizado: 11 abas no Neural Research Lab, 715 testes.
+
+## v2.11.0 — Operação e robustez (12 frentes)
+
+- [x] Frente 1 — Validação do EA no PhysionetMI: `scripts/validate_ea_physionet.py` (5 sujeitos, épocas estendidas para 4,1 s a 250 Hz). Acurácia 0,496 → 0,572; kappa 0,000 → 0,142; relatório `reports/ea_validation_physionetmi.json`. Ganho menor e irregular que no BNCI.
+- [x] Frente 2 — Rejeição de canais ruins e artefatos: `NeuralAPI.assess_window_quality()` / `window_quality`, aplicado nos caminhos ONNX e calibrado; dashboard mostra efetivos, razão limpa e rejeitados.
+- [x] Frente 3 — Abstenção por confiança: `abstention_threshold`; abaixo do limiar vira `idle_observe` com `abstained=true`; slider no dashboard.
+- [x] Frente 4 — Persistência da referência EA: `save_ea_reference()` / `load_ea_reference()` / `reset_ea()`, sem sinal bruto; botões no dashboard.
+- [x] Frente 5 — Perfil de latência: `nios.profiling.LatencyProfiler`, estágios `decode_total`, `ea_align`, `onnx_inference`, `calibrated_inference`, `decode_ms` no pacote; dashboard mostra média e p95.
+- [x] Frente 6 — Gravação e replay de sessões: `SessionRecorder.record_signal()`, `replay_through_api()`, botão “Gravar 1 s de sessão” no Driver BCI.
+- [x] Frente 7 — LSL no runtime: `read_window()`, nomes de canais no `NeuralSignal`, `create_driver()`.
+- [x] Frente 8 — Guia de decisão híbrido: `HybridModeSelector` com peso, limiar e cooldown; usado na aba Híbrido.
+- [x] Frente 9 — Limpeza: `dashboard - Copia.py` removido.
+- [x] Frente 10 — Gate único: `scripts/quality_gate.py` + `reports/quality_baseline.json`.
+- [x] Frente 11 — Deriva do EA: `ea_drift`, `ea_drift_warning`, aviso no dashboard.
+- [x] Frente 12 — Modo EEG puro: `offline_eeg_only`, `start_offline_session()`, `offline_mode`.
+- [x] Testes: `tests/test_operational_v211.py` (18 testes). Total 735 testes, cobertura 93,01%, ruff e mypy verdes (64 arquivos).
+- [x] Documentação: README, ROADMAP, CHANGELOG, este roadmap e WHITEPAPER atualizados.
+
+## v2.12.0 — Roadmap das frentes 1–11 (início)
+
+- [x] Frente 1 (parcial) — Calibração guiada: `GuidedCalibrationProtocol`, `calibrate_from_protocol`, `save/load_subject_profile` criptografado, `inference_window_seconds` (1–4 s); falta captura trial a trial na UI.
+- [x] Frente 2 (parcial) — Validação entre sessões: `scripts/validate_cross_session.py --level session` e `reports/cross_session_bnci.json` (`0train`→`1test`, 5 sujeitos, 144 épocas de teste; 0,500 → 0,689 de acurácia; kappa 0,000 → 0,378; pior kappa 0,111; ideal na mesma sessão 0,696/0,392). `--level run` mantém blocos 0→1 em `reports/cross_session_bnci_runs.json` (0,692/0,383; pior kappa -0,125).
+- [x] Frente 3 (parcial) — Confiança: `nios.confidence` (Brier, ECE, confiabilidade, temperatura, limiar por meta de erro), `confidence_temperature` na API; abstenção no `ContinuousDecoder`/`CenterOutTask` e slider no loop fechado.
+- [ ] Frente 4 — Calibração assistida em hardware real (OpenBCI/LSL): depende de placa.
+- [x] Frente 5 — Proteção: referência EA e perfil de sujeito criptografados com `NeuralVault`.
+- [ ] Frente 6 — Loop tolerante a falhas (lacunas, reconexão, watchdog).
+- [x] Frente 7 (parcial) — CI roda `scripts/quality_gate.py`; pisos novos de janela e EA entre blocos; falta piso de latência p95.
+- [ ] Frente 8 — Seleção de canais e montagem.
+- [ ] Frente 9 — Avaliação online com feedback.
+- [ ] Frente 10 — Explicabilidade da decisão.
+- [ ] Frente 11 — Poder estatístico (N=30–50).
+- [x] Validação: `scripts/benchmark_window_length.py` (1 s 0,558; 2 s 0,619; 3 s 0,675; 4 s 0,689) e `scripts/validate_cross_session.py`; `tests/test_future_v212.py` (12 testes); 747 testes a 93,11%; ruff/mypy limpos (66 arquivos).
+- [x] Documentação: README, ROADMAP, CHANGELOG, WHITEPAPER e este roadmap.

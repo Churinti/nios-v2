@@ -1,0 +1,84 @@
+{
+  "protocol": "LOSO per-fold (9 subjects, 2 classes)",
+  "mean_accuracy_onnx": 0.7040895061728395,
+  "mean_accuracy_sklearn": 0.6840277777777778,
+  "mean_delta_pp": 2.0061728395061706,
+  "overall_accuracy_onnx": 0.7040895061728395,
+  "overall_accuracy_sklearn": 0.6840277777777778,
+  "folds": [
+    {
+      "subject": 1,
+      "accuracy_onnx": 0.7847222222222222,
+      "accuracy_sklearn": 0.7326388888888888,
+      "delta_pp": 5.2083333333333375,
+      "test_size": 288
+    },
+    {
+      "subject": 2,
+      "accuracy_onnx": 0.5347222222222222,
+      "accuracy_sklearn": 0.5381944444444444,
+      "delta_pp": -0.347222222222221,
+      "test_size": 288
+    },
+    {
+      "subject": 3,
+      "accuracy_onnx": 0.8506944444444444,
+      "accuracy_sklearn": 0.8402777777777778,
+      "delta_pp": 1.041666666666663,
+      "test_size": 288
+    },
+    {
+      "subject": 4,
+      "accuracy_onnx": 0.7152777777777778,
+      "accuracy_sklearn": 0.6909722222222222,
+      "delta_pp": 2.430555555555558,
+      "test_size": 288
+    },
+    {
+      "subject": 5,
+      "accuracy_onnx": 0.5381944444444444,
+      "accuracy_sklearn": 0.5173611111111112,
+      "delta_pp": 2.083333333333326,
+      "test_size": 288
+    },
+    {
+      "subject": 6,
+      "accuracy_onnx": 0.6770833333333334,
+      "accuracy_sklearn": 0.6493055555555556,
+      "delta_pp": 2.777777777777779,
+      "test_size": 288
+    },
+    {
+      "subject": 7,
+      "accuracy_onnx": 0.6145833333333334,
+      "accuracy_sklearn": 0.6076388888888888,
+      "delta_pp": 0.6944444444444531,
+      "test_size": 288
+    },
+    {
+      "subject": 8,
+      "accuracy_onnx": 0.8715277777777778,
+      "accuracy_sklearn": 0.8541666666666666,
+      "delta_pp": 1.736111111111116,
+      "test_size": 288
+    },
+    {
+      "subject": 9,
+      "accuracy_onnx": 0.75,
+      "accuracy_sklearn": 0.7256944444444444,
+      "delta_pp": 2.430555555555558,
+      "test_size": 288
+    }
+  ],
+  "channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ],
+  "sampling_rate": 250.0,
+  "window_seconds": 4.004
+}

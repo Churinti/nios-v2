@@ -1,0 +1,104 @@
+# Roadmap NIOS v2 — Próximos Passos
+
+Status em 17/12/2026.
+
+## v2.11.0 — 12 frentes de operação e robustez
+
+| # | Frente | Status | O que foi feito |
+|---|---|---|---|
+| 1 | Validação do EA no PhysionetMI | ✅ | `scripts/validate_ea_physionet.py` (5 sujeitos): acurácia 0,496 → 0,572, kappa 0,000 → 0,142. Relatório em `reports/ea_validation_physionetmi.json`. |
+| 2 | Rejeição de canais ruins e artefatos | ✅ | `NeuralAPI.assess_window_quality()` + `window_quality`; qualidade aplicada também no caminho calibrado; dashboard mostra efetivos, razão limpa e canais rejeitados. |
+| 3 | Abstenção por confiança | ✅ | `NeuralAPIConfig.abstention_threshold` (0 desliga); pacote abaixo do limiar vira `idle_observe` com `abstained=true`. Slider no dashboard. |
+| 4 | Persistência da referência EA | ✅ | `save_ea_reference()` / `load_ea_reference()` / `reset_ea()`; salva só referência e whitener (`contains_raw_signal=false`). Botões Salvar/Carregar EA no dashboard. |
+| 5 | Perfil de latência ponta a ponta | ✅ | `nios.profiling.LatencyProfiler`; estágios `decode_total`, `ea_align`, `onnx_inference`, `calibrated_inference`; `decode_ms` em cada pacote; dashboard mostra média e p95. |
+| 6 | Gravação e replay de sessões | ✅ | `SessionRecorder.record_signal()` e `replay_through_api()`; botão “Gravar 1 s de sessão” no Driver BCI, tabela da última sessão e replay pela CLI. |
+| 7 | Streaming LSL no runtime | ✅ | `LSLReceiver.read_window()`, nomes de canais do stream em `NeuralSignal.channel_names` e `create_driver("lsl" / "simulated" / "openbci" / "neuralink")`. |
+| 8 | Guia de decisão do modo híbrido | ✅ | `HybridModeSelector` / `ModeChoice` (peso, limiar e cooldown de troca) e uso na aba “Híbrido (SSVEP+Motor)”. |
+| 9 | Limpeza de arquivo cópia | ✅ | `dashboard - Copia.py` removido. |
+| 10 | Automação de qualidade em um comando | ✅ | `scripts/quality_gate.py` + `reports/quality_baseline.json`: testes/cobertura, ruff, mypy e pisos de acurácia/kappa dos relatórios. |
+| 11 | Monitoramento de deriva da EA | ✅ | Distância Frobenius normalizada da covariância alinhada à identidade, suavizada por EMA; `ea_drift`, `ea_drift_warning` e aviso no dashboard. |
+| 12 | Modo EEG puro sem artefato v2 | ✅ | `NeuralAPIConfig.offline_eeg_only`, `start_offline_session()` e `offline_mode`; sem modelo calibrado devolve `idle_observe` com `reason=calibration_required`. |
+
+Validação: 735 testes passando, cobertura 93,01%, ruff e mypy limpos (64 arquivos).
+
+## Opção 1 — Exterminar warnings do Pytest ✅
+- Montagem MNE `standard_1020` → `colin27_1020` (research_lab.py).
+- Testes EDF/VHDR: 100 amostras para evitar warning de blocos.
+- Filtro `filterwarnings` no pyproject para warning inerente do BrainVision.
+- Resultado: 735 passed, 0 warnings.
+
+## Opção 2 — Calibração Few-Shot Online (Center-Out) 🟡
+- Barra de progresso na inferência few-shot (k=0/10/40).
+- Bloco de calibração few-shot (10–20 trials) com progresso antes do loop fechado.
+- Loop fechado reutiliza API calibrada quando disponível.
+
+## Opção 3 — Robustez do Driver OpenBCI ✅
+- `read_signal` com buffer e ressincronização (bytes descartados, pacotes de 33 B dessincronizados, leituras parciais).
+- TimeoutError mantido para ausência de dados.
+
+## Opção 4 — BCI Híbrido (SSVEP + Imagética Motora) 🟡
+- Aba "Híbrido (SSVEP+Motor)" demonstrando seleção SSVEP + navegação Center-Out.
+- Reutiliza SSVEPCCADecoder e CenterOutTask.
+- v2.11: `HybridModeSelector` escolhe o modo por confiança, peso e cooldown.
+
+## v2.12.0 — Roadmap das frentes 1–11 (início)
+
+Status em 17/12/2026. A ordem segue o valor para uso real e credibilidade
+científica. As frentes 1, 2, 3, 5 e 7 começaram nesta versão; as demais estão
+planejadas.
+
+| # | Frente | Por quê | Status | O que foi feito na v2.12 |
+|---|---|---|---|---|
+| 1 | Calibração guiada por sujeito | O zero-shot falha sem EA e o EA sozinho é irregular; few-shot resolve com 10–40 trials | 🟡 Parcial | `GuidedCalibrationProtocol` (agenda por classe, artefato rejeitado não avança), `calibrate_from_protocol()`, `save/load_subject_profile()` com senha via `NeuralVault`, `inference_window_seconds` (1–4 s). Falta a tela de captura trial a trial no dashboard |
+| 2 | Validação entre sessões | O uso real é multi-dia; a referência EA precisa durar | 🟡 Parcial | `scripts/validate_cross_session.py --level session` + `reports/cross_session_bnci.json` (0train→1test do BNCI, 5 sujeitos): baseline 0,500/0,000 → EA entre sessões 0,689/0,378 (ideal na mesma sessão: 0,696/0,392; pior kappa 0,111); `--level run` mantém o recorte por blocos 0,692/0,383 em `reports/cross_session_bnci_runs.json`. Falta teste entre dias com datas reais e mais sujeitos |
+| 3 | Confiança calibrada e abstenção adaptativa | Abstenção só protege se a confiança corresponder ao acerto | 🟡 Parcial | `nios.confidence` (Brier, ECE, curva de confiabilidade, `fit_temperature`, `threshold_for_error_rate`), `confidence_temperature` na `NeuralAPI`, abstenção visível no `ContinuousDecoder` e `CenterOutTask`; slider na aba de loop fechado. Falta medir ECE nos relatórios e ligar a temperatura ao dashboard |
+| 4 | Calibração assistida em hardware real | Toda a validação atual é gravada; falta bancada OpenBCI/LSL | ⬜ Planejado | Depende de placa/serial real e de sessão BIDS de referência |
+| 5 | Proteção do perfil EA e do sujeito | A referência EA é dado derivado do cérebro e precisa de proteção | ✅ Feito | `save_ea_reference(..., password=)` / `load_ea_reference(..., password=)` e perfis de sujeito criptografados com `NeuralVault` (AES-256-GCM). Falta registrar no audit log |
+| 6 | Loop em tempo real tolerante a falhas | Sessões reais perdem amostras e desconectam | ⬜ Planejado | Buffer circular, contador de lacunas, reconexão e watchdog de stream |
+| 7 | Gate no CI e orçamento de latência | Impede regressão silenciosa das conquistas | 🟡 Parcial | CI agora roda `scripts/quality_gate.py`; novos scripts no ruff do gate; pisos novos para janela curta e EA entre blocos no `quality_baseline.json`. Falta medir p95 de latência e pôr piso no gate |
+| 8 | Seleção de canais e montagem | 16 canais pioraram o baseline (0,627 → 0,5625); menos ruído ajuda | ⬜ Planejado | Seleção por sujeito/headset usando `hardware_profiles` |
+| 9 | Avaliação online com feedback | `learn()` existe, mas ninguém mediu o efeito | ⬜ Planejado | Acerto/erro confirmado, matriz de confusão ao vivo e controle |
+| 10 | Explicabilidade da decisão | Dizer “não sei” sem dizer “por quê” limita confiança e depuração | ⬜ Planejado | Contribuição por canal/banda, motivo da rejeição e da abstenção |
+| 11 | Poder estatístico dos benchmarks | CSP + EA lidera com N=20, mas p = 0,13 | ⬜ Planejado | N=30–50 sujeitos ou múltiplas sessões, IC e teste pareado |
+
+### Perguntas abertas respondidas na v2.12
+
+**1. Janela de 4 s do motor imagery e tempo real.** O artefato v2 foi treinado em
+4,004 s (1001 amostras a 250 Hz), mas o grafo ONNX aceita qualquer comprimento no
+eixo do tempo. Com janela deslizante (sobreposição de 0,1 s), a acurácia nos 5
+sujeitos do BNCI cai assim: 1 s = 0,558 (kappa 0,117), 2 s = 0,619 (0,239),
+3 s = 0,675 (0,350), 4 s = 0,689 (0,378). Recomendação: manter a referência do EA
+com janela longa (4 s / 20 s de calibração) e usar `inference_window_seconds=2.0`
+para decidir em tempo real. O primeiro pacote sai em 2 s e a decisão é atualizada
+a cada amostra nova (ou a cada 0,1 s no loop). O EA precisa de janela longa para
+estimar a covariância com estabilidade; a janela de inferência pode ser menor.
+
+**2. PhysionetMI mais fraco que BNCI.** Hipóteses, em ordem de peso: (a) os epochs
+do PhysionetMI têm ~2 s e foram estendidos/reamostrados para 4,1 s, mudando o
+conteúdo da janela em relação ao treino (BNCI já tem 4 s nativos); (b) menos
+trials por sujeito (21–23 de teste no PhysionetMI contra 144 no BNCI), o que
+aumenta a variância; (c) montagem/cap diferentes (PhysionetMI 64 canais,
+BNCI sensorimotor) e só 5 sujeitos; (d) o EA é sensível ao domínio: no PhysionetMI
+melhorou a média (0,496 → 0,572; kappa 0 → 0,142), mas 3 dos 5 sujeitos ficaram
+perto do acaso. A transferência entre sessões do BNCI (0,689; kappa 0,378; pior kappa 0,111)
+mostra que o EA carrega informação estável do sujeito, não que ele funcione
+igual em qualquer conjunto. O recorte por blocos 0→1 dá 0,692 / 0,383 (pior
+kappa -0,125).
+
+**3. Limiar de abstenção e o “não sei” no loop fechado.** O padrão é 0,0
+(desligado). O slider do dashboard vai de 0 a 1 com passo 0,05; o exemplo do
+README usa 0,6 e os testes usam 0,95. Antes da v2.12, a abstenção virava
+`idle_observe` com confiança 0 e o cursor só parava porque `idle_observe` não tem
+direção. Agora `ContinuousPrediction.abstained` propaga o aviso,
+`CenterOutTask.update(..., abstained=True)` congela o cursor com
+`abstained=True`, e a aba de loop fechado mostra “Abstenção ativa: o cursor fica
+parado até o próximo pacote confiável”. O limiar pode ser derivado de uma meta de
+erro com `threshold_for_error_rate()`.
+
+## Validação v2.12
+
+- 747 testes passando, cobertura 93,11%, ruff e mypy limpos (66 arquivos).
+- Novos relatórios: `reports/window_length_bnci.json`, `reports/cross_session_bnci.json` (sessões) e `reports/cross_session_bnci_runs.json` (blocos).
+- Gate com piso de kappa cross-session ≥ 0,30 (e acurácia ≥ 0,65) em `reports/quality_baseline.json`.
+- Novos scripts no gate: `scripts/benchmark_window_length.py` e `scripts/validate_cross_session.py`.
+- CI passa a rodar `scripts/quality_gate.py`.

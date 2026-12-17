@@ -1,0 +1,508 @@
+{
+  "task": "PhysionetMI_left_vs_right_cross_subject",
+  "num_trials": 405,
+  "num_groups": 9,
+  "classes": [
+    "left_hand",
+    "right_hand"
+  ],
+  "chance_level": 0.5,
+  "fold_accuracies": [
+    0.5179,
+    0.6206,
+    0.7055,
+    0.4405,
+    0.5655,
+    0.7134,
+    0.3567,
+    0.668,
+    0.5919
+  ],
+  "mean_accuracy": 0.5755,
+  "std_accuracy": 0.1137,
+  "per_group_accuracy": {
+    "subj01": 0.6,
+    "subj02": 0.6667,
+    "subj03": 0.3556,
+    "subj04": 0.7111,
+    "subj05": 0.5778,
+    "subj06": 0.4444,
+    "subj07": 0.7111,
+    "subj08": 0.6222,
+    "subj09": 0.5111
+  },
+  "leakage_free": true,
+  "above_chance": false,
+  "folds": [
+    {
+      "fold": 0,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08"
+      ],
+      "test_groups": [
+        "subj09"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.5178571428571429
+    },
+    {
+      "fold": 1,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj08"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.6205533596837944
+    },
+    {
+      "fold": 2,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj07"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.7055335968379447
+    },
+    {
+      "fold": 3,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj06"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.44047619047619047
+    },
+    {
+      "fold": 4,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj05"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.5654761904761905
+    },
+    {
+      "fold": 5,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj04"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.7134387351778657
+    },
+    {
+      "fold": 6,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj03"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.35671936758893286
+    },
+    {
+      "fold": 7,
+      "train_groups": [
+        "subj01",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj02"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.6679841897233202
+    },
+    {
+      "fold": 8,
+      "train_groups": [
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj01"
+      ],
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.591897233201581
+    }
+  ],
+  "bands": {
+    "mu": [
+      8.0,
+      13.0
+    ],
+    "beta": [
+      13.0,
+      30.0
+    ]
+  },
+  "split_by": "participant",
+  "seed": 42,
+  "trial_checksum": "9084a18059999df6ab7c05c207d5a5b4ffa44f862ef4e0dc9c25888628567922",
+  "duration_seconds": 242.0298,
+  "versions": {
+    "python": "3.13.4",
+    "numpy": "2.2.6",
+    "scikit-learn": "1.6.1"
+  },
+  "decoder": "riemann",
+  "alignment": "euclidean",
+  "metric": "balanced_accuracy",
+  "p_value": 0.0099,
+  "ci_low": 0.5003,
+  "ci_high": 0.6469,
+  "n_permutations": 100,
+  "protocol": "cross_subject",
+  "dataset": {
+    "name": "PhysionetMI",
+    "paradigm": "LeftRightImagery",
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "channels": [
+      "FC3",
+      "FC1",
+      "FCz",
+      "FC2",
+      "FC4",
+      "C5",
+      "C3",
+      "C1",
+      "Cz",
+      "C2",
+      "C4",
+      "C6",
+      "CP3",
+      "CP1",
+      "CPz",
+      "CP2"
+    ],
+    "alignment": "euclidean",
+    "loaded": [
+      {
+        "subject": 1,
+        "record_id": "moabb_PhysionetMI_subj01",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "6449f4ec3cf86ac91145f6471d4769094a9c48d9553e196eda7c7192362b3d13"
+      },
+      {
+        "subject": 2,
+        "record_id": "moabb_PhysionetMI_subj02",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "d8f85e05bd9d8704c70dcd3ce6c08d1fbfae1c4324e1dd5f6033ac206e66ebd1"
+      },
+      {
+        "subject": 3,
+        "record_id": "moabb_PhysionetMI_subj03",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "923ef50dcc339b777fbad2bc87be9f81bb835680be06d6a3bde36d4a9e2a3035"
+      },
+      {
+        "subject": 4,
+        "record_id": "moabb_PhysionetMI_subj04",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "f965ca8ba8872c9c9cbd18dbfd495fe48cc56a8dfdc247fbfe516ccb787c24db"
+      },
+      {
+        "subject": 5,
+        "record_id": "moabb_PhysionetMI_subj05",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "41b4685b63a5d25cadda9988681e5bdaa6fa76588e334c05c88cd14eb7ae52bc"
+      },
+      {
+        "subject": 6,
+        "record_id": "moabb_PhysionetMI_subj06",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "9d5f44ebb1660a97ce46c4b662d61543e7834724099bca96c465dfae35e23069"
+      },
+      {
+        "subject": 7,
+        "record_id": "moabb_PhysionetMI_subj07",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "5c029c98047370d1efe4b1e77c563f4eec999f23ecedc3be08e2854cfe0f496c"
+      },
+      {
+        "subject": 8,
+        "record_id": "moabb_PhysionetMI_subj08",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "5848518caae34810f93c20c294f421248ccd83c59c9022afc2cdfb8421aa9035"
+      },
+      {
+        "subject": 9,
+        "record_id": "moabb_PhysionetMI_subj09",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "34282c884fd200d8e4da7a8753fa19d49d1e9ba3f50b602cfb1a22a9393b158e"
+      }
+    ],
+    "moabb_version": "1.7.2",
+    "validation_level": "V2 (dataset científico real)"
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "dataset": {
+    "name": "BNCI2014_001",
+    "paradigm": "MotorImagery",
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "channels": [
+      "C3",
+      "Cz",
+      "C4"
+    ],
+    "alignment": "euclidean",
+    "calibration_trials": 0,
+    "loaded": [
+      {
+        "subject": 1,
+        "record_id": "moabb_BNCI2014_001_subj01",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "4c66b3f5833b3144535324b534b7ce7f6b0488fca46fd2fad914c0a919f4ff23"
+      },
+      {
+        "subject": 2,
+        "record_id": "moabb_BNCI2014_001_subj02",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "4e03b8c4182ca17a8da9cdb0b965a906a6e32015098907c7039d6a681e4d9eb6"
+      },
+      {
+        "subject": 3,
+        "record_id": "moabb_BNCI2014_001_subj03",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "9d53e69e9018d9f99ce85b8faf444238722cfaa4b4556cff5cb9846bbaff3bd2"
+      },
+      {
+        "subject": 4,
+        "record_id": "moabb_BNCI2014_001_subj04",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "77fba51fe3b34ac953919b538ac23452095ef841a269c62b07ca6d704d3496e6"
+      },
+      {
+        "subject": 5,
+        "record_id": "moabb_BNCI2014_001_subj05",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "48c97ed5df2339a884b563cfdfdcdd5ac28173d17e58c548d568e851a24f9f72"
+      },
+      {
+        "subject": 6,
+        "record_id": "moabb_BNCI2014_001_subj06",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "e24204d0054a5918f8e67cb0b3cec3ddcc885707e84b777178227daeb257df12"
+      },
+      {
+        "subject": 7,
+        "record_id": "moabb_BNCI2014_001_subj07",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "2c06c1f63af49413e3540dcbf50694740437a52989da65b2b23161e637c5534a"
+      },
+      {
+        "subject": 8,
+        "record_id": "moabb_BNCI2014_001_subj08",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "474c77da7d4f067049be153197064d42732f80e8ed19481fa83c6fb2cef4e712"
+      },
+      {
+        "subject": 9,
+        "record_id": "moabb_BNCI2014_001_subj09",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "d3758b22905a1074af0caa062e26bbd20217303466a22f3c522f5825ece4364c"
+      }
+    ],
+    "moabb_version": "1.7.2",
+    "validation_level": "V2 (dataset científico real)"
+  },
+  "results": [
+    {
+      "protocol": "cross_subject",
+      "decoder": "bandpower",
+      "accuracy": 0.2907,
+      "p_value": null,
+      "ci": [
+        0.265,
+        0.3175
+      ]
+    }
+  ]
+}

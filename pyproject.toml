@@ -1,0 +1,133 @@
+# NIOS_v2/pyproject.toml
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nios"
+version = "2.12.0"
+description = "Neural Interface Operating System - Brain-Computer Interface OS"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "NIOS Team", email = "team@nios.dev" },
+]
+license = { text = "MIT" }
+keywords = [
+    "brain-computer-interface",
+    "neural-interface",
+    "bci",
+    "cognitive-os",
+    "openbci",
+    "neuralink",
+    "onnx",
+    "ai",
+]
+
+dependencies = [
+    "numpy>=1.26.0",
+    "scikit-learn>=1.5.0,<1.9.0",
+    "joblib>=1.4.0",
+    "onnxruntime>=1.17.0",
+    "cryptography>=42.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.5.0",
+    "mypy>=1.10.0",
+]
+bci = [
+    "pyserial>=3.5.0",
+    "pylsl>=1.16.0",
+]
+docs = [
+    "mkdocs>=1.5.0",
+    "mkdocs-material>=9.0.0",
+]
+# Dados científicos reais e benchmark V2. Opcional: o core e a suíte de testes
+# rodam sem eles; sem o extra, load_mne/load_moabb falham com ImportError claro.
+science = [
+    "mne>=1.6.0",
+    "moabb>=1.1.0",
+    # Só o treino/exportação do artefato ONNX (a inferência usa onnxruntime,
+    # que já é dependência do core).
+    "onnx>=1.16.0",
+    "pylsl>=1.16.0",
+]
+
+[project.scripts]
+nios = "nios.cli:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "S", "N", "I", "B", "C4", "UP", "PL", "RUF", "TRY"]
+ignore = ["S101", "S311"]
+
+[tool.ruff.lint]
+select = ["E", "F", "S", "N", "I", "B", "C4", "UP", "PL", "RUF", "TRY"]
+ignore = ["S101", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+# X é a convenção do scikit-learn para matriz de amostras.
+"src/nios/data/decoders.py" = ["N803"]
+# Testes HTTP usam status numéricos e URLs de loopback literais.
+"tests/test_bridge.py" = ["PLR2004", "S105", "S310"]
+"tests/test_hardware_profiles.py" = ["PLR2004", "S105"]
+"src/nios/data/riemann_onnx.py" = ["N806", "PLC0415", "PLR0913", "PLR0915", "S110"]
+"tests/test_channel_quality_v29.py" = ["PLC0415", "PLR2004", "E501"]
+"tests/test_cognitive_v29.py" = ["PLC0415", "PLR2004", "E501"]
+"tests/test_neural_api_v29.py" = ["PLC0415", "PLR2004", "E501"]
+"tests/test_protocols_v29.py" = ["PLC0415", "PLR2004", "E501"]
+"tests/test_riemann_onnx_v29.py" = ["PLC0415", "PLR2004", "E501"]
+"scripts/train_motor_imagery_v2_onnx.py" = ["I001", "N806", "RUF046", "RUF059", "PLC0415"]
+"tests/test_interop.py" = ["PLR2004", "S105"]
+"tests/test_operational_v211.py" = ["PLR2004", "E501"]
+"tests/test_research_lab_hybrid.py" = ["E501"]
+"tests/test_future_v212.py" = ["PLR2004", "E501", "S106"]
+
+[tool.ruff.isort]
+known-first-party = ["nios"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+disallow_any_generics = true
+
+# Ignorar erros de bibliotecas sem stubs de tipo
+[[tool.mypy.overrides]]
+module = [
+    "wfdb",
+    "mne",
+    "moabb",
+    "moabb.*",
+    "sklearn",
+    "sklearn.*",
+    "onnxruntime",
+    "pandas",
+    "pandas.*",
+    "scipy",
+    "scipy.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = ["-v", "--tb=short"]
+filterwarnings = [
+    "ignore:Encountered data in 'double' format:RuntimeWarning",
+    "ignore:EDF format requires equal-length data blocks:RuntimeWarning",
+]
+
+[tool.setuptools.package-data]
+"nios.marketplace.builtin_apps.mind_speller" = ["manifest.json", "checksum.txt"]
+"nios.marketplace.builtin_apps.focus_guard" = ["manifest.json", "checksum.txt"]
+"nios.marketplace.builtin_apps.intent_commander" = ["manifest.json", "checksum.txt"]

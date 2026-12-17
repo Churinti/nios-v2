@@ -1,0 +1,1069 @@
+{
+  "task": "physionetmi_left_vs_right_cross_subject",
+  "num_trials": 900,
+  "num_groups": 20,
+  "classes": [
+    "left_hand",
+    "right_hand"
+  ],
+  "chance_level": 0.5,
+  "fold_accuracies": [
+    0.5952,
+    0.5714,
+    0.4955,
+    0.5,
+    0.3818,
+    0.6905,
+    0.4773,
+    0.5952,
+    0.7677,
+    0.5238,
+    0.4955,
+    0.5386,
+    0.5773,
+    0.8333,
+    0.35,
+    0.6419,
+    0.6667,
+    0.4762,
+    0.5952,
+    0.5476
+  ],
+  "mean_accuracy": 0.566,
+  "std_accuracy": 0.114,
+  "per_group_accuracy": {
+    "subj01": 0.5476,
+    "subj02": 0.5952,
+    "subj03": 0.4762,
+    "subj04": 0.6667,
+    "subj05": 0.6429,
+    "subj06": 0.3571,
+    "subj07": 0.8333,
+    "subj08": 0.5952,
+    "subj09": 0.5238,
+    "subj10": 0.5,
+    "subj11": 0.5238,
+    "subj12": 0.7857,
+    "subj13": 0.5952,
+    "subj14": 0.4762,
+    "subj15": 0.6905,
+    "subj16": 0.381,
+    "subj17": 0.5,
+    "subj18": 0.5,
+    "subj19": 0.5714,
+    "subj20": 0.5952
+  },
+  "leakage_free": true,
+  "above_chance": false,
+  "calibration_trials": 3,
+  "folds": [
+    {
+      "fold": 0,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19"
+      ],
+      "test_groups": [
+        "subj20"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5952380952380952
+    },
+    {
+      "fold": 1,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj19"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5714285714285714
+    },
+    {
+      "fold": 2,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj18"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.4954545454545455
+    },
+    {
+      "fold": 3,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj17"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5
+    },
+    {
+      "fold": 4,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj16"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.38181818181818183
+    },
+    {
+      "fold": 5,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj15"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.6904761904761905
+    },
+    {
+      "fold": 6,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj14"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.4772727272727273
+    },
+    {
+      "fold": 7,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj13"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5952380952380952
+    },
+    {
+      "fold": 8,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj12"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.7677345537757437
+    },
+    {
+      "fold": 9,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj11"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5238095238095237
+    },
+    {
+      "fold": 10,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj10"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.4954545454545455
+    },
+    {
+      "fold": 11,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj09"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5386363636363636
+    },
+    {
+      "fold": 12,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj08"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5772727272727273
+    },
+    {
+      "fold": 13,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj07"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.8333333333333333
+    },
+    {
+      "fold": 14,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj06"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.35
+    },
+    {
+      "fold": 15,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj05"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.6418764302059496
+    },
+    {
+      "fold": 16,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj04"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.6666666666666666
+    },
+    {
+      "fold": 17,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj03"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.47619047619047616
+    },
+    {
+      "fold": 18,
+      "train_groups": [
+        "subj01",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj02"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5952380952380952
+    },
+    {
+      "fold": 19,
+      "train_groups": [
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09",
+        "subj10",
+        "subj11",
+        "subj12",
+        "subj13",
+        "subj14",
+        "subj15",
+        "subj16",
+        "subj17",
+        "subj18",
+        "subj19",
+        "subj20"
+      ],
+      "test_groups": [
+        "subj01"
+      ],
+      "train_size": 858,
+      "calibration_size": 3,
+      "test_size": 42,
+      "accuracy": 0.5476190476190476
+    }
+  ],
+  "bands": {
+    "mu": [
+      8.0,
+      13.0
+    ],
+    "beta": [
+      13.0,
+      30.0
+    ]
+  },
+  "split_by": "participant",
+  "seed": 42,
+  "trial_checksum": "7b4fe93427dcbbeb8c350a286aa57ea8a75e78c6e007131013c87dbcf7d22f55",
+  "duration_seconds": 1.2937,
+  "versions": {
+    "python": "3.13.4",
+    "numpy": "2.2.6",
+    "scikit-learn": "1.6.1"
+  },
+  "decoder": "bandpower",
+  "alignment": "euclidean",
+  "metric": "balanced_accuracy",
+  "p_value": null,
+  "ci_low": 0.5183,
+  "ci_high": 0.6166,
+  "n_permutations": 0,
+  "protocol": "cross_subject",
+  "dataset": {
+    "name": "PhysionetMI",
+    "paradigm": "LeftRightImagery",
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "channels": [
+      "C3",
+      "C4",
+      "Cz",
+      "FC3",
+      "FC4",
+      "CP3",
+      "CP4"
+    ],
+    "alignment": "euclidean",
+    "calibration_trials": 3,
+    "loaded": [
+      {
+        "record_id": "moabb_PhysionetMI_subj01",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "687506f5f9b87ca4f6a403ccfe2e0de394295e5272074546f727dbedd9c7ef76"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj02",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "81efb16169280597788e36608783e07a634e83a8070b2006ef594da50c8fdb17"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj03",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "b4602cbac1aa97ae617a61bd1ad99ac1bbf119a97f343c6cfa8a42ab2fa3a563"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj04",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "1b8ebc4bea4a9feca2c068815ebe4fc81813d8ed4bd95156486825e73673cd12"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj05",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "04841b152dbda929209550108a4c8b1a29d5be01aebe2a1959617be01bbb1468"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj06",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "9fd8f0808bfda4a26e9e2c75b9e5daed5990dd8de75b4fdc250506494b1c1187"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj07",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "503c1405d16d0676ae9ad245158c68a0c7a91517cc27b77dc2fa64233385fdb9"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj08",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "f2255f7bd3ea26bfd22976b3efbf41055f0d55b79892bdbf18d39223bb83c30a"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj09",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "d7966e7ef9eb45792119be6a8fcb25268ee719c95b5cf739bb54a06d96d74d00"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj10",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "af9e6d7d50bccbe2c7cb55fef2503313c4649b2877c303e357f4f716d6fc94f1"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj11",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "a14e016bd08244bafc31d5f6f60dc76714e44a9fe3a84c116276e3f52c31dda4"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj12",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "9efaea5e9f56898e4d3f6a44087d32c64a77e450339eba6d12d7fb1c063ad892"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj13",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "e1eeddb2837a6995943528f5b57dfc41bb7176dc90efa72ae6c9869dc783692a"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj14",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "83a68f8dc955684dd91f59d3a74dc5c9ebb0a8c14e5d2cfea544068fece2da5e"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj15",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "5f36e50806be98c221d1bb93561505b9abc767d1336abb7ddc61ca60e3928504"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj16",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "dcbba9d0dfb854f616b248d5088fe46f53d7a74a138255efb4eacf1c37a82b0b"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj17",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "33d973f7909ff23ad4d8a82b2ec97896739f740421934172841cb4662faa13fc"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj18",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "07586dea818e63985243a4986e8804b6d0480fe730d7ddc36639e0b3576250fe"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj19",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "a90863ade43aebf4814754452b7a09a11ff2de5009afee07c5627689a29539f5"
+      },
+      {
+        "record_id": "moabb_PhysionetMI_subj20",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "C4",
+          "Cz",
+          "FC3",
+          "FC4",
+          "CP3",
+          "CP4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "4a6022dc1bc2083220ddb3a8b541587778caaf55e6dbc947b8f667bcda4b599b"
+      }
+    ],
+    "moabb_version": "1.7.2",
+    "validation_level": "V2 (dataset científico real)"
+  }
+}

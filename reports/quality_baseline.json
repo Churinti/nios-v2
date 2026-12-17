@@ -1,0 +1,60 @@
+{
+  "description": "Pisos de qualidade do NIOS v2.12 (não podem cair em regressões).",
+  "metrics": {
+    "ea_bnci_mean_accuracy": {
+      "path": "reports/ea_validation_bnci.json",
+      "field": "summary.after.mean_accuracy",
+      "min": 0.65
+    },
+    "ea_bnci_mean_kappa": {
+      "path": "reports/ea_validation_bnci.json",
+      "field": "summary.after.mean_kappa",
+      "min": 0.3
+    },
+    "ea_physionetmi_mean_accuracy": {
+      "path": "reports/ea_validation_physionetmi.json",
+      "field": "summary.after.mean_accuracy",
+      "min": 0.55
+    },
+    "ea_physionetmi_mean_kappa": {
+      "path": "reports/ea_validation_physionetmi.json",
+      "field": "summary.after.mean_kappa",
+      "min": 0.1
+    },
+    "onnx_v2_loso_accuracy": {
+      "path": "reports/benchmark_onnx_v2_loso_corrected.json",
+      "field": "mean_accuracy_onnx",
+      "min": 0.68
+    },
+    "onnx_v2_global_accuracy": {
+      "path": "reports/benchmark_onnx_v2_global_corrected.json",
+      "field": "zero_shot_mean",
+      "min": 0.7
+    },
+    "cross_session_bnci_mean_accuracy": {
+      "path": "reports/cross_session_bnci.json",
+      "field": "summary.cross_session_ea.mean_accuracy",
+      "min": 0.65
+    },
+    "cross_session_bnci_mean_kappa": {
+      "path": "reports/cross_session_bnci.json",
+      "field": "summary.cross_session_ea.mean_kappa",
+      "min": 0.3
+    },
+    "window_length_2s_accuracy": {
+      "path": "reports/window_length_bnci.json",
+      "field": "summary.2.mean_accuracy",
+      "min": 0.58
+    },
+    "window_length_2s_kappa": {
+      "path": "reports/window_length_bnci.json",
+      "field": "summary.2.mean_kappa",
+      "min": 0.2
+    },
+    "window_length_4s_accuracy": {
+      "path": "reports/window_length_bnci.json",
+      "field": ["summary", "4.004", "mean_accuracy"],
+      "min": 0.65
+    }
+  }
+}

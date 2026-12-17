@@ -1,0 +1,84 @@
+{
+  "protocol": "LOSO per-fold (9 subjects, 2 classes)",
+  "mean_accuracy_onnx": 0.5,
+  "mean_accuracy_sklearn": 0.5,
+  "mean_delta_pp": 0.0,
+  "overall_accuracy_onnx": 0.5,
+  "overall_accuracy_sklearn": 0.5,
+  "folds": [
+    {
+      "subject": 1,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 2,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 3,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 4,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 5,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 6,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 7,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 8,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    },
+    {
+      "subject": 9,
+      "accuracy_onnx": 0.5,
+      "accuracy_sklearn": 0.5,
+      "delta_pp": 0.0,
+      "test_size": 288
+    }
+  ],
+  "channels": [
+    "FC3",
+    "C3",
+    "C1",
+    "Cz",
+    "C2",
+    "C4",
+    "FC4"
+  ],
+  "sampling_rate": 250.0,
+  "window_seconds": 4.004
+}

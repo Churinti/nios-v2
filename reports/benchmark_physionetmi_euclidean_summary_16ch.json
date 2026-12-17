@@ -1,0 +1,321 @@
+{
+  "dataset": {
+    "name": "PhysionetMI",
+    "paradigm": "LeftRightImagery",
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "channels": [
+      "FC3",
+      "FC1",
+      "FCz",
+      "FC2",
+      "FC4",
+      "C5",
+      "C3",
+      "C1",
+      "Cz",
+      "C2",
+      "C4",
+      "C6",
+      "CP3",
+      "CP1",
+      "CPz",
+      "CP2"
+    ],
+    "alignment": "euclidean",
+    "loaded": [
+      {
+        "subject": 1,
+        "record_id": "moabb_PhysionetMI_subj01",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "6449f4ec3cf86ac91145f6471d4769094a9c48d9553e196eda7c7192362b3d13"
+      },
+      {
+        "subject": 2,
+        "record_id": "moabb_PhysionetMI_subj02",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "d8f85e05bd9d8704c70dcd3ce6c08d1fbfae1c4324e1dd5f6033ac206e66ebd1"
+      },
+      {
+        "subject": 3,
+        "record_id": "moabb_PhysionetMI_subj03",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "923ef50dcc339b777fbad2bc87be9f81bb835680be06d6a3bde36d4a9e2a3035"
+      },
+      {
+        "subject": 4,
+        "record_id": "moabb_PhysionetMI_subj04",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "f965ca8ba8872c9c9cbd18dbfd495fe48cc56a8dfdc247fbfe516ccb787c24db"
+      },
+      {
+        "subject": 5,
+        "record_id": "moabb_PhysionetMI_subj05",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "41b4685b63a5d25cadda9988681e5bdaa6fa76588e334c05c88cd14eb7ae52bc"
+      },
+      {
+        "subject": 6,
+        "record_id": "moabb_PhysionetMI_subj06",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "9d5f44ebb1660a97ce46c4b662d61543e7834724099bca96c465dfae35e23069"
+      },
+      {
+        "subject": 7,
+        "record_id": "moabb_PhysionetMI_subj07",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "5c029c98047370d1efe4b1e77c563f4eec999f23ecedc3be08e2854cfe0f496c"
+      },
+      {
+        "subject": 8,
+        "record_id": "moabb_PhysionetMI_subj08",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "5848518caae34810f93c20c294f421248ccd83c59c9022afc2cdfb8421aa9035"
+      },
+      {
+        "subject": 9,
+        "record_id": "moabb_PhysionetMI_subj09",
+        "epochs": 45,
+        "channels": [
+          "FC3",
+          "FC1",
+          "FCz",
+          "FC2",
+          "FC4",
+          "C5",
+          "C3",
+          "C1",
+          "Cz",
+          "C2",
+          "C4",
+          "C6",
+          "CP3",
+          "CP1",
+          "CPz",
+          "CP2"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "34282c884fd200d8e4da7a8753fa19d49d1e9ba3f50b602cfb1a22a9393b158e"
+      }
+    ],
+    "moabb_version": "1.7.2",
+    "validation_level": "V2 (dataset científico real)"
+  },
+  "results": [
+    {
+      "protocol": "cross_subject",
+      "decoder": "bandpower",
+      "accuracy": 0.5625,
+      "p_value": 0.0297,
+      "ci": [
+        0.4946,
+        0.6414
+      ]
+    },
+    {
+      "protocol": "within_subject",
+      "decoder": "bandpower",
+      "accuracy": 0.62
+    },
+    {
+      "protocol": "cross_subject",
+      "decoder": "csp",
+      "accuracy": 0.5524,
+      "p_value": 0.0198,
+      "ci": [
+        0.4855,
+        0.6152
+      ]
+    },
+    {
+      "protocol": "within_subject",
+      "decoder": "csp",
+      "accuracy": 0.6313
+    },
+    {
+      "protocol": "cross_subject",
+      "decoder": "riemann",
+      "accuracy": 0.5755,
+      "p_value": 0.0099,
+      "ci": [
+        0.5003,
+        0.6469
+      ]
+    },
+    {
+      "protocol": "within_subject",
+      "decoder": "riemann",
+      "accuracy": 0.6482
+    }
+  ]
+}

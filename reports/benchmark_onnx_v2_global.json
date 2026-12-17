@@ -1,0 +1,80 @@
+{
+  "protocol": "Global ONNX v2 + few-shot calibration",
+  "zero_shot_mean": 0.5,
+  "few_shot_mean": 0.49910394265232977,
+  "per_subject": [
+    {
+      "subject": 1,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.49193548387096775,
+      "n_test": 248
+    },
+    {
+      "subject": 2,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.5040322580645161,
+      "n_test": 248
+    },
+    {
+      "subject": 3,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.4959677419354839,
+      "n_test": 248
+    },
+    {
+      "subject": 4,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.4959677419354839,
+      "n_test": 248
+    },
+    {
+      "subject": 5,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.4959677419354839,
+      "n_test": 248
+    },
+    {
+      "subject": 6,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.5,
+      "n_test": 248
+    },
+    {
+      "subject": 7,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.5040322580645161,
+      "n_test": 248
+    },
+    {
+      "subject": 8,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.5040322580645161,
+      "n_test": 248
+    },
+    {
+      "subject": 9,
+      "zero_shot_acc": 0.5,
+      "few_shot_acc_k": 40,
+      "few_shot_acc": 0.5,
+      "n_test": 248
+    }
+  ],
+  "k": 40,
+  "channels": [
+    "FC3",
+    "C3",
+    "C1",
+    "Cz",
+    "C2",
+    "C4",
+    "FC4"
+  ]
+}

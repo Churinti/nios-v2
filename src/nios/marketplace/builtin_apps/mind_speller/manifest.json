@@ -1,0 +1,14 @@
+{
+  "module_id": "mind_speller",
+  "name": "Mind Speller",
+  "version": "1.0.0",
+  "required_consent": "read_only",
+  "inputs": ["packet", "user_id"],
+  "author": "NIOS Team",
+  "description": "Navigable character grid controlled by four motor-imagery intents.",
+  "domain": "language",
+  "entry_point": "mind_speller:handle",
+  "requires_sandbox": true,
+  "dependencies": [],
+  "checksum": ""
+}

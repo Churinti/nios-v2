@@ -1,0 +1,108 @@
+{
+  "model": "models/motor_imagery_v1.onnx",
+  "version": "motor_imagery_v1",
+  "protocol": "leave_one_subject_out",
+  "task": "PhysionetMI_left_vs_right",
+  "channels": [
+    "FC3",
+    "C3",
+    "C1",
+    "Cz",
+    "C2",
+    "C4",
+    "FC4",
+    "CP3"
+  ],
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "epochs": 405,
+  "sampling_rate": 160.0,
+  "window_seconds": 3.006,
+  "n_features": 16,
+  "classes": [
+    "left_hand",
+    "right_hand"
+  ],
+  "cross_subject_accuracy": 0.6246645850612285,
+  "chance_level": 0.5,
+  "p_value": 0.004975124378109453,
+  "n_permutations": 200,
+  "folds": [
+    {
+      "subject": 1,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.5948616600790514
+    },
+    {
+      "subject": 2,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.6907114624505929
+    },
+    {
+      "subject": 3,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.44466403162055335
+    },
+    {
+      "subject": 4,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.7549407114624507
+    },
+    {
+      "subject": 5,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.6815476190476191
+    },
+    {
+      "subject": 6,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.5029761904761905
+    },
+    {
+      "subject": 7,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.8883399209486166
+    },
+    {
+      "subject": 8,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.5237154150197628
+    },
+    {
+      "subject": 9,
+      "train_size": 360,
+      "test_size": 45,
+      "accuracy": 0.5386904761904762
+    }
+  ],
+  "onnx_sklearn_agreement": 1.0,
+  "checksums": [
+    "b5650818fc08e9c010a93b1663da5a72cb1a636cd281d0aaa3d30c05565f40e3",
+    "a9c6dc4eadd62e7ee6ae42c335d8367f279759e6a183aa407ecc990ef653e8aa",
+    "ef000aa7dc7eb8b0c54db08bbff034826e084647b4645812825a4f413a79fbd2",
+    "008d2877f085241937a37cf41b95747dd212a84d4e5d347080ea1ed86fd99b7d",
+    "1e2865e9ac82f7236d17aef44c1632e5fa4b496511e6dfe1f0a30aed8e8ec5df",
+    "4f3a241c868f7ffac02c655a95dbb1b72722b8c2972dfdace0eb65bf584c0b29",
+    "1af76088d5711e6dcbe26d7cd7559bab786d572eef8976497ed017c11619a610",
+    "dfa734c60c4dc641c2335c5898cf10836590a4f3c891901d5dd758e9d7ad3dee",
+    "28571c9d617968b04a1317f069d875dfb5fa0f176fc267c885418cfa8a8f1d7a"
+  ],
+  "trained_at": "2026-12-07T21:37:45+00:00"
+}

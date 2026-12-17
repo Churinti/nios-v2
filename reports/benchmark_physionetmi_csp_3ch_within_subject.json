@@ -1,0 +1,290 @@
+{
+  "protocol": "within_subject",
+  "task": "PhysionetMI_left_vs_right_within_subject",
+  "decoder": "csp",
+  "num_subjects": 9,
+  "per_subject": {
+    "subj01": {
+      "accuracy": 0.4524,
+      "std": 0.1133,
+      "fold_accuracies": [
+        0.6071,
+        0.3393,
+        0.4107
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": false
+    },
+    "subj02": {
+      "accuracy": 0.5863,
+      "std": 0.036,
+      "fold_accuracies": [
+        0.6071,
+        0.5357,
+        0.6161
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": true
+    },
+    "subj03": {
+      "accuracy": 0.6012,
+      "std": 0.0701,
+      "fold_accuracies": [
+        0.5089,
+        0.6161,
+        0.6786
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": true
+    },
+    "subj04": {
+      "accuracy": 0.5,
+      "std": 0.0703,
+      "fold_accuracies": [
+        0.4375,
+        0.4643,
+        0.5982
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": false
+    },
+    "subj05": {
+      "accuracy": 0.5149,
+      "std": 0.021,
+      "fold_accuracies": [
+        0.5446,
+        0.5,
+        0.5
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": false
+    },
+    "subj06": {
+      "accuracy": 0.4911,
+      "std": 0.0193,
+      "fold_accuracies": [
+        0.4643,
+        0.5,
+        0.5089
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": false
+    },
+    "subj07": {
+      "accuracy": 0.7173,
+      "std": 0.1786,
+      "fold_accuracies": [
+        0.7143,
+        0.9375,
+        0.5
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": true
+    },
+    "subj08": {
+      "accuracy": 0.5327,
+      "std": 0.0474,
+      "fold_accuracies": [
+        0.5893,
+        0.4732,
+        0.5357
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": false
+    },
+    "subj09": {
+      "accuracy": 0.5923,
+      "std": 0.0734,
+      "fold_accuracies": [
+        0.5089,
+        0.5804,
+        0.6875
+      ],
+      "num_trials": 45,
+      "num_sessions": 3,
+      "chance_level": 0.5,
+      "leakage_free": true,
+      "above_chance": true
+    }
+  },
+  "mean_accuracy": 0.5542,
+  "chance_level": 0.5,
+  "above_chance": true,
+  "split_by": "session",
+  "bands": {
+    "mu": [
+      8.0,
+      13.0
+    ],
+    "beta": [
+      13.0,
+      30.0
+    ]
+  },
+  "seed": 42,
+  "dataset": {
+    "name": "PhysionetMI",
+    "paradigm": "LeftRightImagery",
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "channels": [
+      "C3",
+      "Cz",
+      "C4"
+    ],
+    "loaded": [
+      {
+        "subject": 1,
+        "record_id": "moabb_PhysionetMI_subj01",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "81e10dbb14f867dccf19fb0fa6927a291bc9353afee83d3bb4616aa2450da272"
+      },
+      {
+        "subject": 2,
+        "record_id": "moabb_PhysionetMI_subj02",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "933b864ba98ae065e907d4407d6353c0460e92b4ac8f0c9cc71972e18cc3a231"
+      },
+      {
+        "subject": 3,
+        "record_id": "moabb_PhysionetMI_subj03",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "440877385258a61a7ba51c383fbfa0ddc2b721c28c4aaf9e073dbf9972c7be45"
+      },
+      {
+        "subject": 4,
+        "record_id": "moabb_PhysionetMI_subj04",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "773b0a925d5a11b7967da23e96b23ddf88aedd273b5f1e47a91dcf1411a70dd2"
+      },
+      {
+        "subject": 5,
+        "record_id": "moabb_PhysionetMI_subj05",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "2494c57345bbb124de37e81f5d16e1cfb66dfbf131142ac0758f9850361c9064"
+      },
+      {
+        "subject": 6,
+        "record_id": "moabb_PhysionetMI_subj06",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "250f0d6835c28fd110d0d66b720609d7e32c46ff35c7415e332dabf64f07b610"
+      },
+      {
+        "subject": 7,
+        "record_id": "moabb_PhysionetMI_subj07",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "2be8a625a83aa2bcacaee2a87935428423cbca21f0f9b9dcfc808781bcd4be81"
+      },
+      {
+        "subject": 8,
+        "record_id": "moabb_PhysionetMI_subj08",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "0497c0f0a3a01e71b08a363a43c68f10bf9825dac67c462c5d9b04f2a8268cea"
+      },
+      {
+        "subject": 9,
+        "record_id": "moabb_PhysionetMI_subj09",
+        "epochs": 45,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 160.0,
+        "epoch_samples": 481,
+        "checksum": "87eb210f0168a28dbd656e2b20fa78326e8c1f7f9554eafceddf636199f73048"
+      }
+    ],
+    "moabb_version": "1.7.2",
+    "validation_level": "V2 (dataset científico real)"
+  }
+}

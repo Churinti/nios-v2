@@ -1,0 +1,183 @@
+{
+  "created_at": "2026-12-17T18:36:39+00:00",
+  "dataset": "BNCI2014_001 (MOABB)",
+  "level": "session",
+  "onnx_model": "models/motor_imagery_v2.onnx",
+  "calibration_seconds": 20.0,
+  "calibration_samples": 5000,
+  "channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ],
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "skipped": [],
+  "per_subject": [
+    {
+      "subject": 1,
+      "sessions": [
+        "0train",
+        "1test"
+      ],
+      "train_session": "0train",
+      "train_epochs": 144,
+      "test_epochs": 144,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 144
+      },
+      "cross_session_ea": {
+        "accuracy": 0.875,
+        "kappa": 0.75,
+        "epochs": 144
+      },
+      "oracle_same_session": {
+        "accuracy": 0.7708333333333334,
+        "kappa": 0.5416666666666667,
+        "epochs": 144
+      }
+    },
+    {
+      "subject": 2,
+      "sessions": [
+        "0train",
+        "1test"
+      ],
+      "train_session": "0train",
+      "train_epochs": 144,
+      "test_epochs": 144,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 144
+      },
+      "cross_session_ea": {
+        "accuracy": 0.5555555555555556,
+        "kappa": 0.11111111111111116,
+        "epochs": 144
+      },
+      "oracle_same_session": {
+        "accuracy": 0.5486111111111112,
+        "kappa": 0.09722222222222221,
+        "epochs": 144
+      }
+    },
+    {
+      "subject": 3,
+      "sessions": [
+        "0train",
+        "1test"
+      ],
+      "train_session": "0train",
+      "train_epochs": 144,
+      "test_epochs": 144,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 144
+      },
+      "cross_session_ea": {
+        "accuracy": 0.7986111111111112,
+        "kappa": 0.5972222222222222,
+        "epochs": 144
+      },
+      "oracle_same_session": {
+        "accuracy": 0.9027777777777778,
+        "kappa": 0.8055555555555556,
+        "epochs": 144
+      }
+    },
+    {
+      "subject": 4,
+      "sessions": [
+        "0train",
+        "1test"
+      ],
+      "train_session": "0train",
+      "train_epochs": 144,
+      "test_epochs": 144,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 144
+      },
+      "cross_session_ea": {
+        "accuracy": 0.625,
+        "kappa": 0.25,
+        "epochs": 144
+      },
+      "oracle_same_session": {
+        "accuracy": 0.7152777777777778,
+        "kappa": 0.4305555555555556,
+        "epochs": 144
+      }
+    },
+    {
+      "subject": 5,
+      "sessions": [
+        "0train",
+        "1test"
+      ],
+      "train_session": "0train",
+      "train_epochs": 144,
+      "test_epochs": 144,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 144
+      },
+      "cross_session_ea": {
+        "accuracy": 0.5902777777777778,
+        "kappa": 0.18055555555555558,
+        "epochs": 144
+      },
+      "oracle_same_session": {
+        "accuracy": 0.5416666666666666,
+        "kappa": 0.08333333333333337,
+        "epochs": 144
+      }
+    }
+  ],
+  "summary": {
+    "baseline_no_ea": {
+      "mean_accuracy": 0.5,
+      "mean_kappa": 0.0,
+      "min_accuracy": 0.5,
+      "min_kappa": 0.0
+    },
+    "cross_session_ea": {
+      "mean_accuracy": 0.6888888888888889,
+      "mean_kappa": 0.3777777777777778,
+      "min_accuracy": 0.5555555555555556,
+      "min_kappa": 0.11111111111111116
+    },
+    "oracle_same_session": {
+      "mean_accuracy": 0.6958333333333333,
+      "mean_kappa": 0.3916666666666667,
+      "min_accuracy": 0.5416666666666666,
+      "min_kappa": 0.08333333333333337
+    }
+  },
+  "elapsed_seconds": 20.0
+}

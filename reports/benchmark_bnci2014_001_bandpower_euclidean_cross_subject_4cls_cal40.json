@@ -1,0 +1,392 @@
+{
+  "task": "BNCI2014_001_left_vs_right_cross_subject",
+  "num_trials": 5184,
+  "num_groups": 9,
+  "classes": [
+    "feet",
+    "left_hand",
+    "right_hand",
+    "tongue"
+  ],
+  "chance_level": 0.25,
+  "fold_accuracies": [
+    0.3265,
+    0.2537,
+    0.2388,
+    0.2724,
+    0.2743,
+    0.2929,
+    0.3396,
+    0.2724,
+    0.3451
+  ],
+  "mean_accuracy": 0.2906,
+  "std_accuracy": 0.036,
+  "per_group_accuracy": {
+    "subj01": 0.3451,
+    "subj02": 0.2724,
+    "subj03": 0.3396,
+    "subj04": 0.2929,
+    "subj05": 0.2743,
+    "subj06": 0.2724,
+    "subj07": 0.2388,
+    "subj08": 0.2537,
+    "subj09": 0.3265
+  },
+  "leakage_free": true,
+  "above_chance": true,
+  "calibration_trials": 40,
+  "calibration_mode": "append",
+  "folds": [
+    {
+      "fold": 0,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08"
+      ],
+      "test_groups": [
+        "subj09"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.32649253731343286
+    },
+    {
+      "fold": 1,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj08"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.2537313432835821
+    },
+    {
+      "fold": 2,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj07"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.23880597014925373
+    },
+    {
+      "fold": 3,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj06"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.27238805970149255
+    },
+    {
+      "fold": 4,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj05"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.27425373134328357
+    },
+    {
+      "fold": 5,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj03",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj04"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.292910447761194
+    },
+    {
+      "fold": 6,
+      "train_groups": [
+        "subj01",
+        "subj02",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj03"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.3395522388059702
+    },
+    {
+      "fold": 7,
+      "train_groups": [
+        "subj01",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj02"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.2723880597014925
+    },
+    {
+      "fold": 8,
+      "train_groups": [
+        "subj02",
+        "subj03",
+        "subj04",
+        "subj05",
+        "subj06",
+        "subj07",
+        "subj08",
+        "subj09"
+      ],
+      "test_groups": [
+        "subj01"
+      ],
+      "train_size": 4648,
+      "calibration_size": 40,
+      "test_size": 536,
+      "accuracy": 0.3451492537313433
+    }
+  ],
+  "bands": {
+    "mu": [
+      8.0,
+      13.0
+    ],
+    "beta": [
+      13.0,
+      30.0
+    ]
+  },
+  "split_by": "participant",
+  "seed": 42,
+  "trial_checksum": "f9571a56b838cd21fe8acc2d6df292176e28becff2421846f680070b2739b54f",
+  "duration_seconds": 3.154,
+  "versions": {
+    "python": "3.13.4",
+    "numpy": "2.2.6",
+    "scikit-learn": "1.6.1"
+  },
+  "decoder": "bandpower",
+  "alignment": "euclidean",
+  "metric": "balanced_accuracy",
+  "p_value": null,
+  "ci_low": 0.2668,
+  "ci_high": 0.3143,
+  "n_permutations": 0,
+  "protocol": "cross_subject",
+  "dataset": {
+    "name": "BNCI2014_001",
+    "paradigm": "MotorImagery",
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "channels": [
+      "C3",
+      "Cz",
+      "C4"
+    ],
+    "alignment": "euclidean",
+    "calibration_trials": 40,
+    "loaded": [
+      {
+        "subject": 1,
+        "record_id": "moabb_BNCI2014_001_subj01",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "4c66b3f5833b3144535324b534b7ce7f6b0488fca46fd2fad914c0a919f4ff23"
+      },
+      {
+        "subject": 2,
+        "record_id": "moabb_BNCI2014_001_subj02",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "4e03b8c4182ca17a8da9cdb0b965a906a6e32015098907c7039d6a681e4d9eb6"
+      },
+      {
+        "subject": 3,
+        "record_id": "moabb_BNCI2014_001_subj03",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "9d53e69e9018d9f99ce85b8faf444238722cfaa4b4556cff5cb9846bbaff3bd2"
+      },
+      {
+        "subject": 4,
+        "record_id": "moabb_BNCI2014_001_subj04",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "77fba51fe3b34ac953919b538ac23452095ef841a269c62b07ca6d704d3496e6"
+      },
+      {
+        "subject": 5,
+        "record_id": "moabb_BNCI2014_001_subj05",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "48c97ed5df2339a884b563cfdfdcdd5ac28173d17e58c548d568e851a24f9f72"
+      },
+      {
+        "subject": 6,
+        "record_id": "moabb_BNCI2014_001_subj06",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "e24204d0054a5918f8e67cb0b3cec3ddcc885707e84b777178227daeb257df12"
+      },
+      {
+        "subject": 7,
+        "record_id": "moabb_BNCI2014_001_subj07",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "2c06c1f63af49413e3540dcbf50694740437a52989da65b2b23161e637c5534a"
+      },
+      {
+        "subject": 8,
+        "record_id": "moabb_BNCI2014_001_subj08",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "474c77da7d4f067049be153197064d42732f80e8ed19481fa83c6fb2cef4e712"
+      },
+      {
+        "subject": 9,
+        "record_id": "moabb_BNCI2014_001_subj09",
+        "epochs": 576,
+        "channels": [
+          "C3",
+          "Cz",
+          "C4"
+        ],
+        "sampling_rate": 250.0,
+        "epoch_samples": 1001,
+        "checksum": "d3758b22905a1074af0caa062e26bbd20217303466a22f3c522f5825ece4364c"
+      }
+    ],
+    "moabb_version": "1.7.2",
+    "validation_level": "V2 (dataset científico real)"
+  }
+}
