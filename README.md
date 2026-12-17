@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="Logo do NIOS — Neural Interface Operating System" width="240">
+</p>
+
 # 🧠 NIOS v2.12.0 — Neural Interface Operating System
 
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
