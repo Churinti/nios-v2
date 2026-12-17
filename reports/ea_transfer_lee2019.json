@@ -1,0 +1,121 @@
+{
+  "dataset": "Lee2019_MI (MOABB)",
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "method": "drift = ||W_ref @ cov @ W_ref.T - I||_F / sqrt(7); W_ref from first 20 s of session 1 task epochs; pre-cue epochs tmin=-2.0 s, tmax=0.0 s, 2 s windows at 250 Hz",
+  "windows": 5,
+  "threshold": 1.0,
+  "calibration_seconds": 20.0,
+  "per_subject": [
+    {
+      "subject": 1,
+      "precue_session1": [
+        0.6376770497505496,
+        0.6386494359830115,
+        0.7223873016417087,
+        1.1889903116321043,
+        1.4520287821151485
+      ],
+      "precue_session2": [
+        0.7392903338694241,
+        0.46968880386793244,
+        0.8626705840629296,
+        0.6685972364145365,
+        0.9326892714708581
+      ],
+      "session1_precue_mean": 0.9279,
+      "session2_precue_mean_3": 0.6905,
+      "session2_precue_mean_5": 0.7346,
+      "session2_precue_median": 0.7393
+    },
+    {
+      "subject": 2,
+      "precue_session1": [
+        0.7591957605656134,
+        2.3279832473036497,
+        0.5433847365536247,
+        0.49831242619740845,
+        0.6187592621719603
+      ],
+      "precue_session2": [
+        2.527209844534258,
+        2.8469543719486583,
+        5.766771813653939,
+        3.6594376962912483,
+        1.1856006510474486
+      ],
+      "session1_precue_mean": 0.9495,
+      "session2_precue_mean_3": 3.7136,
+      "session2_precue_mean_5": 3.1972,
+      "session2_precue_median": 2.847
+    },
+    {
+      "subject": 3,
+      "precue_session1": [
+        0.48408130923363024,
+        0.4825018532134429,
+        0.4512099998938966,
+        0.9060432366336538,
+        0.9324676523452086
+      ],
+      "precue_session2": [
+        0.4605369653921487,
+        0.610337481927205,
+        0.5569892235714297,
+        0.3933089617628486,
+        1.2354459429865319
+      ],
+      "session1_precue_mean": 0.6513,
+      "session2_precue_mean_3": 0.5426,
+      "session2_precue_mean_5": 0.6513,
+      "session2_precue_median": 0.557
+    },
+    {
+      "subject": 4,
+      "precue_session1": [
+        0.5797192713411053,
+        0.513511471356486,
+        0.5028402820500575,
+        0.49181764710627,
+        0.5235889474228207
+      ],
+      "precue_session2": [
+        0.5468350889117829,
+        0.5999264909713808,
+        0.5592781693433191,
+        0.5477889001080114,
+        0.5790944549956419
+      ],
+      "session1_precue_mean": 0.5223,
+      "session2_precue_mean_3": 0.5687,
+      "session2_precue_mean_5": 0.5666,
+      "session2_precue_median": 0.5593
+    },
+    {
+      "subject": 5,
+      "precue_session1": [
+        0.648967582073724,
+        0.5140874571169038,
+        0.568631239019664,
+        1.2411217819108502,
+        0.748315200332932
+      ],
+      "precue_session2": [
+        0.432618440869712,
+        0.4442530913161736,
+        0.400651040588926,
+        0.9045621624635302,
+        3.6217650865110573
+      ],
+      "session1_precue_mean": 0.7442,
+      "session2_precue_mean_3": 0.4258,
+      "session2_precue_mean_5": 1.1608,
+      "session2_precue_median": 0.4443
+    }
+  ]
+}

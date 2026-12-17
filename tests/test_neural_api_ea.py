@@ -9,7 +9,12 @@ from __future__ import annotations
 
 import numpy as np
 
-from nios.neural_api import EA_UPDATE_WINDOWS, NeuralAPI, NeuralAPIConfig
+from nios.neural_api import (
+    EA_TRANSFER_WINDOWS,
+    EA_UPDATE_WINDOWS,
+    NeuralAPI,
+    NeuralAPIConfig,
+)
 from nios.types import ConsentLevel, NeuralSignal
 
 CHANNELS = ("C3", "C4")
@@ -20,6 +25,7 @@ AMPLITUDE = 50.0
 TRAINED_PEAK = 10.0
 RATIO_LOW = 0.5
 RATIO_HIGH = 2.0
+DRIFT_TOLERANCE = 1e-6
 
 
 class _StubModel:
@@ -238,6 +244,103 @@ def test_ea_invariance_to_linear_transform() -> None:
     for epochs in (train_epochs, test_epochs, train_mixed, test_mixed):
         covariance = aligned_covariance(epochs)
         assert np.allclose(covariance, identity, atol=tolerance), covariance
+
+
+def _spd_covariance(rng: np.random.Generator, channels: int) -> np.ndarray:
+    base = rng.standard_normal((channels, channels))
+    return base @ base.T + np.eye(channels) * 0.5
+
+
+def _block(rng: np.random.Generator, covariance: np.ndarray, samples: int) -> np.ndarray:
+    return rng.multivariate_normal(np.zeros(covariance.shape[0]), covariance, size=samples).T
+
+
+def _problem_windows(rng: np.random.Generator, covariance: np.ndarray) -> np.ndarray:
+    channels = covariance.shape[0]
+    left, _ = np.linalg.qr(rng.standard_normal((channels, channels)))
+    right, _ = np.linalg.qr(rng.standard_normal((channels, channels)))
+    scales = np.linspace(0.2, 5.0, channels)
+    mix = left @ np.diag(scales) @ right.T
+    changed = mix @ covariance @ mix.T
+    window = _block(rng, changed, 1000)
+    return np.asarray(window, dtype=float)
+
+
+def test_loaded_ea_profile_warns_on_transfer_collapse(tmp_path) -> None:
+    rng = np.random.default_rng(42)
+    channels = 4
+    covariance = _spd_covariance(rng, channels)
+    trained = _api(_StubModel(requires_ea=True))
+    assert trained.update_euclidean_alignment(_block(rng, covariance, 6000)) is True
+    path = tmp_path / "ea.joblib"
+    assert trained.save_ea_reference(path) is True
+
+    loaded = _api(_StubModel(requires_ea=True))
+    assert loaded.load_ea_reference(path) is True
+    assert loaded.ea_transfer_verified is False
+    assert loaded.ea_transfer_warning is False
+    for _ in range(EA_TRANSFER_WINDOWS):
+        loaded._align_window(_problem_windows(rng, covariance), loaded._onnx)
+    assert loaded.ea_transfer_verified is True
+    assert loaded.ea_transfer_samples == EA_TRANSFER_WINDOWS
+    assert loaded.ea_transfer_warning is True
+    assert loaded.ea_transfer_drift > 1.0
+
+    assert loaded.update_euclidean_alignment(_block(rng, covariance, 6000)) is True
+    assert loaded.ea_transfer_warning is False
+    assert loaded.ea_transfer_verified is True
+    assert loaded.ea_transfer_drift == 0.0
+
+
+def test_loaded_ea_profile_accepts_same_geometry(tmp_path) -> None:
+    rng = np.random.default_rng(7)
+    channels = 4
+    covariance = _spd_covariance(rng, channels)
+    trained = _api(_StubModel(requires_ea=True))
+    assert trained.update_euclidean_alignment(_block(rng, covariance, 6000)) is True
+    path = tmp_path / "ea.joblib"
+    assert trained.save_ea_reference(path) is True
+
+    loaded = _api(_StubModel(requires_ea=True))
+    assert loaded.load_ea_reference(path) is True
+    window = _block(rng, covariance, 1000)
+    whitener = np.asarray(loaded._calibrated_ea_whitener, dtype=float)
+    cov_window = np.atleast_2d(np.cov(window))
+    aligned = whitener @ cov_window @ whitener.T
+    expected = float(
+        np.linalg.norm(aligned - np.eye(channels)) / np.sqrt(channels)
+    )
+    loaded._align_window(window, loaded._onnx)
+    assert loaded.ea_transfer_samples == 1
+    assert abs(loaded.ea_transfer_drift - expected) < DRIFT_TOLERANCE
+    for _ in range(EA_TRANSFER_WINDOWS - 1):
+        loaded._align_window(_block(rng, covariance, 1000), loaded._onnx)
+    assert loaded.ea_transfer_verified is True
+    assert loaded.ea_transfer_warning is False
+    assert loaded.ea_transfer_drift < 1.0
+
+
+def test_ea_transfer_threshold_is_configurable(tmp_path) -> None:
+    rng = np.random.default_rng(11)
+    channels = 4
+    covariance = _spd_covariance(rng, channels)
+    trained = _api(_StubModel(requires_ea=True))
+    assert trained.update_euclidean_alignment(_block(rng, covariance, 6000)) is True
+    path = tmp_path / "ea.joblib"
+    assert trained.save_ea_reference(path) is True
+
+    loaded = _api(_StubModel(requires_ea=True))
+    loaded.config.ea_transfer_drift_threshold = 100.0
+    assert loaded.load_ea_reference(path) is True
+    for _ in range(EA_TRANSFER_WINDOWS):
+        loaded._align_window(_problem_windows(rng, covariance), loaded._onnx)
+    assert loaded.ea_transfer_verified is True
+    assert loaded.ea_transfer_warning is False
+
+    disabled = _api(_StubModel(requires_ea=True))
+    disabled.config.ea_transfer_drift_threshold = 0.0
+    assert disabled.load_ea_reference(path) is True
+    assert disabled.ea_transfer_verified is True
 
 
 def test_alignment_window_without_artifact() -> None:

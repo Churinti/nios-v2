@@ -225,3 +225,5 @@ Validar tudo, configurar CI/CD e preparar release público.
 - [x] Lee2019_MI cross-day piloto (`--dataset lee2019`, sessões 1→2, sujeitos 1–5, reamostrado a 250 Hz): baseline 0,500/0,000 → EA 0,644/kappa 0,288 (ideal 0,682/0,364; pior kappa 0,000). Abaixo do alvo de kappa 0,30.
 - [x] Relatório `reports/cross_session_lee2019.json` e pisos no gate (`accuracy ≥ 0,60`, `kappa ≥ 0,25`); BNCI mantém `0,65 / 0,30`.
 - [ ] Rodada completa Lee2019_MI com 54 sujeitos (65 GB de dados; inviável no runner do GitHub).
+- [x] Detector `verify_transfer_quality` (v2.13): verificação com whitener congelado nas 3 primeiras janelas após `load_ea_reference()`, limiar configurável 1,0, propriedades `ea_transfer_drift` / `ea_transfer_warning` / `ea_transfer_verified`, aviso no dashboard e 3 testes sintéticos.
+- [x] Revalidação do drift em baseline pré-cue do Lee2019 (`tmin=-2,0`, `tmax=0,0`): sujeito 2 = 3,71 (3 janelas) contra 0,43–0,69 dos outros; `reports/ea_transfer_lee2019.json`.

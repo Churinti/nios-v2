@@ -359,6 +359,14 @@ As frentes 1, 2, 3, 5 e 7 começaram; as demais ficam registradas no `ROADMAP.md
   0,682 / 0,364; pior kappa cross 0,000 no sujeito 2). O piloto fica abaixo do
   alvo de kappa ≥ 0,30. O dataset completo tem 65 GB (54 sujeitos × ~1,2 GB);
   a rodada com os 54 sujeitos ainda não foi feita.
+- **Transferência do perfil EA (NeuralVault):** `load_ea_reference()` marca o
+  perfil como não verificado. As 3 primeiras janelas são comparadas com o
+  whitener congelado (`||W_ref @ cov @ W_ref.T - I||_F / sqrt(C)`); acima de
+  `ea_transfer_drift_threshold` (padrão 1,0) o dashboard avisa para recalibrar.
+  No Lee2019, o sujeito 2 tem drift 2,24 nas épocas de tarefa e 3,20 em pré-cue
+  (`tmin=-2 s`), contra 0,39–0,57 e 0,57–1,16 nos outros; nas 3 primeiras
+  janelas de pré-cue a separação fica 3,71 contra 0,43–0,69. Validação em
+  `reports/ea_transfer_lee2019.json`.
 - **Confiança e abstenção (frente 3):** `nios.confidence` mede Brier, ECE e curva
   de confiabilidade, ajusta temperatura (`fit_temperature`) e deriva o limiar de
   uma meta de erro (`threshold_for_error_rate`). `confidence_temperature` ajusta

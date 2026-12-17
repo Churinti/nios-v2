@@ -46,6 +46,8 @@ EA_UPDATE_WINDOWS = 8
 # e mantém o operador igual em V, mV ou µV.
 EA_EIGENVALUE_FLOOR = 1e-2
 EA_ENCRYPTED_PREFIX = b"NIOS-EA-ENC-V1\n"
+# Janelas da nova sessão usadas para verificar um perfil EA carregado.
+EA_TRANSFER_WINDOWS = 3
 
 
 def _is_trials(value: Any) -> bool:
@@ -99,6 +101,9 @@ class NeuralAPIConfig:
     # alinhada e a identidade, suavizada por EMA. Acima do limiar, avisa.
     ea_drift_threshold: float = 0.5
     ea_drift_alpha: float = 0.2
+    # Drift de transferência do perfil EA carregado: distância congelada da
+    # covariância da nova sessão à identidade. 0 desliga a verificação.
+    ea_transfer_drift_threshold: float = 1.0
     # Modo EEG puro: sem ONNX, exige decodificador calibrado na sessão.
     offline_eeg_only: bool = False
     # Janela de inferência (s): None usa a janela treinada do artefato. Um valor
@@ -147,6 +152,12 @@ class NeuralAPI:
         self._ea_drift: float = 0.0
         self._ea_drift_samples: int = 0
         self._ea_metadata: dict[str, Any] = {}
+        self._ea_transfer_whitener: Any = None
+        self._ea_transfer_drift: float = 0.0
+        self._ea_transfer_drift_sum: float = 0.0
+        self._ea_transfer_samples: int = 0
+        self._ea_transfer_verified: bool = False
+        self._ea_transfer_warning: bool = False
         self._offline_session: bool = False
         self._last_decode_ms: float | None = None
         self.profiler = LatencyProfiler()
@@ -239,6 +250,39 @@ class NeuralAPI:
             self.config.ea_drift_threshold
         )
 
+    def _reset_ea_transfer(self) -> None:
+        """Clear the loaded-profile transfer verification state."""
+        self._ea_transfer_whitener = None
+        self._ea_transfer_drift = 0.0
+        self._ea_transfer_drift_sum = 0.0
+        self._ea_transfer_samples = 0
+        self._ea_transfer_verified = False
+        self._ea_transfer_warning = False
+
+    @property
+    def ea_transfer_verified(self) -> bool:
+        """True when no loaded profile is pending verification."""
+        if self._ea_transfer_whitener is None:
+            return True
+        if float(self.config.ea_transfer_drift_threshold) <= 0:
+            return True
+        return self._ea_transfer_verified
+
+    @property
+    def ea_transfer_warning(self) -> bool:
+        """True when the loaded EA profile failed the transfer check."""
+        return self._ea_transfer_warning
+
+    @property
+    def ea_transfer_drift(self) -> float:
+        """Mean frozen-reference drift of the loaded profile windows."""
+        return float(self._ea_transfer_drift)
+
+    @property
+    def ea_transfer_samples(self) -> int:
+        """Windows collected for the loaded-profile transfer check."""
+        return int(self._ea_transfer_samples)
+
     @property
     def offline_mode(self) -> bool:
         """True when the API must decode only with a session-calibrated model."""
@@ -317,6 +361,7 @@ class NeuralAPI:
         self._ea_drift = 0.0
         self._ea_drift_samples = 0
         self._ea_metadata = {}
+        self._reset_ea_transfer()
 
     def save_ea_reference(
         self,
@@ -407,6 +452,11 @@ class NeuralAPI:
             self._ea_windows = 0
             self._ea_drift = 0.0
             self._ea_drift_samples = 0
+            self._reset_ea_transfer()
+            self._ea_transfer_whitener = np.array(whitener, dtype=float, copy=True)
+            self._ea_transfer_verified = (
+                float(self.config.ea_transfer_drift_threshold) <= 0
+            )
         except Exception:
             return False
         return True
@@ -691,6 +741,35 @@ class NeuralAPI:
         except Exception:
             self._calibrated_ea_whitener = None
 
+    def _verify_ea_transfer(self, window: Any) -> None:
+        """Compare a new-session window with the loaded profile whitener.
+
+        Usa o whitener congelado do perfil carregado (sem atualização online).
+        A distância à identidade é a mesma métrica do ``ea_drift``. Depois de
+        ``EA_TRANSFER_WINDOWS`` janelas o perfil é liberado ou marcado com
+        ``ea_transfer_warning``.
+        """
+        whitener = self._ea_transfer_whitener
+        if whitener is None or self._ea_transfer_verified:
+            return
+        threshold = float(self.config.ea_transfer_drift_threshold)
+        if threshold <= 0:
+            self._ea_transfer_verified = True
+            return
+        try:
+            cov = self._sym(np.atleast_2d(np.cov(window)))
+            aligned = self._sym(whitener @ cov @ whitener.T)
+            size = aligned.shape[0]
+            drift = float(np.linalg.norm(aligned - np.eye(size)) / np.sqrt(size))
+        except Exception:
+            return
+        self._ea_transfer_drift_sum += drift
+        self._ea_transfer_samples += 1
+        self._ea_transfer_drift = self._ea_transfer_drift_sum / self._ea_transfer_samples
+        if self._ea_transfer_samples >= EA_TRANSFER_WINDOWS:
+            self._ea_transfer_warning = self._ea_transfer_drift > threshold
+            self._ea_transfer_verified = True
+
     def _align_window(self, window: Any, model: MotorImageryModel) -> Any:
         """Update the session EA reference and whiten the window.
 
@@ -701,6 +780,7 @@ class NeuralAPI:
         if model.metadata.get("pipeline") != "riemann_ea_mdm":
             return window
         self._ea_windows += 1
+        self._verify_ea_transfer(window)
         if (
             self._calibrated_ea_reference is None
             or self._ea_windows % EA_UPDATE_WINDOWS == 0
@@ -919,6 +999,7 @@ class NeuralAPI:
             self._calibrated_window_samples = int(trials_arr.shape[2])
             self._ea_drift = 0.0
             self._ea_drift_samples = 0
+            self._reset_ea_transfer()
             # Euclidean Alignment reference (unsupervised, all trials).
             try:
                 self._calibrated_ea_reference = np.asarray(covs.mean(axis=0), dtype=float)
@@ -990,6 +1071,7 @@ class NeuralAPI:
         self._ea_reference_count = max(self._ea_reference_count, EA_BOOTSTRAP_WINDOWS)
         self._ea_drift = 0.0
         self._ea_drift_samples = 0
+        self._reset_ea_transfer()
         return True
 
     def update_alignment(self, epoch: Any, alpha: float | None = None) -> bool:

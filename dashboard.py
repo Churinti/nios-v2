@@ -935,6 +935,13 @@ def page_neural(s: System) -> None:
                     "A covariância atual se afastou da referência de EA. "
                     "Recalibre a sessão ou verifique os eletrodos."
                 )
+            if api.ea_transfer_warning:
+                st.warning(
+                    "Perfil EA carregado não se ajusta à sessão atual "
+                    f"(drift de transferência {api.ea_transfer_drift:.2f} > "
+                    f"{api.config.ea_transfer_drift_threshold:.2f}). "
+                    "Recalibre o EA antes de usar o loop fechado."
+                )
         quality = api.window_quality
         if quality:
             st.write(

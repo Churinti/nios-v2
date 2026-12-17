@@ -447,6 +447,7 @@ latência, grava e reproduz sessões, aceita LSL e sabe dizer “não sei”.
 | **Abstenção** | `NeuralAPIConfig.abstention_threshold` | Confiança abaixo do limiar vira `idle_observe` com `abstained=true`, `original_intent` e `raw_confidence`; 0 desliga |
 | **Perfil EA** | `save_ea_reference()` / `load_ea_reference()` | Salva só a referência e o whitener (`contains_raw_signal=false`), sem sinal bruto |
 | **Deriva EA** | `ea_drift` / `ea_drift_warning` | Distância Frobenius normalizada da covariância alinhada à identidade, suavizada por EMA; avisa para recalibrar |
+| **Transferência EA** | `ea_transfer_drift` / `ea_transfer_warning` / `ea_transfer_verified` | Depois de `load_ea_reference()`, mede as 3 primeiras janelas com o whitener congelado do perfil; `ea_transfer_drift_threshold` (padrão 1,0; 0 desliga) acima do limiar avisa no dashboard para recalibrar |
 | **Latência** | `LatencyProfiler` / `latency_profile()` | Média, p50, p95 e máximo por estágio (`decode_total`, `ea_align`, `onnx_inference`, `calibrated_inference`) e `decode_ms` no pacote |
 | **Sessões** | `SessionRecorder.record_signal()` / `replay_through_api()` | Grava sinal + pacote no Flight Recorder e alimenta os frames de volta na `NeuralAPI`; botão “Gravar 1 s de sessão” no Driver BCI |
 | **LSL** | `LSLReceiver.read_window()` / `create_driver()` | Lê N amostras com timeout, propaga nomes de canais e cria driver por nome (`simulated`, `lsl`, `openbci`, `neuralink`) |
@@ -459,11 +460,11 @@ from nios.drivers import create_driver
 from nios.flight_recorder import SessionRecorder, replay_through_api
 from nios.neural_api import NeuralAPI, NeuralAPIConfig
 
-api = NeuralAPI(NeuralAPIConfig(abstention_threshold=0.6, ea_drift_threshold=0.5))
+api = NeuralAPI(NeuralAPIConfig(abstention_threshold=0.6, ea_drift_threshold=0.5, ea_transfer_drift_threshold=1.0))
 api.config.channel_quality_weighter = True
 
 # Qualidade e latência depois de algumas janelas
-# api.window_quality, api.ea_drift, api.latency_profile()
+# api.window_quality, api.ea_drift, api.ea_transfer_drift, api.ea_transfer_warning, api.latency_profile()
 
 # Perfil EA sem sinal bruto
 # api.save_ea_reference("data/ea_reference.joblib", metadata={"subject_id": "s1"})

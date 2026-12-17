@@ -1,1 +1,0 @@
-O NIOS - Neural Interface Operating System é uma plataforma de middleware e orquestração cognitiva para interfaces cérebro-computador, que busca estabelecer uma nova forma de interação entre seres humanos e a inteligência artificial.
