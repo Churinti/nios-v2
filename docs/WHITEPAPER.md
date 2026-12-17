@@ -351,8 +351,14 @@ As frentes 1, 2, 3, 5 e 7 começaram; as demais ficam registradas no `ROADMAP.md
   sessão: 0,696 / 0,392; pior kappa 0,111). Com `--level run` (blocos 0→1):
   0,692 / 0,383 (pior kappa -0,125). O PhysionetMI continua mais fraco: epochs
   nativos de ~3 s estendidos para 4,1 s com EEG real (sem padding), menos
-  trials (21–23 de teste), outra montagem e só 5 sujeitos; o EA é sensível ao
+  trials   (21–23 de teste), outra montagem e só 5 sujeitos; o EA é sensível ao
   domínio, mas não quebrado.
+- **EA entre dias (Lee2019_MI):** piloto com sujeitos 1–5, sessões 1→2 (dois
+  dias diferentes), 100 épocas de teste por sujeito, reamostrado a 250 Hz:
+  baseline 0,500 / 0,000 → EA 0,644 / kappa 0,288 (ideal na mesma sessão:
+  0,682 / 0,364; pior kappa cross 0,000 no sujeito 2). O piloto fica abaixo do
+  alvo de kappa ≥ 0,30. O dataset completo tem 65 GB (54 sujeitos × ~1,2 GB);
+  a rodada com os 54 sujeitos ainda não foi feita.
 - **Confiança e abstenção (frente 3):** `nios.confidence` mede Brier, ECE e curva
   de confiabilidade, ajusta temperatura (`fit_temperature`) e deriva o limiar de
   uma meta de erro (`threshold_for_error_rate`). `confidence_temperature` ajusta
@@ -362,8 +368,10 @@ As frentes 1, 2, 3, 5 e 7 começaram; as demais ficam registradas no `ROADMAP.md
   explícito, em vez de apenas parar por falta de direção.
 - **Proteção e CI (frentes 5 e 7):** `save_ea_reference(..., password=)` e o
   perfil de sujeito usam `NeuralVault` (AES-256-GCM). O CI roda
-  `scripts/quality_gate.py`; novos pisos cobrem a janela de 2 s e o EA entre
-  blocos. Falta piso de latência p95.
+  `scripts/quality_gate.py`; pisos cobrem a janela de 2 s e o EA entre
+  sessões/blocos (BNCI e piloto Lee2019). Um teste sintético de invariância do
+  EA roda em todo PR, e um workflow semanal regenera os relatórios cross-session
+  com cache fixo por dataset antes do gate. Falta piso de latência p95.
 
 Status de qualidade: 747 testes, cobertura 93,11%, ruff e mypy limpos
 (66 arquivos). Relatórios: `reports/window_length_bnci.json` e

@@ -1,5 +1,5 @@
 {
-  "description": "Pisos de qualidade do NIOS v2.12 (não podem cair em regressões).",
+  "description": "Pisos de qualidade do NIOS v2.13 (não podem cair em regressões).",
   "metrics": {
     "ea_bnci_mean_accuracy": {
       "path": "reports/ea_validation_bnci.json",
@@ -40,6 +40,16 @@
       "path": "reports/cross_session_bnci.json",
       "field": "summary.cross_session_ea.mean_kappa",
       "min": 0.3
+    },
+    "cross_session_lee2019_mean_accuracy": {
+      "path": "reports/cross_session_lee2019.json",
+      "field": "summary.cross_session_ea.mean_accuracy",
+      "min": 0.6
+    },
+    "cross_session_lee2019_mean_kappa": {
+      "path": "reports/cross_session_lee2019.json",
+      "field": "summary.cross_session_ea.mean_kappa",
+      "min": 0.25
     },
     "window_length_2s_accuracy": {
       "path": "reports/window_length_bnci.json",

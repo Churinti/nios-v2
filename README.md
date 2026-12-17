@@ -541,6 +541,13 @@ EA entre sessões (`0train` → `1test`, 144 épocas de teste, sujeitos 1–5): 
 0,696 / 0,392; pior kappa 0,111). Com `--level run` (blocos 0→1): 0,692 / 0,383,
 pior kappa -0,125. O ganho do EA se repete entre blocos e entre sessões.
 
+Lee2019_MI entre dias (`--dataset lee2019`, sessões `1`→`2`, sujeitos 1–5, 100
+épocas de teste/sujeito, reamostrado a 250 Hz): baseline 0,500 / 0,000 →
+**0,644 / kappa 0,288** (ideal na mesma sessão: 0,682 / 0,364; pior kappa cross
+0,000 no sujeito 2). O piloto fica **abaixo** do alvo de kappa ≥ 0,30. O dataset
+completo tem 65 GB (54 sujeitos × ~1,2 GB), então a rodada com 54 sujeitos ainda
+não foi feita. Relatório: `reports/cross_session_lee2019.json`.
+
 **Abstenção:** o padrão é `abstention_threshold=0.0` (desligado). O slider do
 dashboard vai de 0 a 1 (passo 0,05); o exemplo acima usa 0,6. Com abstenção, o
 pacote vira `idle_observe` com `abstained=true` e o cursor do loop fechado fica
@@ -896,6 +903,7 @@ pytest tests/ --cov=src --cov-fail-under=92 -q
 | Gate de qualidade | `python scripts/quality_gate.py` | Testes + cobertura, ruff, mypy e pisos de qualidade dos relatórios em um comando (roda no CI) |
 | Janela de inferência | `python scripts/benchmark_window_length.py --subjects 1 2 3 4 5` | Compara janelas de 1, 2, 3 e 4 s no artefato v2 e grava `reports/window_length_bnci.json` |
 | EA entre sessões | `python scripts/validate_cross_session.py --subjects 1 2 3 4 5` | Calibra o EA em `0train` (20 s) e testa em `1test` do BNCI2014_001; grava `reports/cross_session_bnci.json` (`--level run` usa blocos 0→1 e grava `reports/cross_session_bnci_runs.json`) |
+| EA entre dias (Lee2019) | `python scripts/validate_cross_session.py --dataset lee2019 --subjects 1 2 3 4 5` | Calibra o EA na sessão 1 (20 s) e testa na sessão 2 do Lee2019_MI, reamostrado a 250 Hz; grava `reports/cross_session_lee2019.json` |
 
 ---
 

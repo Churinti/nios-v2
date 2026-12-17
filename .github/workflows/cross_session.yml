@@ -26,10 +26,29 @@ jobs:
           pip install -e ".[dev]"
           pip install "moabb>=1.1.0"
 
-      - name: Regenerate cross-session report
+      - name: Cache MOABB BNCI2014_001
+        uses: actions/cache@v4
+        with:
+          path: ~/mne_data/NEMAR/nm000139
+          key: moabb-bnci2014_001-v1
+          restore-keys: moabb-bnci2014_001-
+
+      - name: Cache MOABB Lee2019_MI
+        uses: actions/cache@v4
+        with:
+          path: ~/mne_data/NEMAR/nm000338
+          key: moabb-lee2019_mi-v1
+          restore-keys: moabb-lee2019_mi-
+
+      - name: Regenerate BNCI cross-session report
         env:
           PYTHONPATH: src
-        run: python scripts/validate_cross_session.py --level session
+        run: python scripts/validate_cross_session.py --dataset bnci --level session
+
+      - name: Regenerate Lee2019 cross-session report
+        env:
+          PYTHONPATH: src
+        run: python scripts/validate_cross_session.py --dataset lee2019 --level session
 
       - name: Run quality gate
         env:
@@ -40,10 +59,10 @@ jobs:
         run: |
           git config user.name "nios-bot"
           git config user.email "bot@nios.dev"
-          git add reports/cross_session_bnci.json
+          git add reports/cross_session_bnci.json reports/cross_session_lee2019.json
           if git diff --cached --quiet; then
-            echo "Relatorio cross-session sem mudancas."
+            echo "Relatorios cross-session sem mudancas."
           else
-            git commit -m "chore: atualiza relatorio cross-session (BNCI2014_001)"
+            git commit -m "chore: atualiza relatorios cross-session (BNCI + Lee2019)"
             git push
           fi

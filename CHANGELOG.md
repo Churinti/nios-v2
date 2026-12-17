@@ -9,7 +9,10 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 - `tests/test_neural_api_ea.py`: teste sintético de invariância do EA a mistura linear por canal (`test_ea_invariance_to_linear_transform`); roda em todo PR, sem MOABB nem rede.
-- `.github/workflows/cross_session.yml`: job semanal (segunda, 06:00 UTC) e manual (`workflow_dispatch`) que regenera `reports/cross_session_bnci.json` com o BNCI2014_001, roda `scripts/quality_gate.py` e faz commit do relatório atualizado. Se o kappa cair abaixo do piso, o job falha antes do commit.
+- `.github/workflows/cross_session.yml`: job semanal (segunda, 06:00 UTC) e manual (`workflow_dispatch`) que regenera os relatórios cross-session, roda `scripts/quality_gate.py` e faz commit dos relatórios atualizados. Se o kappa cair abaixo do piso, o job falha antes do commit. Cache fixo por dataset: `~/mne_data/NEMAR/nm000139` (chave `moabb-bnci2014_001-v1`) e `~/mne_data/NEMAR/nm000338` (chave `moabb-lee2019_mi-v1`).
+- `scripts/validate_cross_session.py`: opção `--dataset {bnci,lee2019}` (padrão `bnci`); `lee2019` usa `Lee2019_MI`, sessões `1`→`2` (dois dias diferentes), reamostragem a 250 Hz, 5 sujeitos por padrão.
+- `reports/cross_session_lee2019.json`: piloto com sujeitos 1–5 (100 épocas de teste/sujeito): baseline 0,500/0,000 → EA entre sessões 0,644 / kappa 0,288 (ideal na mesma sessão 0,682/0,364; pior kappa cross 0,000 no sujeito 2). O piloto fica **abaixo** do alvo de kappa ≥ 0,30; o dataset completo tem 65 GB (54 sujeitos × ~1,2 GB), então a rodada de 54 ainda não foi feita.
+- `reports/quality_baseline.json`: pisos `cross_session_lee2019_mean_accuracy` ≥ 0,60 e `cross_session_lee2019_mean_kappa` ≥ 0,25; o piso do BNCI continua em kappa ≥ 0,30 e acurácia ≥ 0,65.
 
 ### Alterado
 - README: badge de CI estático trocado pelo badge vivo do GitHub Actions (`Churinti/nios-v2`).

@@ -1,0 +1,185 @@
+{
+  "created_at": "2026-12-17T20:03:55+00:00",
+  "dataset": "Lee2019_MI (MOABB)",
+  "dataset_key": "lee2019",
+  "resample_hz": 250.0,
+  "level": "session",
+  "onnx_model": "models/motor_imagery_v2.onnx",
+  "calibration_seconds": 20.0,
+  "calibration_samples": 5000,
+  "channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ],
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "skipped": [],
+  "per_subject": [
+    {
+      "subject": 1,
+      "sessions": [
+        "1",
+        "2"
+      ],
+      "train_session": "1",
+      "train_epochs": 100,
+      "test_epochs": 100,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 100
+      },
+      "cross_session_ea": {
+        "accuracy": 0.67,
+        "kappa": 0.33999999999999997,
+        "epochs": 100
+      },
+      "oracle_same_session": {
+        "accuracy": 0.68,
+        "kappa": 0.36,
+        "epochs": 100
+      }
+    },
+    {
+      "subject": 2,
+      "sessions": [
+        "1",
+        "2"
+      ],
+      "train_session": "1",
+      "train_epochs": 100,
+      "test_epochs": 100,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 100
+      },
+      "cross_session_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 100
+      },
+      "oracle_same_session": {
+        "accuracy": 0.73,
+        "kappa": 0.45999999999999996,
+        "epochs": 100
+      }
+    },
+    {
+      "subject": 3,
+      "sessions": [
+        "1",
+        "2"
+      ],
+      "train_session": "1",
+      "train_epochs": 100,
+      "test_epochs": 100,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 100
+      },
+      "cross_session_ea": {
+        "accuracy": 0.66,
+        "kappa": 0.31999999999999995,
+        "epochs": 100
+      },
+      "oracle_same_session": {
+        "accuracy": 0.68,
+        "kappa": 0.36,
+        "epochs": 100
+      }
+    },
+    {
+      "subject": 4,
+      "sessions": [
+        "1",
+        "2"
+      ],
+      "train_session": "1",
+      "train_epochs": 100,
+      "test_epochs": 100,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 100
+      },
+      "cross_session_ea": {
+        "accuracy": 0.59,
+        "kappa": 0.18000000000000005,
+        "epochs": 100
+      },
+      "oracle_same_session": {
+        "accuracy": 0.57,
+        "kappa": 0.14,
+        "epochs": 100
+      }
+    },
+    {
+      "subject": 5,
+      "sessions": [
+        "1",
+        "2"
+      ],
+      "train_session": "1",
+      "train_epochs": 100,
+      "test_epochs": 100,
+      "sampling_rate": 250.0,
+      "alignment_ok": true,
+      "baseline_no_ea": {
+        "accuracy": 0.5,
+        "kappa": 0.0,
+        "epochs": 100
+      },
+      "cross_session_ea": {
+        "accuracy": 0.8,
+        "kappa": 0.6,
+        "epochs": 100
+      },
+      "oracle_same_session": {
+        "accuracy": 0.75,
+        "kappa": 0.5,
+        "epochs": 100
+      }
+    }
+  ],
+  "summary": {
+    "baseline_no_ea": {
+      "mean_accuracy": 0.5,
+      "mean_kappa": 0.0,
+      "min_accuracy": 0.5,
+      "min_kappa": 0.0
+    },
+    "cross_session_ea": {
+      "mean_accuracy": 0.6439999999999999,
+      "mean_kappa": 0.288,
+      "min_accuracy": 0.5,
+      "min_kappa": 0.0
+    },
+    "oracle_same_session": {
+      "mean_accuracy": 0.682,
+      "mean_kappa": 0.364,
+      "min_accuracy": 0.57,
+      "min_kappa": 0.14
+    }
+  },
+  "elapsed_seconds": 639.6
+}

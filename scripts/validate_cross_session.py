@@ -1,18 +1,23 @@
-"""Valida o EA do artefato v2 entre sessões do BNCI2014_001 (v2.12).
+"""Valida o EA do artefato v2 entre sessões de datasets MOABB.
 
-Com ``--level session`` (padrão), ``0train`` calibra o EA (primeiros 20 s) e
-``1test`` é o conjunto de teste. Com ``--level run``, o bloco 0 calibra e o
-bloco 1 testa (runs do banco). Protocolo por sujeito:
+Datasets:
+- ``bnci`` (padrão): BNCI2014_001, ``0train`` → ``1test``. Com ``--level run``,
+  o bloco 0 calibra e o bloco 1 testa.
+- ``lee2019``: Lee2019_MI (duas sessões em dias diferentes, dados de treino),
+  sessão 1 → sessão 2, reamostrado a 250 Hz.
+
+Protocolo por sujeito:
 - baseline: testa o grupo de teste sem EA;
 - cross_session_ea: calibra o EA com 20 s do grupo de treino e testa o de teste;
 - oracle_same_session: calibra o EA com 20 s do próprio grupo de teste
   (limite superior não supervisionado, não é um resultado cego).
 
-Por padrão grava ``reports/cross_session_bnci.json``; com ``--level run`` o
-padrão é ``reports/cross_session_bnci_runs.json``.
+Relatórios padrão: ``reports/cross_session_bnci.json``,
+``reports/cross_session_bnci_runs.json`` e ``reports/cross_session_lee2019.json``.
 
 Uso:
     python scripts/validate_cross_session.py
+    python scripts/validate_cross_session.py --dataset lee2019
     python scripts/validate_cross_session.py --level run
     python scripts/validate_cross_session.py --subjects 1 2 3 --out reports/cross_session_3suj.json
 """
@@ -44,21 +49,42 @@ DEFAULT_REPORTS = {
     "run": "reports/cross_session_bnci_runs.json",
 }
 SAMPLING_RATE = 250.0
+DATASETS: dict[str, dict[str, Any]] = {
+    "bnci": {
+        "dataset_name": "BNCI2014_001",
+        "label": "BNCI2014_001 (MOABB)",
+        "subjects": DEFAULT_SUBJECTS,
+        "resample": None,
+        "reports": DEFAULT_REPORTS,
+    },
+    "lee2019": {
+        "dataset_name": "Lee2019_MI",
+        "label": "Lee2019_MI (MOABB)",
+        "subjects": DEFAULT_SUBJECTS,
+        "resample": SAMPLING_RATE,
+        "reports": {"session": "reports/cross_session_lee2019.json"},
+    },
+}
 
 
 def _load_subject(
-    subject: int, level: str = "session"
+    subject: int, dataset_key: str = "bnci", level: str = "session"
 ) -> tuple[
     NDArray[np.float64], NDArray[np.int64], NDArray[np.str_], float
 ]:
+    spec = DATASETS[dataset_key]
+    kwargs: dict[str, Any] = {}
+    if spec["resample"] is not None:
+        kwargs["resample"] = float(spec["resample"])
     record = NeuralDatasetProvider().load_moabb(
-        dataset_name="BNCI2014_001",
+        dataset_name=spec["dataset_name"],
         subject_id=subject,
         paradigm_name="MotorImagery",
         channels=list(RIEMANN_CHANNELS),
         events=list(LABELS),
         n_classes=2,
-        session_column="session" if level == "session" else None,
+        session_column="session" if level == "session" or dataset_key != "bnci" else None,
+        **kwargs,
     )
     data = np.asarray(record.data, dtype=float)
     epochs = np.transpose(
@@ -131,19 +157,30 @@ def _reference(epochs: NDArray[np.float64], samples: int) -> NDArray[np.float64]
 
 
 def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
-    parser = argparse.ArgumentParser(description="Valida EA entre sessões no BNCI2014_001")
-    parser.add_argument("--subjects", type=int, nargs="+", default=DEFAULT_SUBJECTS)
+    parser = argparse.ArgumentParser(description="Valida EA entre sessões em datasets MOABB")
+    parser.add_argument(
+        "--dataset",
+        choices=sorted(DATASETS),
+        default="bnci",
+        help="bnci: BNCI2014_001; lee2019: Lee2019_MI (padrão: bnci)",
+    )
+    parser.add_argument("--subjects", type=int, nargs="+", default=None)
     parser.add_argument("--calibration-seconds", type=float, default=DEFAULT_SECONDS)
     parser.add_argument(
         "--level",
         choices=["session", "run"],
         default="session",
-        help="session: 0train->1test; run: bloco 0->1 (padrão: session)",
+        help="session: sessão 1->2; run: bloco 0->1 (padrão: session; só BNCI)",
     )
     parser.add_argument("--onnx", default=DEFAULT_ONNX)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
-    out_default = DEFAULT_REPORTS["session" if args.level == "session" else "run"]
+    spec = DATASETS[args.dataset]
+    if args.level == "run" and args.level not in spec["reports"]:
+        print(f"--level run não se aplica ao dataset {args.dataset}")
+        return 2
+    subjects = args.subjects or list(spec["subjects"])
+    out_default = spec["reports"][args.level]
     out_report = args.out or out_default
 
     if not Path(args.onnx).exists():
@@ -154,8 +191,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     calibration_samples = round(args.calibration_seconds * SAMPLING_RATE)
     details: list[dict[str, Any]] = []
     skipped: list[dict[str, int | str]] = []
-    for subject in args.subjects:
-        epochs, labels, sessions, sampling_rate = _load_subject(subject, args.level)
+    for subject in subjects:
+        epochs, labels, sessions, sampling_rate = _load_subject(
+            subject, args.dataset, args.level
+        )
         unique = sorted({str(item) for item in sessions})
         if len(unique) < 2:  # noqa: PLR2004
             skipped.append({"subject": subject, "sessions": ",".join(unique)})
@@ -222,7 +261,9 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
 
     report = {
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "dataset": "BNCI2014_001 (MOABB)",
+        "dataset": spec["label"],
+        "dataset_key": args.dataset,
+        "resample_hz": spec["resample"],
         "level": args.level,
         "onnx_model": args.onnx,
         "calibration_seconds": args.calibration_seconds,

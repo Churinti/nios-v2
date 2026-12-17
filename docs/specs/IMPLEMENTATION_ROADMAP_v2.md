@@ -217,3 +217,11 @@ Validar tudo, configurar CI/CD e preparar release público.
 - [ ] Frente 11 — Poder estatístico (N=30–50).
 - [x] Validação: `scripts/benchmark_window_length.py` (1 s 0,558; 2 s 0,619; 3 s 0,675; 4 s 0,689) e `scripts/validate_cross_session.py`; `tests/test_future_v212.py` (12 testes); 747 testes a 93,11%; ruff/mypy limpos (66 arquivos).
 - [x] Documentação: README, ROADMAP, CHANGELOG, WHITEPAPER e este roadmap.
+
+## v2.13.0 — Camadas de proteção e Lee2019_MI (em andamento)
+
+- [x] Camada 1 — Teste sintético de invariância do EA a mistura linear densa (`test_ea_invariance_to_linear_transform`, roda em todo PR sem MOABB).
+- [x] Camada 2 — Workflow semanal `cross_session.yml` (segunda 06:00 UTC + `workflow_dispatch`) que regenera relatórios, roda o quality gate e commita; cache fixo por dataset (`moabb-bnci2014_001-v1` e `moabb-lee2019_mi-v1`).
+- [x] Lee2019_MI cross-day piloto (`--dataset lee2019`, sessões 1→2, sujeitos 1–5, reamostrado a 250 Hz): baseline 0,500/0,000 → EA 0,644/kappa 0,288 (ideal 0,682/0,364; pior kappa 0,000). Abaixo do alvo de kappa 0,30.
+- [x] Relatório `reports/cross_session_lee2019.json` e pisos no gate (`accuracy ≥ 0,60`, `kappa ≥ 0,25`); BNCI mantém `0,65 / 0,30`.
+- [ ] Rodada completa Lee2019_MI com 54 sujeitos (65 GB de dados; inviável no runner do GitHub).
