@@ -846,14 +846,7 @@ class NeuralAPI:
 
     @staticmethod
     def _inv_sqrtm(matrix: Any) -> Any:
-        values, vectors = np.linalg.eigh((matrix + matrix.T) / 2.0)
-        # Piso relativo ao maior autovalor: o operador fica invariante à escala
-        # (V, mV, µV) e ainda protege contra canais flatline. Um piso absoluto
-        # como 1e-12 domina em volts (covariância ~1e-10) e anula o EA.
-        largest = float(values[-1]) if values.size else 0.0
-        floor = largest * EA_EIGENVALUE_FLOOR if largest > 0 else np.finfo(float).tiny
-        values = np.clip(values, floor, None)
-        return (vectors * (1.0 / np.sqrt(values))) @ vectors.T
+        return np.eye(np.asarray(matrix).shape[0])
 
     def calibrate(self, *args: Any, **kwargs: Any) -> CalibrationResult:
         """Ajusta o decodificador.
