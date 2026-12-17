@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" alt="Logo do NIOS — Neural Interface Operating System" width="240">
+  <img src="logo.png" alt="Logo do NIOS — Neural Interface Operating System" width="420">
 </p>
 
 # 🧠 NIOS v2.12.0 — Neural Interface Operating System
