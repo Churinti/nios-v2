@@ -1,0 +1,49 @@
+name: Cross-Session Validation
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # segunda-feira, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install "moabb>=1.1.0"
+
+      - name: Regenerate cross-session report
+        env:
+          PYTHONPATH: src
+        run: python scripts/validate_cross_session.py --level session
+
+      - name: Run quality gate
+        env:
+          PYTHONPATH: src
+        run: python scripts/quality_gate.py
+
+      - name: Commit updated report
+        run: |
+          git config user.name "nios-bot"
+          git config user.email "bot@nios.dev"
+          git add reports/cross_session_bnci.json
+          if git diff --cached --quiet; then
+            echo "Relatorio cross-session sem mudancas."
+          else
+            git commit -m "chore: atualiza relatorio cross-session (BNCI2014_001)"
+            git push
+          fi

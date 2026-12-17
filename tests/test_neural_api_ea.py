@@ -198,6 +198,48 @@ def test_few_shot_uses_artifact_window() -> None:
     assert intents, "o caminho calibrado precisa decodificar depois de uma janela"
 
 
+def test_ea_invariance_to_linear_transform() -> None:
+    """EA alinha a covariância mesmo após mistura linear por canal.
+
+    A propriedade vale para qualquer transformação invertível aplicada aos
+    dados. O teste roda em todo PR, sem MOABB nem rede, e falha se o whitener
+    (``_inv_sqrtm`` ou o piso relativo dos autovalores) quebrar.
+    """
+    rng = np.random.default_rng(42)
+    channels = 7
+    samples = 250
+    n_train = 20
+    n_test = 10
+    tolerance = 0.3
+
+    base = rng.standard_normal((channels, channels))
+    cov_true = base @ base.T + np.eye(channels) * 0.5
+    train = rng.multivariate_normal(
+        np.zeros(channels), cov_true, size=(n_train, samples)
+    )
+    test = rng.multivariate_normal(np.zeros(channels), cov_true, size=(n_test, samples))
+    train_epochs = np.transpose(train, (0, 2, 1))
+    test_epochs = np.transpose(test, (0, 2, 1))
+
+    left, _ = np.linalg.qr(rng.standard_normal((channels, channels)))
+    right, _ = np.linalg.qr(rng.standard_normal((channels, channels)))
+    mix = left @ np.diag(rng.uniform(0.7, 1.5, channels)) @ right.T
+    train_mixed = np.einsum("ij,njk->nik", mix, train_epochs)
+    test_mixed = np.einsum("ij,njk->nik", mix, test_epochs)
+
+    def aligned_covariance(epochs: np.ndarray) -> np.ndarray:
+        api = _api(_StubModel(requires_ea=True))
+        assert api.update_euclidean_alignment(epochs) is True
+        whitener = np.asarray(api._calibrated_ea_whitener, dtype=float)
+        aligned = np.concatenate([whitener @ epoch for epoch in epochs], axis=1)
+        return np.asarray(np.cov(aligned), dtype=float)
+
+    identity = np.eye(channels)
+    for epochs in (train_epochs, test_epochs, train_mixed, test_mixed):
+        covariance = aligned_covariance(epochs)
+        assert np.allclose(covariance, identity, atol=tolerance), covariance
+
+
 def test_alignment_window_without_artifact() -> None:
     """Sem artefato carregado não há janela de EA para o dashboard."""
     config = NeuralAPIConfig(

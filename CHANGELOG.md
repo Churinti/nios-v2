@@ -5,6 +5,15 @@ Todas as mudanças notáveis do NIOS são documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- `tests/test_neural_api_ea.py`: teste sintético de invariância do EA a mistura linear por canal (`test_ea_invariance_to_linear_transform`); roda em todo PR, sem MOABB nem rede.
+- `.github/workflows/cross_session.yml`: job semanal (segunda, 06:00 UTC) e manual (`workflow_dispatch`) que regenera `reports/cross_session_bnci.json` com o BNCI2014_001, roda `scripts/quality_gate.py` e faz commit do relatório atualizado. Se o kappa cair abaixo do piso, o job falha antes do commit.
+
+### Alterado
+- README: badge de CI estático trocado pelo badge vivo do GitHub Actions (`Churinti/nios-v2`).
+
 ## [2.12.0] — 2026-12-17
 
 ### Adicionado

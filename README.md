@@ -2,7 +2,7 @@
 
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![CI Status](https://img.shields.io/badge/CI-GitHub%20Actions-lightgrey)](.github/workflows/ci.yml)
+[![CI Status](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
 [![Tests](https://img.shields.io/badge/tests-747%20passed-brightgreen)](tests/)
