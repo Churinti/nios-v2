@@ -7,6 +7,7 @@
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![CI Status](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml)
+[![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
 [![Tests](https://img.shields.io/badge/tests-815%2B%20passed-brightgreen)](tests/)
@@ -730,7 +731,7 @@ print(f'Generated {len(signals)} channels of {len(signals[0])} samples each')
 
 ### With Docker (if applicable)
 
-> <!-- inferred --> No Dockerfile was found in the repository. Execution is done directly via Python.
+> Docker image available at `ghcr.io/churinti/nios-v2:edge` (multi-arch). See [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 ### Production / build
 
@@ -739,7 +740,7 @@ print(f'Generated {len(signals)} channels of {len(signals[0])} samples each')
 python -m build
 
 # Production install
-pip install dist/nios-2.12.0-py3-none-any.whl
+pip install dist/nios-2.13.0-py3-none-any.whl
 ```
 
 ---

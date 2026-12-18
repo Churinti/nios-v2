@@ -7,6 +7,7 @@
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![CI Status](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Churinti/nios-v2/actions/workflows/ci.yml)
+[![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
 [![Tests](https://img.shields.io/badge/tests-815%2B%20passed-brightgreen)](tests/)
@@ -721,7 +722,7 @@ print(f'Gerados {len(signals)} canais de {len(signals[0])} amostras cada')
 
 ### Com Docker (se aplicável)
 
-> <!-- inferido --> Nenhum Dockerfile foi encontrado no repositório. A execução é feita diretamente via Python.
+> Imagem Docker disponível em `ghcr.io/churinti/nios-v2:edge` (multi-arch). Veja [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 ### Produção / Build
 
@@ -1311,7 +1312,7 @@ Arquivos analisados para geração deste README:
 - docs/specs/*.md (13 especificações)
 
 Informações não extraídas:
-- Dockerfile: não encontrado no repositório
+- Dockerfile: disponível (multi-arch, edge profile)
 - .env.example: não encontrado
 - Exemplos de request/response HTTP: não aplicável (não é uma API web)
 - Coverage percentual exato: não medido no momento da geração
