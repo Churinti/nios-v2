@@ -6,10 +6,10 @@ Teste o NIOS em 2 minutos, sem instalar Python.
 
 ```bash
 docker pull ghcr.io/churinti/nios-v2:edge
-docker run --rm -p 8765:8765 ghcr.io/churinti/nios-v2:edge
+docker run --rm -p 8765:8765 ghcr.io/churinti/nios-v2:edge nios serve --host 0.0.0.0 --port 8765
 ```
 
-Abra http://localhost:8765 no navegador. O container roda o perfil edge (sem Streamlit/MNE/MOABB).
+Abra http://localhost:8765 no navegador. O container roda o perfil edge (sem Streamlit/MNE/MOABB) e serve o Neural Bridge.
 
 ## Caminho local (Python)
 
