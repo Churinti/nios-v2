@@ -1,4 +1,4 @@
-"""NIOS v2.12 - Neural Interface Operating System.
+"""NIOS v2.13 - Neural Interface Operating System.
 
 A brain-computer interface operating system for cognitive symbiosis.
 """
