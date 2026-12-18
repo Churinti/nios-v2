@@ -33,10 +33,9 @@ COPY --from=builder /usr/local /usr/local
 
 # Application code and runtime directories.
 COPY src ./src
-COPY config ./config
 COPY models ./models
 
-RUN mkdir -p data/memory data/marketplace models logs \
+RUN mkdir -p data/memory data/marketplace config models logs \
  && useradd --create-home --shell /bin/bash nios \
  && chown -R nios:nios /app
 
