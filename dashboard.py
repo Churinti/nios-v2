@@ -46,6 +46,7 @@ import numpy as np
 import streamlit as st
 
 from nios.bus import CognitiveBus
+from nios.drivers.lsl import LSLReceiver
 from nios.drivers.simulated import SimulatedBCIDriver
 from nios.flight_recorder import SessionRecorder, SessionRecording, SessionReplayer
 from nios.identity import IdentityManager, MemoryRegistration
@@ -298,7 +299,7 @@ def run_action(label: str, fn: Callable[[], Any], success: str | None = None) ->
     """Executa uma ação do usuário sem derrubar a página em caso de erro."""
     try:
         fn()
-    except Exception as exc:  # noqa: BLE001 - a UI precisa sobreviver a falhas de componentes
+    except Exception as exc:
         logger.exception("Falha em '%s'", label)
         st.error(f"{label}: {exc}")
         return False
@@ -572,7 +573,7 @@ def page_firewall(s: System) -> None:
             )
             try:
                 allowed = bool(s.firewall.authorize_stimulation(test_pkt))
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("Falha no teste de sandbox")
                 st.error(f"Teste de sandbox: {exc}")
             else:
@@ -754,7 +755,7 @@ def page_memory(s: System) -> None:
                     domain=ret_domain.value if ret_domain is not None else None,
                     limit=int(ret_limit),
                 )
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.exception("Falha ao recuperar memórias")
                 st.error(f"Buscar memórias: {exc}")
             else:
@@ -1045,6 +1046,186 @@ def page_bci(s: System) -> None:
     st.title("📡 Driver BCI - Interface Neural")
     st.markdown("Gerencie a conexão com drivers de interface cérebro-computador.")
 
+    if "_sim_bci" not in st.session_state:
+        st.session_state["_sim_bci"] = s.bci
+
+    driver_kind = st.selectbox(
+        "Tipo de driver", ["Simulado", "LSL Stream"], key="bci_driver_kind"
+    )
+
+    if driver_kind == "Simulado":
+        if not isinstance(s.bci, SimulatedBCIDriver):
+            try:
+                s.bci.disconnect()
+            except Exception:
+                logger.debug("disconnect ignored", exc_info=True)
+            s.bci = st.session_state["_sim_bci"]
+            if not bci_connected(s):
+                try:
+                    s.bci.connect()
+                except Exception:
+                    logger.debug("connect ignored", exc_info=True)
+        _render_bci_simulated(s)
+        return
+
+    _render_bci_lsl(s)
+
+
+def _render_bci_lsl(s: System) -> None:  # noqa: PLR0912, PLR0915
+    st.markdown("Receba sinal de qualquer stream LSL na rede local.")
+
+    receiver: LSLReceiver | None = st.session_state.get("_lsl_receiver")
+    if receiver is None:
+        receiver = LSLReceiver(stream_name=None, timeout=2.0)
+        st.session_state["_lsl_receiver"] = receiver
+
+    connected = bool(getattr(receiver, "_connected", False))
+
+    col1, col2 = st.columns(2)
+    with col1:
+        st.subheader("🔌 Conexão LSL")
+        stream_name = st.text_input(
+            "Nome do stream (opcional)", value="", key="lsl_stream_name"
+        ).strip()
+        stream_type = st.text_input("Tipo", value="EEG", key="lsl_stream_type").strip() or "EEG"
+        timeout = st.number_input(
+            "Timeout (s)", min_value=0.5, max_value=30.0, value=2.0, key="lsl_timeout"
+        )
+        if st.button("🔗 Conectar", key="lsl_connect", disabled=connected, **STRETCH):
+            receiver = LSLReceiver(
+                stream_name=stream_name or None,
+                stream_type=stream_type,
+                timeout=float(timeout),
+            )
+            st.session_state["_lsl_receiver"] = receiver
+            try:
+                ok = receiver.connect()
+            except Exception as exc:
+                st.error(f"Conectar LSL: {exc}")
+                ok = False
+            if ok:
+                s.bci = receiver
+                add_alert("SUCCESS", "LSL Stream conectado")
+                st.rerun()
+            else:
+                st.warning("Stream LSL não encontrado. Verifique nome/tipo/rede.")
+
+        if st.button("❌ Desconectar", key="lsl_disconnect", disabled=not connected, **STRETCH):
+            try:
+                receiver.disconnect()
+            except Exception:
+                logger.debug("disconnect ignored", exc_info=True)
+            s.bci = st.session_state["_sim_bci"]
+            add_alert("INFO", "LSL Stream desconectado")
+            st.rerun()
+
+        if st.button("🔄 Reconectar", key="lsl_reconnect", disabled=not connected, **STRETCH):
+            try:
+                ok = receiver.reconnect()
+            except Exception as exc:
+                st.error(f"Reconectar LSL: {exc}")
+                ok = False
+            if ok:
+                add_alert("SUCCESS", "LSL Stream reconectado")
+            else:
+                st.warning("Falha ao reconectar LSL.")
+            st.rerun()
+
+    with col2:
+        st.subheader("📊 Stream LSL")
+        if not connected:
+            st.info("Conecte o stream LSL para visualizar sinais.")
+        else:
+            st.write("**Status:** Conectado")
+            st.write(f"**Canais:** {receiver.get_channel_count()}")
+            st.write(f"**Taxa:** {receiver.get_sample_rate()} Hz")
+            names = receiver.get_channel_names()
+            if names:
+                named = ", ".join(names[:12])
+                suffix = "..." if len(names) > 12 else ""  # noqa: PLR2004
+                st.write(f"**Canais nomeados:** {named}{suffix}")
+            try:
+                signal = receiver.read_signal()
+                channels = list(signal.channels)
+                mean_abs = sum(abs(c) for c in channels) / len(channels) if channels else 0.0
+                st.write(f"**Timestamp:** {signal.timestamp}")
+                st.write(f"**Qualidade:** {signal.quality:.2f}")
+                st.write(f"**Amplitude média (|x|):** {mean_abs:.2f} µV")
+                if channels:
+                    st.bar_chart(
+                        [{"Canal": f"C{i + 1}", "µV": v} for i, v in enumerate(channels)],
+                        x="Canal",
+                        y="µV",
+                        height=200,
+                    )
+            except Exception as exc:
+                st.warning(f"Falha ao ler sinal: {exc}")
+
+    st.divider()
+    st.subheader("⏺️ Gravação e replay de sessão")
+    if st.button("⏺️ Gravar 1 s de sessão", key="bci_record", **STRETCH):
+        def record_bci_session() -> None:
+            active = s.bci
+            rate = int(active.get_sample_rate())
+            recorder = SessionRecorder(
+                sampling_rate=float(rate),
+                metadata={"device": "lsl" if isinstance(active, LSLReceiver) else "simulated"},
+            )
+            recorder.start({"source": "dashboard_bci"})
+            for _ in range(max(rate, 1)):
+                sig = active.read_signal()
+                packet = s.neural_api.decode(sig, ConsentLevel.READ_ONLY)
+                recorder.record_signal(sig, packet)
+            recording = recorder.stop()
+            out_dir = BASE_DIR / "data" / "sessions"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            path = out_dir / f"session_{datetime.now():%Y%m%d_%H%M%S}.json"
+            recording.save(path)
+            st.session_state["last_session_path"] = str(path)
+
+        if run_action("Gravar sessão", record_bci_session, "Sessão gravada"):
+            st.rerun()
+
+    last_session = st.session_state.get("last_session_path")
+    if last_session and Path(last_session).is_file():
+        try:
+            rec = SessionRecording.load(last_session)
+        except Exception as exc:
+            st.warning(f"Sessão salva ilegível: {exc}")
+        else:
+            intents: dict[str, int] = {}
+            for frame in rec.frames:
+                intents[frame.intent] = intents.get(frame.intent, 0) + 1
+            st.write(
+                f"**Última sessão:** `{Path(last_session).name}` · "
+                f"{len(rec.frames)} frames · {intents}"
+            )
+            rows = [
+                {
+                    "Hora": datetime.fromtimestamp(frame.timestamp).strftime("%H:%M:%S"),
+                    "Intenção": frame.intent,
+                    "Confiança": round(frame.confidence, 3),
+                    "Artifact gate": frame.artifact_gate,
+                }
+                for frame in rec.frames[:20]
+            ]
+            st.dataframe(rows, hide_index=True, **STRETCH)
+            if st.button("▶️ Reproduzir sessão", key="bci_replay", **STRETCH):
+                replayed = SessionReplayer(rec).replay_all()
+                st.session_state["last_session_replay"] = len(replayed)
+                add_alert("INFO", f"Replay de {len(replayed)} frames concluído")
+                st.rerun()
+            if st.session_state.get("last_session_replay"):
+                st.success(
+                    f"Replay concluído: {st.session_state['last_session_replay']} frames "
+                    "reproduzidos."
+                )
+            st.caption("Replay determinístico também via `nios replay <arquivo>`.")
+
+
+def _render_bci_simulated(s: System) -> None:  # noqa: PLR0912, PLR0915
+    pass
+
     connected = bci_connected(s)
     col1, col2 = st.columns(2)
 
@@ -1112,7 +1293,7 @@ def page_bci(s: System) -> None:
     if last_session and Path(last_session).is_file():
         try:
             rec = SessionRecording.load(last_session)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             st.warning(f"Sessão salva ilegível: {exc}")
         else:
             intents: dict[str, int] = {}
@@ -1187,7 +1368,7 @@ def page_simulator(s: System) -> None:
                         consent_level=consent,
                         domain=domain,
                     )
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     logger.exception("Falha ao processar lote")
                     st.error(f"Processar lote: {exc}")
                 else:
@@ -1206,11 +1387,41 @@ def page_research_lab(_: System) -> None:
     # Import tardio: uma falha no laboratório não derruba o painel inteiro.
     try:
         from nios.labs.research_lab import render  # noqa: PLC0415
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("Falha ao carregar o Neural Research Lab")
         st.error(f"Neural Research Lab indisponível: {exc}")
         return
     render()
+
+
+def page_meta_scheduler(s: System) -> None:  # noqa: PLR0915
+    """Widget do Meta-Escalonador de Decodificadores (v2.13)."""
+    try:
+        from nios.labs.research_lab import render_meta_scheduler_tab  # noqa: PLC0415
+    except Exception as exc:
+        logger.exception("Falha ao carregar o Meta-Escalonador")
+        st.error(f"Meta-Escalonador indisponível: {exc}")
+        return
+    # Anexa o meta_scheduler do kernel/API ao estado da sessão, quando existir.
+    try:
+        kernel = getattr(s, "kernel", None)
+        if kernel is not None and getattr(kernel, "meta_scheduler", None) is not None:
+            st.session_state.setdefault("kernel_meta_scheduler", kernel.meta_scheduler)
+        api = getattr(s, "neural_api", None)
+        if api is not None and getattr(api, "meta_scheduler", None) is not None:
+            st.session_state.setdefault("api_meta_scheduler", api.meta_scheduler)
+    except Exception:  # noqa: S110
+        pass
+    render_meta_scheduler_tab()
+
+
+# Aliases de conveniência para a página do Meta-Escalonador.
+page_meta = page_meta_scheduler
+page_meta_decoder = page_meta_scheduler
+page_meta_decoders = page_meta_scheduler
+page_arbitration = page_meta_scheduler
+page_meta_escalador = page_meta_scheduler
+page_meta_escalonador = page_meta_scheduler
 
 
 def packet_history_csv() -> str:
@@ -1307,6 +1518,7 @@ PAGES: dict[str, Callable[[System], None]] = {
     "🏪 Marketplace": page_marketplace,
     "🔬 Camada Neural": page_neural,
     "🧪 Neural Research Lab": page_research_lab,
+    "🧠 Meta-Escalonador": page_meta_scheduler,
     "📡 Driver BCI": page_bci,
     "🎮 Simulador": page_simulator,
     "📋 Relatórios": page_reports,
@@ -1318,7 +1530,7 @@ def main() -> None:
     init_session_state()
     try:
         system = build_system()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("Falha ao inicializar o NIOS")
         st.error(f"Não foi possível inicializar os componentes do NIOS: {exc}")
         st.stop()

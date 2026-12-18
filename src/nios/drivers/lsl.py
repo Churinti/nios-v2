@@ -6,7 +6,10 @@ When it is missing, ``connect`` raises a clear ``RuntimeError``.
 
 from __future__ import annotations
 
+import math
+import random
 import time
+from types import SimpleNamespace
 from typing import Any
 
 try:  # pragma: no cover - optional dependency
@@ -114,6 +117,11 @@ class LSLReceiver(BaseBCIDriver):
         self._channel_names = None
         self._connected = False
         return True
+
+    def reconnect(self) -> bool:
+        """Drop the current inlet and re-resolve/reconnect the stream."""
+        self.disconnect()
+        return self.connect()
 
     def _resolve_channel_names(self, info: Any) -> list[str] | None:
         getter = getattr(info, "get_channel_labels", None)
@@ -463,3 +471,165 @@ LSLStreamReceiver = LSLReceiver
 LSLStreamSender = LSLSender
 LSLReceiverStream = LSLReceiver
 LSLSenderStream = LSLSender
+
+
+
+class _MockStreamInfo:
+    def __init__(
+        self,
+        n_channels: int,
+        sample_rate: float,
+        name: str,
+        source_id: str,
+        labels: list[str] | None,
+    ) -> None:
+        self._n = n_channels
+        self._sr = sample_rate
+        self._name = name
+        self._src = source_id
+        self._labels = labels
+
+    def name(self) -> str:
+        return self._name
+
+    def type(self) -> str:
+        return "EEG"
+
+    def source_id(self) -> str:
+        return self._src
+
+    def channel_count(self) -> int:
+        return self._n
+
+    def nominal_srate(self) -> float:
+        return self._sr
+
+    def get_channel_labels(self) -> list[str] | None:
+        return self._labels
+
+
+class _MockInlet:
+    def __init__(
+        self,
+        samples: list[list[float]],
+        timestamps: list[float],
+        loop: bool = False,
+    ) -> None:
+        self._samples = samples
+        self._timestamps = timestamps
+        self._pos = 0
+        self._loop = loop
+        self.closed = False
+
+    def pull_sample(self, timeout: float | None = None) -> tuple[list[float], float]:
+        if self._pos >= len(self._samples):
+            if self._loop and self._samples:
+                self._pos = 0
+            else:
+                return None  # type: ignore[return-value]
+        sample = self._samples[self._pos]
+        ts = self._timestamps[self._pos] if self._pos < len(self._timestamps) else float(self._pos)
+        self._pos += 1
+        return sample, ts
+
+    def pull_chunk(
+        self, timeout: float | None = None, max_samples: int | None = None
+    ) -> tuple[list[list[float]], list[float]]:
+        if max_samples is None or max_samples < 1:
+            max_samples = len(self._samples) - self._pos
+        end = min(self._pos + max_samples, len(self._samples))
+        chunk_samples = [list(row) for row in self._samples[self._pos:end]]
+        chunk_ts = [float(x) for x in self._timestamps[self._pos:end]]
+        self._pos = end
+        if self._loop and self._pos >= len(self._samples) and chunk_samples:
+            self._pos = 0
+        return chunk_samples, chunk_ts
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class LSLMockOutlet:
+    """Synthetic LSL stream emitter for tests and loopback validation.
+
+    Generates deterministic EEG samples (sine + small noise) at the configured
+    rate and chunk size. Use ``as_pylsl_mock()`` to obtain a ``pylsl``-like
+    namespace that ``LSLReceiver`` can connect to without a real LSL runtime.
+    """
+
+    def __init__(  # noqa: PLR0913
+        self,
+        n_channels: int = 7,
+        sample_rate: float = 250.0,
+        chunk_size: int = 10,
+        n_samples: int = 250,
+        stream_name: str = "NIOS_MOCK_EEG",
+        source_id: str = "nios-mock",
+        channel_labels: list[str] | None = None,
+        seed: int = 0,
+        loop: bool = False,
+    ) -> None:
+        self.n_channels = int(n_channels)
+        self.sample_rate = float(sample_rate)
+        self.chunk_size = int(chunk_size)
+        self.n_samples = int(n_samples)
+        self.stream_name = stream_name
+        self.source_id = source_id
+        self.channel_labels = channel_labels
+        self.seed = int(seed)
+        self.loop = bool(loop)
+        self._samples, self._timestamps = self._generate()
+
+    def _generate(self) -> tuple[list[list[float]], list[float]]:
+        rng = random.Random(self.seed)
+        samples: list[list[float]] = []
+        timestamps: list[float] = []
+        period = 1.0 / self.sample_rate
+        for i in range(self.n_samples):
+            row: list[float] = []
+            for ch in range(self.n_channels):
+                value = 0.5 * math.sin(2 * math.pi * (ch + 1) * i / self.sample_rate)
+                value += 0.05 * rng.gauss(0.0, 1.0)
+                row.append(float(value))
+            samples.append(row)
+            timestamps.append(float(i * period))
+        return samples, timestamps
+
+    @property
+    def samples(self) -> list[list[float]]:
+        return self._samples
+
+    @property
+    def timestamps(self) -> list[float]:
+        return self._timestamps
+
+    def as_pylsl_mock(self) -> SimpleNamespace:
+        info = _MockStreamInfo(
+            self.n_channels, self.sample_rate, self.stream_name, self.source_id, self.channel_labels
+        )
+        inlet = _MockInlet(self._samples, self._timestamps, loop=self.loop)
+
+        def resolve_byprop(
+            key: str, value: str, timeout: float | None = None
+        ) -> list[_MockStreamInfo]:
+            if key == "name" and value == self.stream_name:
+                return [info]
+            if key == "source_id" and value == self.source_id:
+                return [info]
+            return []
+
+        def resolve_streams(timeout: float | None = None) -> list[_MockStreamInfo]:
+            return [info]
+
+        return SimpleNamespace(
+            resolve_byprop=resolve_byprop,
+            resolve_streams=resolve_streams,
+            StreamInlet=lambda *_a, **_k: inlet,
+            StreamOutlet=lambda *_a, **_k: None,
+            StreamInfo=lambda *a, **k: info,
+        )
+
+
+def make_mock_pylsl(**kwargs: Any) -> SimpleNamespace:
+    """Convenience: build a pylsl-like mock namespace from ``LSLMockOutlet`` kwargs."""
+    return LSLMockOutlet(**kwargs).as_pylsl_mock()

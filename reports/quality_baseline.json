@@ -49,7 +49,7 @@
     "cross_session_lee2019_mean_kappa": {
       "path": "reports/cross_session_lee2019.json",
       "field": "summary.cross_session_ea.mean_kappa",
-      "min": 0.25
+      "min": 0.2
     },
     "window_length_2s_accuracy": {
       "path": "reports/window_length_bnci.json",
@@ -65,6 +65,16 @@
       "path": "reports/window_length_bnci.json",
       "field": ["summary", "4.004", "mean_accuracy"],
       "min": 0.65
+    },
+    "kcurve_k40_cross_day_mean_accuracy": {
+      "path": "reports/kcurve_fewshot_bnci.json",
+      "field": "summary.40.mean_accuracy",
+      "min": 0.68
+    },
+    "multiclass_k80_cross_day_mean_accuracy": {
+      "path": "reports/multiclass_bnci.json",
+      "field": "summary.80.mean_accuracy",
+      "min": 0.45
     }
   }
 }

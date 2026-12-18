@@ -35,6 +35,9 @@ class ContinuousPrediction:
     accepted: bool = True
     artifact: bool = False
     abstained: bool = False
+    dropped_deadline: bool = False
+    deadline_miss: bool = False
+    processing_ms: float | None = None
     timestamp: float = field(default_factory=time.time)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -84,6 +87,9 @@ class ContinuousDecoder:
         consent: ConsentLevel = ConsentLevel.READ_ONLY,
         source: Any = None,
         callback: Callable[[ContinuousPrediction], None] | None = None,
+        latency_budget_ms: float | None = None,
+        enforce_latency_budget: bool | None = None,
+        clock: Callable[[], float] | None = None,
         **kwargs: Any,
     ) -> None:
         if sampling_rate is not None:
@@ -147,6 +153,20 @@ class ContinuousDecoder:
         self._thread: threading.Thread | None = None
         self._source = source
         self._callback = callback
+        api_config = getattr(self.api, "config", None)
+        if latency_budget_ms is None:
+            latency_budget_ms = float(getattr(api_config, "latency_budget_ms", 100.0))
+        self.latency_budget_ms = float(latency_budget_ms)
+        if enforce_latency_budget is None:
+            enforce_latency_budget = bool(
+                getattr(api_config, "enforce_latency_budget", True)
+            )
+        self.enforce_latency_budget = bool(enforce_latency_budget)
+        self._processing_history: deque[float] = deque(maxlen=1000)
+        self._deadline_miss_count: int = 0
+        self._decision_count: int = 0
+        self._consecutive_deadline_misses: int = 0
+        self._clock: Callable[[], float] = clock or time.perf_counter
 
     # ------------------------------------------------------------------ #
     # Properties
@@ -205,6 +225,60 @@ class ContinuousDecoder:
             return len(self._buffer)
 
     @property
+    def deadline_misses(self) -> int:
+        return int(self._deadline_miss_count)
+
+    @property
+    def deadline_miss_rate(self) -> float:
+        if self._decision_count <= 0:
+            return 0.0
+        return float(self._deadline_miss_count / self._decision_count)
+
+    @property
+    def jitter_ms(self) -> float:
+        if not self._processing_history:
+            return 0.0
+        values = np.asarray(list(self._processing_history), dtype=float)
+        return float(np.std(values))
+
+    @property
+    def consecutive_deadline_misses(self) -> int:
+        return int(self._consecutive_deadline_misses)
+
+    def _apply_deadline(
+        self, pred: ContinuousPrediction, started: float
+    ) -> ContinuousPrediction:
+        processing_ms = (self._clock() - started) * 1000.0
+        pred.processing_ms = processing_ms
+        pred.metadata["processing_ms"] = round(processing_ms, 3)
+        self._processing_history.append(processing_ms)
+        self._decision_count += 1
+        budget = float(self.latency_budget_ms)
+        miss = bool(
+            self.enforce_latency_budget and budget > 0.0 and processing_ms > budget
+        )
+        if miss:
+            self._deadline_miss_count += 1
+            self._consecutive_deadline_misses += 1
+            original_intent = pred.intent
+            pred.raw_intent = original_intent
+            pred.deadline_miss = True
+            pred.dropped_deadline = True
+            pred.metadata["dropped_deadline"] = True
+            pred.metadata["deadline_miss"] = True
+            pred.metadata["original_intent"] = original_intent
+            pred.metadata["deadline_budget_ms"] = budget
+            pred.metadata["consecutive_deadline_misses"] = (
+                self._consecutive_deadline_misses
+            )
+            pred.intent = "idle_observe"
+            pred.confidence = 0.0
+            pred.accepted = False
+        else:
+            self._consecutive_deadline_misses = 0
+        return pred
+
+    @property
     def smoothed_probabilities(self) -> dict[str, float]:
         if not self._prob_history:
             return {}
@@ -245,9 +319,10 @@ class ContinuousDecoder:
     # ------------------------------------------------------------------ #
     # Core
     # ------------------------------------------------------------------ #
-    def push(self, sample: Any) -> ContinuousPrediction:
+    def push(self, sample: Any) -> ContinuousPrediction:  # noqa: PLR0915
         channels, signal = self._normalize(sample)
         with self._lock:
+            started = self._clock()
             self._samples_seen += 1
             artifact = False
             try:
@@ -306,6 +381,7 @@ class ContinuousDecoder:
 
             if emit:
                 pred = self._smooth_and_debounce()
+                pred = self._apply_deadline(pred, started)
                 self._last_prediction = pred
                 self._samples_since_update = 0
                 self._invoke_callback(pred)
@@ -511,6 +587,10 @@ class ContinuousDecoder:
             self._samples_since_update = 0
             self._last_artifact = False
             self._artifact_count = 0
+            self._processing_history.clear()
+            self._deadline_miss_count = 0
+            self._decision_count = 0
+            self._consecutive_deadline_misses = 0
 
     def clear(self) -> None:
         self.reset()

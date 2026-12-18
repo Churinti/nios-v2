@@ -1,0 +1,18 @@
+.git
+.github
+.ci
+.mypy_cache
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
+.coverage
+tests
+docs
+reports
+logs
+# models (included for edge runtime)
+data
+*.md
+*.png
+*.log

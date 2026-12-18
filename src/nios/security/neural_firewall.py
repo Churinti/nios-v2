@@ -42,6 +42,7 @@ class NeuralFirewall:
             CognitiveDomain.EMOTION: ConsentLevel.FULL,
             CognitiveDomain.ATTENTION: ConsentLevel.FULL,
             CognitiveDomain.LANGUAGE: ConsentLevel.READ_ONLY,
+            CognitiveDomain.MOTOR: ConsentLevel.READ_ONLY,
             CognitiveDomain.VISION: ConsentLevel.READ_ONLY,
             CognitiveDomain.MATH: ConsentLevel.READ_ONLY,
             CognitiveDomain.PLANNING: ConsentLevel.READ_ONLY,

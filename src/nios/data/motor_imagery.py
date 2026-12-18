@@ -210,6 +210,20 @@ class MotorImageryModel:
     def sampling_rate(self) -> float:
         return float(self.metadata.get("sampling_rate", "160.0"))
 
+    @property
+    def default_abstention_threshold(self) -> float | None:
+        """Artifact-declared abstention threshold (``None`` when absent)."""
+        raw = self.metadata.get("default_abstention_threshold")
+        if raw is None or raw == "":
+            return None
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            return None
+        if not np.isfinite(value) or value < 0.0 or value > 1.0:
+            return None
+        return value
+
     def predict(
         self, window: Array, sampling_rate: float, *, allow_short: bool = False
     ) -> tuple[str, float]:
@@ -241,7 +255,13 @@ class MotorImageryModel:
             probabilities = np.asarray(outputs[0], dtype=float).reshape(-1)
             index = int(np.argmax(probabilities))
             labels = self.labels
-            return labels[min(index, len(labels) - 1)], float(probabilities[index])
+            if len(outputs) >= 3:  # noqa: PLR2004
+                # New artifacts expose the normalized top-2 distance margin.
+                margin = float(np.asarray(outputs[2], dtype=float).ravel()[0])
+                confidence = 0.5 + 0.5 * min(1.0, max(0.0, margin))
+            else:
+                confidence = float(probabilities[index])
+            return labels[min(index, len(labels) - 1)], confidence
         bands = self._bands()
         features = log_bandpower(window, sampling_rate, bands)
         probabilities = self.predict_features(features.reshape(1, -1))[0]
@@ -403,6 +423,92 @@ class RiemannEAPipeline:
         self.labels = tuple(str(c) for c in sorted(set(labels_arr.tolist())))
         return self
 
+    def fit_blended(
+        self,
+        source_epochs: Any,
+        source_labels: Any,
+        target_epochs: Any = None,
+        target_labels: Any = None,
+        kappa: float = 10.0,
+    ) -> RiemannEAPipeline:
+        """EA global + MDM with blended centroids (few-shot adaptation).
+
+        Whitener comes from the source (global) epochs. Centroids are blended
+        in log space between source and target (k trials) with
+        alpha = k / (k + kappa), mirroring the benchmark ``riemann_mdm`` mode.
+
+        Target epochs must already be per-subject EA-whitened (at load time),
+        so only the global (source) whitener is applied here. Applying a second
+        per-subject whitener would double-whiten and destroy the alignment.
+        """
+        src_epochs = np.asarray(source_epochs, dtype=float)
+        src_labels = np.asarray(source_labels)
+        # Contract: target epochs must already be per-subject EA-whitened (their
+        # mean covariance ~ identity). Passing raw data silently reproduces the
+        # double-whitening regression (see calibrate_subject_onnx history).
+        if target_epochs is not None:
+            _tgt = np.asarray(target_epochs, dtype=float)
+            if _tgt.ndim == 3 and _tgt.shape[0] > 0:  # noqa: PLR2004
+                _covs = np.asarray(
+                    [np.atleast_2d(np.cov(e)) for e in _tgt], dtype=float
+                )
+                _mean_cov = _covs.mean(axis=0)
+                _identity = np.eye(_mean_cov.shape[0])
+                _drift = float(np.linalg.norm(_mean_cov - _identity))
+                if _drift > 3.0:  # noqa: PLR2004
+                    msg = (
+                        "target_epochs do not look per-subject whitened "
+                        f"(mean-cov drift={_drift:.3f} > 3.0); whiten them "
+                        "by their own mean covariance before calling fit_blended"
+                    )
+                    raise ValueError(msg)
+        # Reuse fit() to get whitener + source centroids + poly range.
+        self.fit(src_epochs, src_labels)
+        assert self.whitener is not None
+        # Target: apply the GLOBAL (source) whitener only. Target epochs are
+        # expected to already be per-subject EA-whitened at load time, so a
+        # single global whitener aligns them with the source centroids. No
+        # additional per-subject whitening here (that would double-whiten).
+        target_logs: dict[Any, Array] = {}
+        k = 0
+        if target_epochs is not None and target_labels is not None:
+            tgt_epochs = np.asarray(target_epochs, dtype=float)
+            tgt_labels = np.asarray(target_labels)
+            if tgt_epochs.ndim == 3 and tgt_epochs.shape[0] > 0:  # noqa: PLR2004
+                aligned = np.einsum("ij,njk->nik", self.whitener, tgt_epochs)
+                logs = np.array(
+                    [
+                        _upper_vector(_logm_symmetric(
+                            (lambda e: (e + e.T) / 2.0 + np.eye(e.shape[0]) * 1e-6)(  # noqa: PLC3002
+                                np.atleast_2d(np.cov(epoch))
+                            )
+                        ))
+                        for epoch in aligned
+                    ],
+                    dtype=float,
+                )
+                for cls in sorted(set(tgt_labels.tolist())):
+                    mask = tgt_labels == cls
+                    if mask.any():
+                        target_logs[cls] = np.asarray(logs[mask].mean(axis=0), dtype=float)
+                k = int(tgt_epochs.shape[0])
+        alpha = (float(k) / (float(k) + float(kappa))) if k > 0 else 0.0
+        # Blend centroids in log space.
+        blended: dict[Any, Array] = {}
+        for cls in self.centroids:
+            src_c = np.asarray(self.centroids[cls], dtype=float)
+            if cls in target_logs:
+                tgt_c = np.asarray(target_logs[cls], dtype=float)
+                blended[cls] = (1.0 - alpha) * src_c + alpha * tgt_c
+            else:
+                blended[cls] = src_c
+        # Keep the poly range from fit(source) (unit-variance space); it already
+        # covers the target aligned covariances (see dbg21: target aligned eig
+        # in [0.22, 2.81], within [0.04, 23.24]). Recomputing from mixed-scale
+        # inputs collapses the range and breaks parity.
+        self.centroids = {cls: np.asarray(v, dtype=float) for cls, v in blended.items()}
+        return self
+
     def _window_cov(self, window: Array) -> Array:
         cov = np.atleast_2d(np.cov(window))
         cov = (cov + cov.T) / 2.0
@@ -417,7 +523,8 @@ class RiemannEAPipeline:
         wcov = (wcov + wcov.T) / 2.0
         return _upper_vector(_logm_symmetric(wcov))
 
-    def predict(self, window: Any, sampling_rate: float) -> tuple[str, float]:
+    def predict_label(self, window: Any, sampling_rate: float) -> tuple[str, float]:
+        """Nearest-centroid class label (multiclass) and confidence."""
         features = self.transform_window(window)
         distances = {
             cls: float(np.linalg.norm(features - centroid))
@@ -431,6 +538,15 @@ class RiemannEAPipeline:
             confidence = min(1.0, max(0.5, ds[1] / (ds[0] + ds[1] + 1e-9)))
         else:
             confidence = 0.7
+        return str(best), float(confidence)
+
+    def predict(self, window: Any, sampling_rate: float) -> tuple[str, float]:
+        best, confidence = self.predict_label(window, sampling_rate)
         intent_map = {"left_hand": "focus", "right_hand": "rest"}
-        intent = intent_map.get(str(best), str(best))
-        return intent, float(confidence)
+        intent = intent_map.get(best, best)
+        return intent, confidence
+
+    @staticmethod
+    def margin_from_confidence(confidence: float) -> float:
+        """Normalized top-2 margin in [0, 1] matching the ONNX output."""
+        return min(1.0, max(0.0, 2.0 * float(confidence) - 1.0))

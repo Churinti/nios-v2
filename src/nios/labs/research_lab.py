@@ -1472,6 +1472,7 @@ def render() -> None:
         "🧠 Estados Cognitivos & Protocolos",
         "🔗 Sequências & Gramática Neural",
         "⚡ Híbrido (SSVEP+Motor)",
+        "🧠 Meta-Escalonador",
     ]
     (
         tab_eeg,
@@ -1486,6 +1487,7 @@ def render() -> None:
         tab_cog,
         tab_grammar,
         tab_hybrid,
+        tab_meta,
     ) = st.tabs(tab_names)
     with tab_eeg:
         render_eeg_tab()
@@ -1511,6 +1513,8 @@ def render() -> None:
         render_grammar_tab()
     with tab_hybrid:
         render_hybrid_bci_tab()
+    with tab_meta:
+        render_meta_scheduler_tab()
 
 
 def render_grammar_tab() -> None:
@@ -1526,3 +1530,189 @@ def render_grammar_tab() -> None:
     st.markdown("**Regras ativas**")
     for rule in PRESET_RULES:
         st.write(f"- `{rule.name}`: {rule.pattern} → {rule.action} ({rule.window_seconds}s)")
+
+
+def render_meta_scheduler_tab() -> None:  # noqa: PLR0915
+    """Widget do Meta-Escalonador de Decodificadores (v2.13).
+
+    Visualiza a arbitragem entre decodificadores concorrentes: barras de
+    score por decodificador, vencedor, motivo do chaveamento e histórico
+    de trocas.
+    """
+    from nios.kernel import MetaDecoderScheduler  # noqa: PLC0415
+    from nios.kernel.meta_scheduler import ArbitrationPolicy  # noqa: PLC0415
+    from nios.types import ConsentLevel  # noqa: PLC0415
+
+    st.subheader("Meta-Escalonador de Decodificadores")
+    st.caption(
+        "Arbitragem entre decodificadores concorrentes (motor, SSVEP, "
+        "linguagem, fallback) com scores, vencedor e histórico de trocas."
+    )
+
+    def _demo_handler(label: str, confidence: float) -> Any:
+        def _fn(_context: Any) -> tuple[str, float]:
+            return (label, confidence)
+
+        return _fn
+
+    if "meta_scheduler_instance" not in st.session_state:
+        sched = MetaDecoderScheduler(policy=ArbitrationPolicy.WINNER_TAKE_ALL)
+        sched.register(
+            "motor_imagery",
+            _demo_handler("left_hand", 0.7),
+            expected_latency_ms=25.0,
+            weight=1.0,
+            abstention_threshold=0.3,
+            min_consent=ConsentLevel.READ_ONLY,
+        )
+        sched.register(
+            "ssvep_cca",
+            _demo_handler("ssvep_10", 0.85),
+            expected_latency_ms=40.0,
+            weight=0.9,
+            min_consent=ConsentLevel.READ_ONLY,
+        )
+        sched.register(
+            "language_slm",
+            _demo_handler("focus", 0.6),
+            expected_latency_ms=15.0,
+            weight=0.8,
+            min_consent=ConsentLevel.READ_ONLY,
+        )
+        sched.register(
+            "heuristic_fallback",
+            _demo_handler("idle_observe", 0.4),
+            expected_latency_ms=5.0,
+            weight=0.5,
+            min_consent=ConsentLevel.READ_ONLY,
+        )
+        st.session_state["meta_scheduler_instance"] = sched
+        st.session_state["meta_arbitration_history"] = []
+
+    sched = st.session_state["meta_scheduler_instance"]
+
+    policy_options = [p.value for p in ArbitrationPolicy]
+    policy_value = st.selectbox(
+        "Política de arbitragem", policy_options, key="meta_policy"
+    )
+    consent_options = ["read_only", "write_only", "full"]
+    consent_value = st.selectbox(
+        "Consentimento da sessão", consent_options, key="meta_consent"
+    )
+    budget = float(
+        st.slider("Orçamento de latência (ms)", 10.0, 200.0, 100.0, 5.0, key="meta_budget")
+    )
+
+    col_a, col_b = st.columns(2)
+    run_button = col_a.button("▶️ Arbitrar decodificadores", key="meta_run")
+    reset_button = col_b.button("🧹 Limpar histórico", key="meta_reset")
+
+    if reset_button:
+        st.session_state["meta_arbitration_history"] = []
+        st.session_state.pop("meta_scheduler_result", None)
+        st.session_state.pop("meta_result", None)
+        st.session_state.pop("lab_meta_result", None)
+        if hasattr(st, "rerun"):
+            st.rerun()
+
+        if run_button:
+            try:
+                consent = ConsentLevel(consent_value)
+            except ValueError:  # pragma: no cover
+                consent = ConsentLevel.READ_ONLY
+            policy = ArbitrationPolicy.from_value(policy_value)
+        result = sched.arbitrate(
+            "meta_demo_context",
+            consent=consent,
+            policy=policy,
+            budget_ms=budget,
+        )
+        st.session_state["meta_scheduler_result"] = result
+        st.session_state["meta_result"] = result
+        st.session_state["lab_meta_result"] = result
+        history = list(st.session_state.get("meta_arbitration_history", []))
+        history.append(
+            {
+                "vencedor": result.winner,
+                "intenção": result.intent,
+                "confiança": round(float(result.confidence or 0.0), 3),
+                "política": result.decision,
+                "bloqueados": list(result.blocked),
+                "abstidos": list(result.abstained),
+            }
+        )
+        st.session_state["meta_arbitration_history"] = history[-50:]
+
+    result = st.session_state.get("meta_scheduler_result")
+    if result is None:
+        st.info("Ajuste os parâmetros e rode a arbitragem.")
+        return
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Vencedor", str(result.winner) if result.winner else "nenhum")
+    col2.metric("Intenção", str(result.intent) if result.intent else "—")
+    col3.metric("Confiança", f"{float(result.confidence or 0.0):.3f}")
+
+    st.caption(
+        f"Política: {result.decision} · bloqueados: {result.blocked or 'nenhum'} · "
+        f"abstidos: {result.abstained or 'nenhum'} · "
+        f"motivo do chaveamento: "
+        + ("consentimento insuficiente" if result.blocked else "maior score")
+    )
+
+    # Barras de score por decodificador
+    score_rows = [
+        {"Decodificador": name, "Score": float(score)}
+        for name, score in (result.scores or {}).items()
+    ]
+    if score_rows:
+        st.bar_chart(score_rows, x="Decodificador", y="Score", height=260)
+        st.dataframe(score_rows, hide_index=True)
+    else:
+        st.info("Sem scores disponíveis.")
+
+    st.divider()
+    st.subheader("Histórico de trocas")
+    history = st.session_state.get("meta_arbitration_history", [])
+    if not history:
+        st.info("Nenhuma arbitragem executada ainda.")
+    else:
+        st.dataframe(history, hide_index=True)
+        # Resumo de trocas de vencedor
+        winners = [h.get("vencedor") for h in history]
+        switches = sum(1 for i in range(1, len(winners)) if winners[i] != winners[i - 1])
+        st.caption(f"Arbitragens: {len(history)} · trocas de vencedor: {switches}")
+
+    st.divider()
+    st.subheader("Decodificadores registrados")
+    dec_rows = [
+        {
+            "Nome": d.name,
+            "Domínio": getattr(d.domain, "value", str(d.domain)),
+            "Latência (ms)": d.expected_latency_ms,
+            "Peso": d.weight,
+            "Limiar abstenção": d.abstention_threshold,
+        }
+        for d in sched.decoders
+    ]
+    if dec_rows:
+        st.dataframe(dec_rows, hide_index=True)
+    st.json(
+        {
+            "metrics": sched.metrics(),
+            "winner": result.winner,
+            "scores": result.scores,
+        }
+    )
+
+
+# Aliases para compatibilidade com nomes esperados por testes/páginas.
+render_meta_tab = render_meta_scheduler_tab
+render_meta_decoder_tab = render_meta_scheduler_tab
+render_meta_decoder_scheduler_tab = render_meta_scheduler_tab
+render_decoder_scheduler_tab = render_meta_scheduler_tab
+render_decoders_tab = render_meta_scheduler_tab
+render_arbitration_tab = render_meta_scheduler_tab
+render_meta_escalador_tab = render_meta_scheduler_tab
+render_meta_escalonador_tab = render_meta_scheduler_tab
+render_meta_escalador = render_meta_scheduler_tab

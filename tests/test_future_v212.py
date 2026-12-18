@@ -4,9 +4,12 @@ perfil de sujeito protegido, EA criptografado e abstenção no loop fechado.
 
 from __future__ import annotations
 
+import logging
+import shutil
 from pathlib import Path
 from typing import Any, ClassVar
 
+import joblib  # type: ignore[import-untyped]
 import numpy as np
 import pytest
 
@@ -147,6 +150,85 @@ def test_save_profile_without_calibration_fails(tmp_path: Path) -> None:
     api = _api()
     assert save_subject_profile(api, tmp_path / "none.joblib") is False
     assert save_subject_profile(api, tmp_path / "none.enc", password="x") is False
+
+
+def test_subject_profile_binds_onnx_artifact_sha256(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    v2 = ROOT / "models" / "motor_imagery_v2.onnx"
+    v1 = ROOT / "models" / "motor_imagery_v1.onnx"
+    if not (v2.exists() and v1.exists()):
+        pytest.skip("artefatos ONNX ausentes")
+    art_a = tmp_path / "artifact_a.onnx"
+    art_b = tmp_path / "artifact_b.onnx"
+    shutil.copyfile(v2, art_a)
+    shutil.copyfile(v1, art_b)
+
+    def api_with(path: Path) -> NeuralAPI:
+        return NeuralAPI(
+            NeuralAPIConfig(
+                model_path="missing.joblib",
+                onnx_model_path=str(path),
+                onnx_model_path_v2=str(path),
+                channel_indices=(0, 1),
+                channel_quality_weighter=False,
+            )
+        )
+
+    rng = np.random.default_rng(0)
+    protocol = GuidedCalibrationProtocol(trials_per_class=2, seed=3)
+    while not protocol.is_complete:
+        label = protocol.current_label
+        offset = 0.0 if label == "left_hand" else 0.5
+        window = rng.normal(scale=1.0, size=(2, 100)) + offset * np.sin(
+            np.linspace(0.0, 20.0, 100)
+        )
+        protocol.add_trial(window)
+    api_a = api_with(art_a)
+    assert api_a.onnx_model is not None
+    assert api_a.artifact_fingerprint() is not None
+    assert calibrate_from_protocol(api_a, protocol).success is True
+
+    profile = tmp_path / "subject.joblib"
+    assert (
+        save_subject_profile(
+            api_a, profile, metadata={"subject": "s1", "k": 4, "dataset": "bnci"}
+        )
+        is True
+    )
+
+    # Same artifact: profile loads with its calibration metadata.
+    same = api_with(art_a)
+    loaded = load_subject_profile(same, profile)
+    assert loaded.success is True
+    assert same.backend == "calibrated_riemann"
+    assert same.calibration_metadata == {"subject": "s1", "k": 4, "dataset": "bnci"}
+
+    # Different artifact (generic/v1 vs personalized/v2): explicit mismatch.
+    other = api_with(art_b)
+    mismatch = load_subject_profile(other, profile)
+    assert mismatch.success is False
+    assert "Artifact mismatch" in mismatch.message
+    assert other.backend == "onnx"
+    assert other._calibrated_centroids is None
+
+    # Encrypted profile keeps the same check.
+    sealed = tmp_path / "subject.enc"
+    assert save_subject_profile(api_a, sealed, password="segredo-forte") is True
+    sealed_mismatch = load_subject_profile(
+        api_with(art_b), sealed, password="segredo-forte"
+    )
+    assert sealed_mismatch.success is False
+    assert "Artifact mismatch" in sealed_mismatch.message
+
+    # Legacy profile without artifact hash still loads (backward compatible).
+    payload = joblib.load(str(profile))
+    payload.pop("artifact_sha256", None)
+    legacy = tmp_path / "legacy.joblib"
+    joblib.dump(payload, str(legacy))
+    with caplog.at_level(logging.WARNING, logger="nios.neural_api"):
+        assert load_subject_profile(api_with(art_b), legacy).success is True
+    assert "artifact_sha256" in caplog.text
 
 
 # --- Confidence calibration -------------------------------------------------

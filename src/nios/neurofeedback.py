@@ -268,6 +268,7 @@ class CenterOutTask:
         self.frozen: bool = False
         self.abstained: bool = False
         self.artifact_detected: bool = False
+        self.dropped_deadline: bool = False
         self.hit: bool = False
         self.timed_out: bool = False
         self.trial_start: float = 0.0
@@ -287,6 +288,7 @@ class CenterOutTask:
         self.frozen = False
         self.abstained = False
         self.artifact_detected = False
+        self.dropped_deadline = False
         self.hit = False
         self.timed_out = False
 
@@ -318,17 +320,25 @@ class CenterOutTask:
         else:
             self.timed_out = True
 
-    def update(
+    def update(  # noqa: PLR0913
         self,
         intent: str | None = None,
         artifact: bool = False,
         signal: Any = None,
         window: Any = None,
         abstained: bool = False,
+        dropped_deadline: bool = False,
         **kwargs: Any,
     ) -> dict[str, Any]:
         if not self.trial_active:
             self.start_trial()
+        if dropped_deadline:
+            self.frozen = True
+            self.artifact_detected = False
+            self.abstained = False
+            self.dropped_deadline = True
+            return self.status()
+        self.dropped_deadline = False
         if artifact:
             self.frozen = True
             self.artifact_detected = True
@@ -376,6 +386,7 @@ class CenterOutTask:
             "frozen": self.frozen,
             "abstained": self.abstained,
             "artifact": self.artifact_detected,
+            "dropped_deadline": self.dropped_deadline,
             "trial_active": self.trial_active,
         }
 

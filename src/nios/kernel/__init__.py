@@ -4,8 +4,30 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import Any, ClassVar
 
+from nios.kernel.meta_scheduler import (
+    ArbitrationPolicy,
+    ArbitrationResult,
+    DecoderCapability,
+    DecoderDescriptor,
+    DecoderRegistry,
+    DecoderScore,
+    MetaDecoderScheduler,
+)
+
+__all__ = [
+    "ArbitrationPolicy",
+    "ArbitrationResult",
+    "CognitiveKernel",
+    "DecoderCapability",
+    "DecoderDescriptor",
+    "DecoderRegistry",
+    "DecoderScore",
+    "KernelMetrics",
+    "MetaDecoderScheduler",
+    "RoutingDecision",
+]
 from nios.types import (
     CognitiveDomain,
     CognitivePacket,
@@ -58,6 +80,8 @@ class CognitiveKernel:
         self._metrics = KernelMetrics()
         self._running = False
         self._latency_samples: list[float] = []
+        self.meta_scheduler: Any = None
+        self.meta_decoders: Any = None
 
     def start(self) -> None:
         self._running = True
@@ -145,6 +169,22 @@ class CognitiveKernel:
             confidence_threshold=self.HIGH_CONFIDENCE_THRESHOLD,
             estimated_latency_ms=latency_ms,
         )
+
+    def set_meta_scheduler(self, scheduler: Any) -> None:
+        self.meta_scheduler = scheduler
+        self.meta_decoders = scheduler
+
+    def register_decoder(self, *args: Any, **kwargs: Any) -> Any:
+        if self.meta_scheduler is None:
+            self.meta_scheduler = MetaDecoderScheduler()
+            self.meta_decoders = self.meta_scheduler
+        return self.meta_scheduler.register(*args, **kwargs)
+
+    def arbitrate_decoders(self, *args: Any, **kwargs: Any) -> Any:
+        if self.meta_scheduler is None:
+            self.meta_scheduler = MetaDecoderScheduler()
+            self.meta_decoders = self.meta_scheduler
+        return self.meta_scheduler.arbitrate(*args, **kwargs)
 
     @property
     def metrics(self) -> KernelMetrics:

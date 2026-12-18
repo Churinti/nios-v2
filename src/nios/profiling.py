@@ -26,6 +26,7 @@ class LatencySummary:
     p50_ms: float
     p95_ms: float
     max_ms: float
+    jitter_ms: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -35,6 +36,7 @@ class LatencySummary:
             "p50_ms": round(self.p50_ms, 3),
             "p95_ms": round(self.p95_ms, 3),
             "max_ms": round(self.max_ms, 3),
+            "jitter_ms": round(self.jitter_ms, 3),
         }
 
 
@@ -53,14 +55,39 @@ def _percentile(sorted_values: list[float], percentile: float) -> float:
 
 
 class LatencyProfiler:
-    """Bounded per-stage latency history."""
+    """Bounded per-stage latency history with deadline enforcement stats.
 
-    def __init__(self, max_samples: int = DEFAULT_MAX_SAMPLES) -> None:
+    Only processing stages (``decode_total``/``decode_ms``) count against the
+    deadline budget. ``acquisition_ms`` is recorded separately and never adds
+    deadline misses, so driver jitter does not inflate the miss rate.
+    """
+
+    def __init__(
+        self,
+        max_samples: int = DEFAULT_MAX_SAMPLES,
+        deadline_budget_ms: float | None = None,
+    ) -> None:
         if max_samples < 1:
             msg = f"max_samples must be >= 1, got {max_samples}"
             raise ValueError(msg)
         self.max_samples = int(max_samples)
         self._stages: dict[str, deque[float]] = {}
+        self._deadline_stage = "decode_total"
+        self._deadline_budget_ms: float | None = None
+        self.set_deadline_budget(deadline_budget_ms)
+        self._deadline_misses = 0
+        self._deadline_total = 0
+
+    def set_deadline_budget(self, budget_ms: float | None) -> None:
+        """Set processing budget in ms (``None`` or <= 0 disables misses)."""
+        if budget_ms is None or float(budget_ms) <= 0.0:
+            self._deadline_budget_ms = None
+        else:
+            self._deadline_budget_ms = float(budget_ms)
+
+    @property
+    def deadline_budget_ms(self) -> float | None:
+        return self._deadline_budget_ms
 
     def record(self, stage: str, duration_ms: float) -> None:
         """Store one duration (ignores negative or non-finite values)."""
@@ -72,6 +99,47 @@ class LatencyProfiler:
             history = deque(maxlen=self.max_samples)
             self._stages[stage] = history
         history.append(value)
+        if stage == self._deadline_stage and self._deadline_budget_ms is not None:
+            self._deadline_total += 1
+            if value > self._deadline_budget_ms:
+                self._deadline_misses += 1
+
+    def record_acquisition(self, duration_ms: float) -> None:
+        """Record acquisition time; outside the decode deadline budget."""
+        self.record("acquisition_ms", duration_ms)
+
+    @property
+    def deadline_misses(self) -> int:
+        return int(self._deadline_misses)
+
+    @property
+    def deadline_total(self) -> int:
+        return int(self._deadline_total)
+
+    @property
+    def deadline_miss_rate(self) -> float:
+        if self._deadline_total <= 0:
+            return 0.0
+        return float(self._deadline_misses / self._deadline_total)
+
+    def jitter_ms(self, stage: str = "decode_total") -> float:
+        """Population standard deviation of a stage's durations (ms)."""
+        history = self._stages.get(stage)
+        if not history:
+            return 0.0
+        values = list(history)
+        mean = sum(values) / len(values)
+        variance = sum((value - mean) ** 2 for value in values) / len(values)
+        return float(math.sqrt(variance))
+
+    def deadline_stats(self) -> dict[str, Any]:
+        return {
+            "budget_ms": self._deadline_budget_ms,
+            "misses": self.deadline_misses,
+            "total": self.deadline_total,
+            "miss_rate": self.deadline_miss_rate,
+            "jitter_ms": round(self.jitter_ms(), 3),
+        }
 
     def summary(self, stage: str) -> LatencySummary | None:
         history = self._stages.get(stage)
@@ -85,6 +153,7 @@ class LatencyProfiler:
             p50_ms=_percentile(values, 50.0),
             p95_ms=_percentile(values, 95.0),
             max_ms=values[-1],
+            jitter_ms=self.jitter_ms(stage),
         )
 
     def report(self) -> dict[str, dict[str, Any]]:
@@ -98,3 +167,5 @@ class LatencyProfiler:
 
     def reset(self) -> None:
         self._stages.clear()
+        self._deadline_misses = 0
+        self._deadline_total = 0

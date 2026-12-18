@@ -1,0 +1,186 @@
+{
+  "protocol": "global channel selection (option A): greedy forward maximising LOSO cross-subject accuracy (per-subject EA + log-Euclidean MDM) on select-subjects; default channels evaluated on the same split",
+  "dataset": "BNCI2014_001 (MOABB)",
+  "created_at": "2026-12-18T03:29:24+00:00",
+  "sampling_rate": 250.0,
+  "window_seconds": 4.004,
+  "candidate_channels": [
+    "FC3",
+    "FC1",
+    "FCz",
+    "FC2",
+    "FC4",
+    "C5",
+    "C3",
+    "C1",
+    "Cz",
+    "C2",
+    "C4",
+    "C6",
+    "CP3",
+    "CP1",
+    "CPz",
+    "CP2",
+    "CP4"
+  ],
+  "target_size": 7,
+  "select_subjects": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "eval_subjects": [
+    6,
+    7,
+    8,
+    9
+  ],
+  "default_channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ],
+  "default_accuracy": {
+    "accuracy_select": 0.663888888888889,
+    "accuracy_eval": 0.7092013888888888,
+    "accuracy_all": 0.6840277777777778,
+    "per_subject": {
+      "1": 0.7326388888888888,
+      "2": 0.5381944444444444,
+      "3": 0.8402777777777778,
+      "4": 0.6909722222222222,
+      "5": 0.5173611111111112,
+      "6": 0.6493055555555556,
+      "7": 0.6076388888888888,
+      "8": 0.8541666666666666,
+      "9": 0.7256944444444444
+    }
+  },
+  "greedy_history": [
+    {
+      "step": 1,
+      "added": "CP4",
+      "channels": [
+        "CP4"
+      ],
+      "accuracy_select": 0.5812499999999999,
+      "accuracy_eval": 0.6345486111111112,
+      "accuracy_all": 0.6049382716049382
+    },
+    {
+      "step": 2,
+      "added": "C1",
+      "channels": [
+        "CP4",
+        "C1"
+      ],
+      "accuracy_select": 0.6222222222222221,
+      "accuracy_eval": 0.6875,
+      "accuracy_all": 0.6512345679012346
+    },
+    {
+      "step": 3,
+      "added": "CP3",
+      "channels": [
+        "CP4",
+        "C1",
+        "CP3"
+      ],
+      "accuracy_select": 0.670138888888889,
+      "accuracy_eval": 0.6918402777777778,
+      "accuracy_all": 0.6797839506172839
+    },
+    {
+      "step": 4,
+      "added": "FC3",
+      "channels": [
+        "CP4",
+        "C1",
+        "CP3",
+        "FC3"
+      ],
+      "accuracy_select": 0.6861111111111111,
+      "accuracy_eval": 0.6979166666666667,
+      "accuracy_all": 0.691358024691358
+    },
+    {
+      "step": 5,
+      "added": "Cz",
+      "channels": [
+        "CP4",
+        "C1",
+        "CP3",
+        "FC3",
+        "Cz"
+      ],
+      "accuracy_select": 0.6972222222222222,
+      "accuracy_eval": 0.7213541666666666,
+      "accuracy_all": 0.7079475308641976
+    },
+    {
+      "step": 6,
+      "added": "C5",
+      "channels": [
+        "CP4",
+        "C1",
+        "CP3",
+        "FC3",
+        "Cz",
+        "C5"
+      ],
+      "accuracy_select": 0.7034722222222223,
+      "accuracy_eval": 0.7196180555555556,
+      "accuracy_all": 0.7106481481481483
+    },
+    {
+      "step": 7,
+      "added": "FC1",
+      "channels": [
+        "CP4",
+        "C1",
+        "CP3",
+        "FC3",
+        "Cz",
+        "C5",
+        "FC1"
+      ],
+      "accuracy_select": 0.7041666666666668,
+      "accuracy_eval": 0.7144097222222222,
+      "accuracy_all": 0.7087191358024691
+    }
+  ],
+  "selected_channels": [
+    "CP4",
+    "C1",
+    "CP3",
+    "FC3",
+    "Cz",
+    "C5",
+    "FC1"
+  ],
+  "selected_accuracy": {
+    "accuracy_select": 0.7041666666666668,
+    "accuracy_eval": 0.7144097222222222,
+    "accuracy_all": 0.7087191358024691,
+    "per_subject": {
+      "1": 0.7777777777777778,
+      "2": 0.5555555555555556,
+      "3": 0.8611111111111112,
+      "4": 0.7256944444444444,
+      "5": 0.6006944444444444,
+      "6": 0.6979166666666666,
+      "7": 0.6111111111111112,
+      "8": 0.8958333333333334,
+      "9": 0.6527777777777778
+    }
+  },
+  "gain_vs_default_eval": 0.00520833333333337,
+  "gain_vs_default_all": 0.024691358024691357,
+  "elapsed_seconds": 57.9
+}

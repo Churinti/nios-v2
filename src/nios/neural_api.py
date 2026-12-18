@@ -6,9 +6,13 @@ Uses ML model when available, falls back to heuristics.
 
 from __future__ import annotations
 
+import hashlib
 import io
+import logging
 import os
+import secrets
 import time
+from collections import deque
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
@@ -48,6 +52,27 @@ EA_EIGENVALUE_FLOOR = 1e-2
 EA_ENCRYPTED_PREFIX = b"NIOS-EA-ENC-V1\n"
 # Janelas da nova sessão usadas para verificar um perfil EA carregado.
 EA_TRANSFER_WINDOWS = 3
+# Cronograma de degradacao quando o budget de latencia e estourado em
+# frames consecutivos: >=3 pula EA; >=7 cai no heuristico instantaneo.
+DEADLINE_SKIP_EA_STREAK = 3
+DEADLINE_HEURISTIC_STREAK = 7
+# Oportunidades de atualização que uma deriva explosiva precisa persistir para
+# ser tratada como deslocamento real de eletrodo (re-semeia a referência).
+ONLINE_DRIFT_PATIENCE = 3
+
+logger = logging.getLogger(__name__)
+
+
+def _sha256_file(path: str) -> str | None:
+    """SHA-256 of a file, or ``None`` when it cannot be read."""
+    try:
+        digest = hashlib.sha256()
+        with open(path, "rb") as handle:
+            for block in iter(lambda: handle.read(1 << 20), b""):
+                digest.update(block)
+        return digest.hexdigest()
+    except OSError:
+        return None
 
 
 def _is_trials(value: Any) -> bool:
@@ -97,6 +122,21 @@ class NeuralAPIConfig:
     # Abstenção por confiança: 0 desliga. Acima de 0, pacotes com confiança
     # menor que o limiar viram ``idle_observe`` com metadata ``abstained``.
     abstention_threshold: float = 0.0
+    # Se o artefato declara ``default_abstention_threshold`` e o valor acima
+    # está em 0, o default do artefato é aplicado no carregamento.
+    use_artifact_defaults: bool = True
+    # Orçamento de latência de processamento (ms); o tempo de aquisição fica
+    # fora. Com ``enforce_latency_budget``, frames que estouram o budget são
+    # marcados como deadline miss e o loop pode descartá-los.
+    latency_budget_ms: float = 100.0
+    enforce_latency_budget: bool = True
+    # Frames rápidos que a degradação permanece ativa antes de sondar o
+    # pipeline completo de novo (evita oscilar entre fallback e EA).
+    deadline_recovery_hold: int = 5
+    # Handshake de estimulação (item #8): token de uso único com TTL antes de
+    # encode(). Desligue só para compatibilidade explícita com código legado.
+    stimulation_token_ttl_seconds: float = 5.0
+    require_stimulation_confirmation: bool = True
     # Deriva da EA: distância Frobenius normalizada entre a covariância
     # alinhada e a identidade, suavizada por EMA. Acima do limiar, avisa.
     ea_drift_threshold: float = 0.5
@@ -112,6 +152,29 @@ class NeuralAPIConfig:
     # Temperatura de confiança: 1.0 mantém a probabilidade do modelo; >1 suaviza
     # a confiança antes da abstenção (use nios.confidence.fit_temperature).
     confidence_temperature: float = 1.0
+    # Item #6 (Onda 2): adaptação online no loop fechado. Desligada por padrão.
+    # Camada A: EMA lento da referência do EA (covariância pura, sem rótulos).
+    # Camada B: ajuste fino dos centroides calibrados com gating rígido.
+    online_adaptation_enabled: bool = False
+    online_covariance_learning_rate: float = 0.05
+    online_centroid_learning_rate: float = 0.02
+    online_adaptation_min_margin: float = 0.25
+    # Gate de qualidade/deriva da Camada A e freio anti-colapso da Camada B.
+    online_min_quality: float = 0.5
+    online_max_drift: float = 1.5
+    online_centroid_min_distance: float = 0.05
+    # Guarda de polarização: janela de predições e fração máxima de uma classe.
+    online_polarization_window: int = 20
+    online_polarization_limit: float = 0.8
+
+
+@dataclass(frozen=True)
+class StimulationConfirmation:
+    """Token de uso único para confirmar uma estimulação antes de encode()."""
+
+    token: str
+    intent: str
+    expires_at: float
 
 
 class NeuralAPI:
@@ -152,6 +215,7 @@ class NeuralAPI:
         self._ea_drift: float = 0.0
         self._ea_drift_samples: int = 0
         self._ea_metadata: dict[str, Any] = {}
+        self._calibration_metadata: dict[str, Any] = {}
         self._ea_transfer_whitener: Any = None
         self._ea_transfer_drift: float = 0.0
         self._ea_transfer_drift_sum: float = 0.0
@@ -160,7 +224,26 @@ class NeuralAPI:
         self._ea_transfer_warning: bool = False
         self._offline_session: bool = False
         self._last_decode_ms: float | None = None
-        self.profiler = LatencyProfiler()
+        self._deadline_miss_streak: int = 0
+        self._deadline_cooldown: int = 0
+        self._last_ea_skipped: bool = False
+        self._current_window_quality: float = 1.0
+        self._online_covariance_updates: int = 0
+        self._online_centroid_updates: int = 0
+        self._online_drift_streak: int = 0
+        self._recent_predictions: deque[str] = deque()
+        self._last_online_adapted: bool = False
+        self._centroid_collapse_risk: bool = False
+        self._centroid_collapse_events: int = 0
+        self._stimulation_tokens: dict[str, tuple[float, str]] = {}
+        self.profiler = LatencyProfiler(
+            deadline_budget_ms=(
+                self.config.latency_budget_ms
+                if self.config.enforce_latency_budget
+                else None
+            )
+        )
+        self.meta_scheduler = None
         self._load_model()
 
     def _load_model(self) -> None:
@@ -174,7 +257,7 @@ class NeuralAPI:
             self._model = None
         self._load_onnx()
 
-    def _load_onnx(self) -> None:
+    def _load_onnx(self) -> None:  # noqa: PLR0912
         """Carrega o artefato ONNX versionado; prefere v2 quando disponível."""
         candidates: list[str] = []
         configured = self.config.onnx_model_path
@@ -206,6 +289,13 @@ class NeuralAPI:
             except Exception:  # noqa: S112
                 continue
             else:
+                if (
+                    self.config.use_artifact_defaults
+                    and self.config.abstention_threshold <= 0.0
+                ):
+                    artifact_default = self._onnx.default_abstention_threshold
+                    if artifact_default is not None:
+                        self.config.abstention_threshold = artifact_default
                 return
         self._onnx = None
 
@@ -232,6 +322,18 @@ class NeuralAPI:
     def ea_ready(self) -> bool:
         """True when a session Euclidean Alignment whitener is available."""
         return self._calibrated_ea_whitener is not None
+
+    def artifact_fingerprint(self) -> str | None:
+        """SHA-256 of the loaded ONNX artifact (``None`` without artifact)."""
+        model = self._onnx
+        if model is None:
+            return None
+        return _sha256_file(str(model.path))
+
+    @property
+    def calibration_metadata(self) -> dict[str, Any]:
+        """Metadata stored with the loaded/calibrated subject profile."""
+        return dict(self._calibration_metadata)
 
     @property
     def window_quality(self) -> dict[str, Any] | None:
@@ -291,6 +393,61 @@ class NeuralAPI:
     @property
     def last_decode_ms(self) -> float | None:
         return self._last_decode_ms
+
+    @property
+    def deadline_miss_streak(self) -> int:
+        return int(self._deadline_miss_streak)
+
+    @property
+    def deadline_cooldown(self) -> int:
+        """Fast frames still held in degradation before probing full decode."""
+        return int(self._deadline_cooldown)
+
+    @property
+    def deadline_degradation(self) -> str | None:
+        """Current degradation stage driven by consecutive deadline misses."""
+        if not self._latency_budget_active():
+            return None
+        if self._deadline_miss_streak >= DEADLINE_HEURISTIC_STREAK:
+            return "heuristic"
+        if self._deadline_miss_streak >= DEADLINE_SKIP_EA_STREAK:
+            return "skip_ea"
+        return None
+
+    def _latency_budget_active(self) -> bool:
+        return bool(
+            self.config.enforce_latency_budget
+            and float(self.config.latency_budget_ms) > 0.0
+        )
+
+    @property
+    def online_covariance_updates(self) -> int:
+        """Accepted Layer A (EA covariance EMA) updates in this session."""
+        return int(self._online_covariance_updates)
+
+    @property
+    def online_centroid_updates(self) -> int:
+        """Accepted Layer B (centroid EMA) updates in this session."""
+        return int(self._online_centroid_updates)
+
+    @property
+    def centroid_collapse_risk(self) -> bool:
+        """True while the last online centroid update was aborted by the brake."""
+        return bool(self._centroid_collapse_risk)
+
+    @property
+    def centroid_collapse_events(self) -> int:
+        """Number of centroid updates aborted by the anti-collapse brake."""
+        return int(self._centroid_collapse_events)
+
+    def _reset_online_state(self) -> None:
+        self._online_covariance_updates = 0
+        self._online_centroid_updates = 0
+        self._online_drift_streak = 0
+        self._recent_predictions.clear()
+        self._last_online_adapted = False
+        self._centroid_collapse_risk = False
+        self._centroid_collapse_events = 0
 
     def _inference_samples(self, model: MotorImageryModel, rate: float) -> int:
         """Samples used per inference window (trained length unless overridden)."""
@@ -361,6 +518,7 @@ class NeuralAPI:
         self._ea_drift = 0.0
         self._ea_drift_samples = 0
         self._ea_metadata = {}
+        self._online_drift_streak = 0
         self._reset_ea_transfer()
 
     def save_ea_reference(
@@ -528,18 +686,52 @@ class NeuralAPI:
     def quality_ok(self, signal: NeuralSignal) -> bool:
         return self.check_signal_quality(signal)
 
-    def decode(
+    def decode(  # noqa: PLR0912, PLR0915
         self,
         signal: NeuralSignal,
         consent: ConsentLevel = ConsentLevel.READ_ONLY,
     ) -> CognitivePacket:
         started = time.perf_counter()
+        self._last_ea_skipped = False
+        self._last_online_adapted = False
+        self._current_window_quality = 1.0
         packet = self._decode_impl(signal, consent)
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         self._last_decode_ms = elapsed_ms
+        self.profiler.set_deadline_budget(
+            float(self.config.latency_budget_ms)
+            if self._latency_budget_active()
+            else None
+        )
         self.profiler.record("decode_total", elapsed_ms)
         packet.metadata = dict(packet.metadata or {})
         packet.metadata["decode_ms"] = round(elapsed_ms, 3)
+        if self._latency_budget_active():
+            budget_ms = float(self.config.latency_budget_ms)
+            if elapsed_ms > budget_ms:
+                self._deadline_miss_streak += 1
+                if self._deadline_miss_streak >= DEADLINE_SKIP_EA_STREAK:
+                    self._deadline_cooldown = max(
+                        int(self.config.deadline_recovery_hold), 0
+                    )
+                packet.metadata["deadline_miss"] = True
+            elif (
+                self._deadline_miss_streak >= DEADLINE_SKIP_EA_STREAK
+                and self._deadline_cooldown > 0
+            ):
+                self._deadline_cooldown -= 1
+            else:
+                self._deadline_miss_streak = 0
+                self._deadline_cooldown = 0
+            packet.metadata["latency_budget_ms"] = budget_ms
+            packet.metadata["deadline_miss_streak"] = self._deadline_miss_streak
+            packet.metadata["deadline_cooldown"] = self._deadline_cooldown
+        if self._last_ea_skipped:
+            packet.metadata["ea_skipped"] = True
+        if self._last_online_adapted:
+            packet.metadata["online_adapted"] = True
+        if self._centroid_collapse_risk:
+            packet.metadata["centroid_collapse_risk"] = True
         temperature = float(self.config.confidence_temperature)
         if (
             temperature > 0.0
@@ -574,7 +766,7 @@ class NeuralAPI:
                 packet.metadata["grammar_rule"] = match.rule
         return packet
 
-    def _decode_impl(
+    def _decode_impl(  # noqa: PLR0911, PLR0912
         self,
         signal: NeuralSignal,
         consent: ConsentLevel = ConsentLevel.READ_ONLY,
@@ -597,6 +789,27 @@ class NeuralAPI:
         self._quality_rejected = False
         self._last_clean_ratio = 1.0
         self._last_quality_reason = None
+
+        if self.deadline_degradation == "heuristic":
+            avg = sum(signal.channels) / max(len(signal.channels), 1)
+            if avg > self.FOCUS_THRESHOLD:
+                fallback_intent = "focus"
+            elif avg < self.REST_THRESHOLD:
+                fallback_intent = "rest"
+            else:
+                fallback_intent = "idle_observe"
+            return CognitivePacket(
+                intent=fallback_intent,
+                confidence=min(abs(avg) / 2.0, 1.0),
+                consent_level=consent,
+                domain=CognitiveDomain.LANGUAGE,
+                source="deadline_fallback",
+                metadata={
+                    "backend": "deadline_fallback",
+                    "degraded": "heuristic",
+                    "deadline_miss_streak": self._deadline_miss_streak,
+                },
+            )
 
         decoded = self._decode_with_calibrated(signal)
         if decoded is not None:
@@ -706,11 +919,48 @@ class NeuralAPI:
             weighter = ChannelQualityWeighter(min_clean_channels=self.config.min_clean_channels)
             result = weighter.weights_for(quality)
             self._last_clean_ratio = result.clean_ratio
+            self._current_window_quality = float(result.clean_ratio)
             self._last_quality_reason = result.reason
             if result.reason is not None:
                 self._quality_rejected = True
         except Exception:
             return
+
+    def _online_covariance_gate(self, cov: Any) -> str:  # noqa: PLR0911
+        """Decide how an EA update uses ``cov``: ``ema``, ``skip`` or ``reseed``.
+
+        Com a adaptação online desligada devolve sempre ``ema`` (comportamento
+        anterior). O gate de qualidade vale antes de qualquer ação (inclusive
+        da re-semeadura): janelas com qualidade < ``online_min_quality`` não
+        contam para o streak e nunca semeiam a referência. Um salto isolado de
+        deriva (``>= online_max_drift``) não contamina a referência; deriva
+        persistente por ``ONLINE_DRIFT_PATIENCE`` oportunidades reconhece um
+        deslocamento real de eletrodo e re-semeia a referência.
+        """
+        if not self.config.online_adaptation_enabled:
+            return "ema"
+        if float(self._current_window_quality) < float(
+            self.config.online_min_quality
+        ):
+            self._online_drift_streak = 0
+            return "skip"
+        whitener = self._calibrated_ea_whitener
+        if whitener is None or self._calibrated_ea_reference is None:
+            return "ema"
+        try:
+            aligned = self._sym(whitener @ cov @ whitener.T)
+            size = aligned.shape[0]
+            drift = float(np.linalg.norm(aligned - np.eye(size)) / np.sqrt(size))
+        except Exception:
+            return "skip"
+        if drift <= float(self.config.online_max_drift):
+            self._online_drift_streak = 0
+            return "ema"
+        self._online_drift_streak += 1
+        if self._online_drift_streak >= ONLINE_DRIFT_PATIENCE:
+            self._online_drift_streak = 0
+            return "reseed"
+        return "skip"
 
     def _update_session_ea(self, window: Any) -> None:
         """Accumulate the session EA reference from a full window.
@@ -718,28 +968,38 @@ class NeuralAPI:
         A referência usa média móvel exponencial: passo rápido
         (``ea_ema_alpha``) na partida, passo lento depois de estabilizar. Assim
         ela não fica presa a uma única janela, que apagaria a diferença de
-        covariância entre as classes.
+        covariância entre as classes. Com a adaptação online ligada, o passo
+        lento é ``online_covariance_learning_rate`` e o gate de qualidade/deriva
+        pode pular ou re-semear a atualização (Camada A).
         """
         try:
             cov = self._sym(np.atleast_2d(np.cov(window)))
         except Exception:
             return
-        reference = self._calibrated_ea_reference
+        online = bool(self.config.online_adaptation_enabled)
+        action = self._online_covariance_gate(cov)
+        if action == "skip":
+            return
+        reference = None if action == "reseed" else self._calibrated_ea_reference
         if reference is None:
             reference = cov
+            self._ea_reference_count = 1
         else:
-            alpha = (
-                float(self.config.ea_ema_alpha)
-                if self._ea_reference_count < EA_BOOTSTRAP_WINDOWS
-                else EA_SESSION_ALPHA
-            )
+            if self._ea_reference_count < EA_BOOTSTRAP_WINDOWS:
+                alpha = float(self.config.ea_ema_alpha)
+            elif online:
+                alpha = float(self.config.online_covariance_learning_rate)
+            else:
+                alpha = EA_SESSION_ALPHA
             reference = (1.0 - alpha) * np.asarray(reference, dtype=float) + alpha * cov
+            self._ea_reference_count += 1
         self._calibrated_ea_reference = reference
-        self._ea_reference_count += 1
         try:
             self._calibrated_ea_whitener = self._inv_sqrtm(reference)
         except Exception:
             self._calibrated_ea_whitener = None
+        if online:
+            self._online_covariance_updates += 1
 
     def _verify_ea_transfer(self, window: Any) -> None:
         """Compare a new-session window with the loaded profile whitener.
@@ -770,21 +1030,34 @@ class NeuralAPI:
             self._ea_transfer_warning = self._ea_transfer_drift > threshold
             self._ea_transfer_verified = True
 
-    def _align_window(self, window: Any, model: MotorImageryModel) -> Any:
+    def _align_window(
+        self,
+        window: Any,
+        model: MotorImageryModel,
+        *,
+        freeze_update: bool = False,
+    ) -> Any:
         """Update the session EA reference and whiten the window.
 
         Sem este passo o artefato v2 recebe uma entrada fora da distribuição do
-        treino e responde sempre a mesma classe.
+        treino e responde sempre a mesma classe. Com ``freeze_update`` o
+        whitener em cache continua sendo aplicado, mas a referência não é
+        recalculada (a decomposição espectral é a parte cara do EA).
         """
         # Só o artefato v2 declara ``pipeline=riemann_ea_mdm``; o v1 fica igual.
         if model.metadata.get("pipeline") != "riemann_ea_mdm":
             return window
         self._ea_windows += 1
-        self._verify_ea_transfer(window)
-        if (
-            self._calibrated_ea_reference is None
-            or self._ea_windows % EA_UPDATE_WINDOWS == 0
-        ):
+        if not freeze_update:
+            self._verify_ea_transfer(window)
+        # Online: rastreamento contínuo (uma oportunidade por janela, EMA lento
+        # com gate). Legado: a cada EA_UPDATE_WINDOWS janelas.
+        online = bool(self.config.online_adaptation_enabled)
+        due = self._calibrated_ea_reference is None or (
+            not freeze_update
+            and (online or self._ea_windows % EA_UPDATE_WINDOWS == 0)
+        )
+        if due:
             self._update_session_ea(window)
         whitener = self._calibrated_ea_whitener
         if whitener is None:
@@ -804,6 +1077,176 @@ class NeuralAPI:
         except Exception:
             return window
 
+    def _online_ea_whiten(self, window: Any, *, freeze_update: bool = False) -> Any:
+        """Session EA for the calibrated path without an ONNX artifact."""
+        self._ea_windows += 1
+        if not freeze_update or self._calibrated_ea_reference is None:
+            self._update_session_ea(window)
+        whitener = self._calibrated_ea_whitener
+        if whitener is None:
+            return window
+        try:
+            return np.asarray(whitener, dtype=float) @ window
+        except Exception:
+            return window
+
+    @staticmethod
+    def _riemannian_ema(center: Any, sample: Any, alpha: float) -> Any:
+        """Move ``center`` toward ``sample`` along the affine-invariant
+        Riemannian geodesic (SPD preserved by construction).
+        """
+        base = NeuralAPI._sym(center)
+        target = NeuralAPI._sym(sample)
+        vals, vecs = np.linalg.eigh(base)
+        largest = float(vals[-1]) if vals.size else 0.0
+        floor = largest * 1e-12 if largest > 0 else np.finfo(float).tiny
+        vals = np.clip(vals, floor, None)
+        sqrt = (vecs * np.sqrt(vals)) @ vecs.T
+        inv_sqrt = (vecs * (1.0 / np.sqrt(vals))) @ vecs.T
+        inner = NeuralAPI._sym(inv_sqrt @ target @ inv_sqrt)
+        ivals, ivecs = np.linalg.eigh(inner)
+        ilargest = float(ivals[-1]) if ivals.size else 0.0
+        ifloor = ilargest * 1e-12 if ilargest > 0 else np.finfo(float).tiny
+        ivals = np.clip(ivals, ifloor, None)
+        step = float(min(max(alpha, 0.0), 1.0))
+        powered = (ivecs * np.power(ivals, step)) @ ivecs.T
+        return NeuralAPI._sym(sqrt @ powered @ sqrt)
+
+    def _centroids_collapsed(self, centroids: dict[Any, Any]) -> bool:
+        """True when any pair of centroids is below the minimum distance."""
+        keys = list(centroids)
+        min_distance = float(self.config.online_centroid_min_distance)
+        if min_distance <= 0.0 or len(keys) < 2:  # noqa: PLR2004
+            return False
+        for index, key_i in enumerate(keys):
+            for key_j in keys[index + 1 :]:
+                try:
+                    dist = float(
+                        riemann_distance(
+                            centroids[key_i], centroids[key_j], metric="riemann"
+                        )
+                    )
+                except Exception:
+                    return True
+                if not np.isfinite(dist) or dist < min_distance:
+                    return True
+        return False
+
+    def _adapt_centroid(self, class_key: Any, cov: Any) -> bool:
+        """Pull one calibrated centroid toward ``cov`` (Layer B, geodesic EMA).
+
+        A interpolação é a geodésica da métrica afim-invariante de Riemann
+        sobre matrizes SPD (a mesma ``metric="riemann"`` do MDM), não uma média
+        de vetores log-Euclidianos.
+        """
+        if not self.config.online_adaptation_enabled:
+            return False
+        centroids = self._calibrated_centroids
+        if centroids is None or class_key not in centroids:
+            return False
+        alpha = float(self.config.online_centroid_learning_rate)
+        if alpha <= 0.0:
+            return False
+        try:
+            updated = self._riemannian_ema(centroids[class_key], cov, alpha)
+        except Exception:
+            return False
+        proposed = dict(centroids)
+        proposed[class_key] = updated
+        if self._centroids_collapsed(proposed):
+            self._centroid_collapse_risk = True
+            self._centroid_collapse_events += 1
+            logger.warning(
+                "centroid_collapse_risk: online centroid update aborted"
+            )
+            return False
+        self._calibrated_centroids = proposed
+        self._centroid_collapse_risk = False
+        self._online_centroid_updates += 1
+        self._last_online_adapted = True
+        return True
+
+    def adapt_centroid(self, label: Any, window: Any) -> bool:
+        """Modo supervisionado (feedback do jogo): puxa o centroide de ``label``.
+
+        Este é o caminho principal da Camada B: o rótulo vem do alvo atingido
+        no Center-Out (informação real, não predição reciclada). O modo passivo
+        de ``_maybe_adapt_online`` é apenas uma válvula de emergência com
+        abertura excepcional (margem >= ``online_adaptation_min_margin``).
+
+        ``window`` é o sinal bruto da tentativa concluída com sucesso, sem o
+        alinhamento EA aplicado; usa o mesmo whitener da sessão e a mesma
+        covariância do decodificador calibrado. Devolve ``False`` quando a
+        adaptação online está desligada, o rótulo não existe ou o freio
+        anti-colapso aborta a atualização.
+        """
+        if not self.config.online_adaptation_enabled:
+            return False
+        centroids = self._calibrated_centroids
+        if centroids is None or label not in centroids:
+            return False
+        arr = np.asarray(window, dtype=float)
+        if (
+            arr.ndim != 2  # noqa: PLR2004
+            or arr.shape[0] != self._calibrated_channel_count
+            or not np.all(np.isfinite(arr))
+        ):
+            return False
+        whitener = self._calibrated_ea_whitener
+        aligned = arr
+        if whitener is not None:
+            try:
+                aligned = np.asarray(whitener, dtype=float) @ arr
+            except Exception:
+                return False
+        try:
+            cov = CovarianceFeatures().transform(aligned[np.newaxis, ...])[0]
+        except Exception:
+            return False
+        return self._adapt_centroid(label, cov)
+
+    def _record_prediction(self, label: str) -> None:
+        if not self.config.online_adaptation_enabled:
+            return
+        capacity = max(int(self.config.online_polarization_window), 1)
+        self._recent_predictions.append(str(label))
+        while len(self._recent_predictions) > capacity:
+            self._recent_predictions.popleft()
+
+    def _predictions_polarized(self) -> bool:
+        window = max(int(self.config.online_polarization_window), 1)
+        if len(self._recent_predictions) < window:
+            return False
+        counts: dict[str, int] = {}
+        for item in self._recent_predictions:
+            counts[item] = counts.get(item, 0) + 1
+        fraction = max(counts.values()) / len(self._recent_predictions)
+        return fraction > float(self.config.online_polarization_limit)
+
+    def _maybe_adapt_online(self, label: Any, cov: Any, confidence: float) -> None:
+        """Modo passivo (gated): válvula de emergência da Camada B.
+
+        Atualiza o centroide só com margem >= ``online_adaptation_min_margin``
+        (margem = 2·confiança - 1), qualidade ok, sem degradação de deadline e
+        sem polarização do histórico. O caminho esperado da Camada B em uso
+        real é o feedback supervisionado via ``adapt_centroid()``.
+        """
+        if not self.config.online_adaptation_enabled:
+            return
+        self._record_prediction(str(label))
+        if float(self._current_window_quality) < float(
+            self.config.online_min_quality
+        ):
+            return
+        if self.deadline_degradation is not None or self._last_ea_skipped:
+            return
+        margin = min(1.0, max(0.0, 2.0 * float(confidence) - 1.0))
+        if margin < float(self.config.online_adaptation_min_margin):
+            return
+        if self._predictions_polarized():
+            return
+        self._adapt_centroid(label, cov)
+
     def alignment_window(self) -> Any:
         """Last full window of the sample buffer, shaped ``(channels, samples)``.
 
@@ -820,7 +1263,7 @@ class NeuralAPI:
             return None
         return np.asarray(self._buffer[-needed:], dtype=float).T
 
-    def _decode_with_onnx(self, signal: NeuralSignal) -> tuple[str, float] | None:  # noqa: PLR0911
+    def _decode_with_onnx(self, signal: NeuralSignal) -> tuple[str, float] | None:  # noqa: PLR0911, PLR0912
         """Accumulate samples and decode once a full window is available."""
         model = self._onnx
         if model is None:
@@ -865,8 +1308,11 @@ class NeuralAPI:
                     window = window * np.asarray(result.weights, dtype=float)[:, np.newaxis]
                 except Exception:  # noqa: S110
                     pass
+        freeze_ea = self.deadline_degradation == "skip_ea"
+        if freeze_ea:
+            self._last_ea_skipped = True
         started = time.perf_counter()
-        window = self._align_window(window, model)
+        window = self._align_window(window, model, freeze_update=freeze_ea)
         self.profiler.record("ea_align", (time.perf_counter() - started) * 1000.0)
         try:
             started = time.perf_counter()
@@ -903,15 +1349,82 @@ class NeuralAPI:
             return None
         return [float(signal.channels[index]) for index in indices]
 
+    def _prune_stimulation_tokens(self, now: float) -> None:
+        expired = [
+            token
+            for token, (expires_at, _) in self._stimulation_tokens.items()
+            if expires_at <= now
+        ]
+        for token in expired:
+            del self._stimulation_tokens[token]
+
+    def request_stimulation_confirmation(
+        self,
+        packet: CognitivePacket,
+        consent: ConsentLevel = ConsentLevel.FULL,
+        *,
+        ttl_seconds: float | None = None,
+    ) -> StimulationConfirmation:
+        """Emite um token de uso único, ligado ao intent, para autorizar encode().
+
+        O token expira em ``ttl_seconds`` (ou no TTL do config) e só pode ser
+        usado uma vez. O chamador deve obter consentimento explícito do
+        usuário antes de pedir a confirmação.
+        """
+        if consent != ConsentLevel.FULL:
+            msg = "Confirmação de estimulação requer ConsentLevel.FULL."
+            raise PermissionError(msg)
+        ttl = (
+            float(self.config.stimulation_token_ttl_seconds)
+            if ttl_seconds is None
+            else float(ttl_seconds)
+        )
+        if ttl <= 0.0:
+            msg = "ttl_seconds deve ser maior que zero."
+            raise ValueError(msg)
+        now = time.time()
+        self._prune_stimulation_tokens(now)
+        token = secrets.token_urlsafe(24)
+        expires_at = now + ttl
+        intent = str(packet.intent)
+        self._stimulation_tokens[token] = (expires_at, intent)
+        return StimulationConfirmation(token=token, intent=intent, expires_at=expires_at)
+
     def encode(
         self,
         packet: CognitivePacket,
         consent: ConsentLevel = ConsentLevel.FULL,
+        confirmation_token: StimulationConfirmation | str | None = None,
     ) -> NeuralSignal:
         """Converte CognitivePacket de volta em sinal neural (estimulação)."""
         if consent != ConsentLevel.FULL:
             msg = "Estimulação neural requer ConsentLevel.FULL."
             raise PermissionError(msg)
+        if self.config.require_stimulation_confirmation:
+            if confirmation_token is None:
+                msg = (
+                    "Estimulação neural requer confirmação explícita "
+                    "(request_stimulation_confirmation)."
+                )
+                raise PermissionError(msg)
+            token = (
+                confirmation_token.token
+                if isinstance(confirmation_token, StimulationConfirmation)
+                else str(confirmation_token)
+            )
+            now = time.time()
+            self._prune_stimulation_tokens(now)
+            record = self._stimulation_tokens.pop(token, None)
+            if record is None:
+                msg = "Confirmação de estimulação inválida, expirada ou já usada."
+                raise PermissionError(msg)
+            expires_at, intent = record
+            if now > expires_at:
+                msg = "Confirmação de estimulação expirada."
+                raise PermissionError(msg)
+            if intent != str(packet.intent):
+                msg = "Confirmação de estimulação não corresponde ao pacote."
+                raise PermissionError(msg)
 
         return NeuralSignal(
             channels=[0.1 * i for i in range(self.config.n_channels)],
@@ -1000,6 +1513,7 @@ class NeuralAPI:
             self._ea_drift = 0.0
             self._ea_drift_samples = 0
             self._reset_ea_transfer()
+            self._reset_online_state()
             # Euclidean Alignment reference (unsupervised, all trials).
             try:
                 self._calibrated_ea_reference = np.asarray(covs.mean(axis=0), dtype=float)
@@ -1071,6 +1585,7 @@ class NeuralAPI:
         self._ea_reference_count = max(self._ea_reference_count, EA_BOOTSTRAP_WINDOWS)
         self._ea_drift = 0.0
         self._ea_drift_samples = 0
+        self._online_drift_streak = 0
         self._reset_ea_transfer()
         return True
 
@@ -1093,10 +1608,20 @@ class NeuralAPI:
     def ema_update(self, epoch: Any, alpha: float | None = None) -> bool:
         return self.update_euclidean_alignment(epoch, alpha)
 
-    def save_calibration(self, path: Any) -> bool:
-        """Persist calibrated centroids + EA reference to ``path`` (joblib)."""
+    def save_calibration(
+        self, path: Any, *, metadata: dict[str, Any] | None = None
+    ) -> bool:
+        """Persist calibrated centroids + EA reference to ``path`` (joblib).
+
+        The profile is bound to the loaded ONNX artifact by SHA-256, so a
+        whitener/centroid set cannot be paired with another artifact later.
+        """
         if self._calibrated_centroids is None:
             return False
+        model = self._onnx
+        now_meta = dict(self._calibration_metadata)
+        if metadata:
+            now_meta.update(metadata)
         payload = {
             "centroids": self._calibrated_centroids,
             "channel_count": self._calibrated_channel_count,
@@ -1104,6 +1629,14 @@ class NeuralAPI:
             "ea_reference": self._calibrated_ea_reference,
             "ea_whitener": self._calibrated_ea_whitener,
             "plasticity": self._plasticity,
+            "artifact_sha256": self.artifact_fingerprint(),
+            "artifact_version": (
+                str(model.metadata.get("version", "")) if model is not None else None
+            ),
+            "artifact_model": (
+                os.path.basename(str(model.path)) if model is not None else None
+            ),
+            "calibration_metadata": now_meta,
         }
         try:
             joblib.dump(payload, str(path))
@@ -1122,14 +1655,40 @@ class NeuralAPI:
             if not isinstance(centroids, dict) or not centroids:
                 msg = "no centroids in calibration"
                 raise ValueError(msg)  # noqa: TRY301
+            expected_sha = payload.get("artifact_sha256")
+            if not expected_sha:
+                logger.warning(
+                    "Calibration profile has no artifact_sha256; artifact binding "
+                    "is unknown (legacy profile)"
+                )
+            current_model = self._onnx
+            if expected_sha and current_model is not None:
+                current_sha = self.artifact_fingerprint()
+                if current_sha != expected_sha:
+                    expected_model = payload.get("artifact_model") or "unknown"
+                    expected_version = payload.get("artifact_version") or "unknown"
+                    current_version = current_model.metadata.get("version", "unknown")
+                    msg = (
+                        "Artifact mismatch: profile was calibrated with artifact "
+                        f"{expected_model} (version {expected_version}, "
+                        f"sha256 {str(expected_sha)[:12]}) but the loaded artifact is "
+                        f"{os.path.basename(str(current_model.path))} (version "
+                        f"{current_version}, sha256 {str(current_sha)[:12]})"
+                    )
+                    raise ValueError(msg)  # noqa: TRY301
             self._calibrated_centroids = centroids
             self._calibrated_channel_count = int(payload.get("channel_count", 0))
             self._calibrated_window_samples = int(payload.get("window_samples", 256))
             self._calibrated_ea_reference = payload.get("ea_reference")
             self._calibrated_ea_whitener = payload.get("ea_whitener")
+            metadata = payload.get("calibration_metadata")
+            self._calibration_metadata = (
+                dict(metadata) if isinstance(metadata, dict) else {}
+            )
             plasticity = payload.get("plasticity")
             if plasticity is not None:
                 self._plasticity = float(plasticity)
+            self._reset_online_state()
             return CalibrationResult(
                 success=True,
                 quality=1.0,
@@ -1140,11 +1699,13 @@ class NeuralAPI:
             self._calibrated_centroids = None
             self._calibrated_ea_reference = None
             self._calibrated_ea_whitener = None
+            self._calibration_metadata = {}
+            text = str(exc)
             return CalibrationResult(
                 success=False,
                 quality=0.0,
                 channels_calibrated=0,
-                message=f"Load failed: {exc}",
+                message=text if text.startswith("Artifact mismatch") else f"Load failed: {text}",
             )
 
     # aliases (v2.2 robustness)
@@ -1177,7 +1738,89 @@ class NeuralAPI:
             return None
         return [float(value) for value in signal.channels], self._calibrated_window_samples
 
-    def _decode_with_calibrated(  # noqa: PLR0912, PLR0915
+    def _align_calibrated_window(
+        self, window: Any, model: MotorImageryModel | None
+    ) -> Any:
+        """Apply session EA (and Layer A tracking) to a calibrated window."""
+        freeze_ea = self.deadline_degradation == "skip_ea"
+        if model is not None and len(model.channels) == self._calibrated_channel_count:
+            if freeze_ea:
+                self._last_ea_skipped = True
+            return self._align_window(window, model, freeze_update=freeze_ea)
+        if self.config.online_adaptation_enabled:
+            return self._online_ea_whiten(window, freeze_update=freeze_ea)
+        if self._calibrated_ea_whitener is not None:
+            # O whitener do perfil é estático; a aplicação é sempre obrigatória.
+            try:
+                return self._calibrated_ea_whitener @ window
+            except Exception:
+                return window
+        return window
+
+    def _calibrated_window_decision(
+        self, window: Any, *, model: MotorImageryModel | None = None
+    ) -> tuple[str, float] | None:
+        """EA + covariance + MDM for one raw ``(channels, samples)`` window.
+
+        Inclui o whitening EA e a adaptação passiva de centroides (Camada B).
+        Também é usado por ``scripts/validate_online_adaptation.py``.
+        """
+        centroids = self._calibrated_centroids
+        if centroids is None:
+            return None
+        raw = np.asarray(window, dtype=float)
+        if (
+            raw.ndim != 2  # noqa: PLR2004
+            or raw.shape[0] != self._calibrated_channel_count
+            or not np.all(np.isfinite(raw))
+        ):
+            return None
+        aligned = self._align_calibrated_window(raw, model)
+        try:
+            started = time.perf_counter()
+            cov = CovarianceFeatures().transform(aligned[np.newaxis, ...])[0]
+            self.profiler.record(
+                "calibrated_inference", (time.perf_counter() - started) * 1000.0
+            )
+        except Exception:
+            return None
+        distances = {
+            cls: float(riemann_distance(cov, mean, metric="riemann"))
+            for cls, mean in centroids.items()
+        }
+        best = min(distances.items(), key=lambda kv: kv[1])[0]
+        intent_map = {
+            "left_hand": "focus",
+            "right_hand": "rest",
+            "feet": "relax",
+            "tongue": "attend",
+        }
+        intent = intent_map.get(str(best), str(best))
+        ds = sorted(distances.values())
+        if len(ds) >= 2:  # noqa: PLR2004
+            confidence = min(1.0, max(0.5, ds[1] / (ds[0] + ds[1] + 1e-9)))
+        else:
+            confidence = 0.7
+        try:
+            dist_values = np.asarray(list(distances.values()), dtype=float)
+            temperature = float(np.std(dist_values))
+            if temperature <= 0 or not np.isfinite(temperature):
+                temperature = 1.0
+            logits = -dist_values / temperature
+            exp = np.exp(logits - np.max(logits))
+            probs = exp / (exp.sum() + 1e-12)
+            self._last_class_probabilities = {
+                str(cls): float(p)
+                for cls, p in zip(distances.keys(), probs, strict=True)
+            }
+        except Exception:
+            self._last_class_probabilities = {
+                str(cls): (1.0 / len(distances)) for cls in distances
+            }
+        self._maybe_adapt_online(best, cov, float(confidence))
+        return intent, float(confidence)
+
+    def _decode_with_calibrated(
         self, signal: NeuralSignal
     ) -> tuple[str, float] | None:
         """Decode using the few-shot Riemann MDM, if calibrated."""
@@ -1196,11 +1839,9 @@ class NeuralAPI:
             return None
         window = np.asarray(self._calib_buffer, dtype=float).T
         # Com artefato carregado, o EA da sessão já alinha a janela. Sem
-        # artefato, usa o whitener salvo no perfil de calibração.
-        if (
-            model is not None
-            and len(model.channels) == self._calibrated_channel_count
-        ):
+        # artefato, usa o whitener salvo no perfil de calibração (ou rastreia
+        # a covariância quando a adaptação online está ligada).
+        if model is not None and len(model.channels) == self._calibrated_channel_count:
             if self.config.channel_quality_weighter:
                 try:
                     names = model.channels
@@ -1222,58 +1863,13 @@ class NeuralAPI:
                             "sufficient": bool(qresult.sufficient),
                             "reason": qresult.reason,
                         }
+                        self._current_window_quality = float(qresult.clean_ratio)
                         if qresult.reason is not None:
                             return None
                         window = window * np.asarray(qresult.weights, dtype=float)[:, np.newaxis]
                 except Exception:  # noqa: S110
                     pass
-            window = self._align_window(window, model)
-        elif self._calibrated_ea_whitener is not None:
-            try:
-                window = self._calibrated_ea_whitener @ window
-            except Exception:  # noqa: S110
-                pass
-        try:
-            started = time.perf_counter()
-            cov = CovarianceFeatures().transform(window[np.newaxis, ...])[0]
-            self.profiler.record("calibrated_inference", (time.perf_counter() - started) * 1000.0)
-        except Exception:
-            return None
-        distances = {
-            cls: float(riemann_distance(cov, mean, metric="riemann"))
-            for cls, mean in centroids.items()
-        }
-        best = min(distances.items(), key=lambda kv: kv[1])[0]
-        intent_map = {
-            "left_hand": "focus",
-            "right_hand": "rest",
-            "feet": "relax",
-            "tongue": "attend",
-        }
-        intent = intent_map.get(str(best), str(best))
-        ds = sorted(distances.values())
-        if len(ds) >= 2:  # noqa: PLR2004
-            confidence = min(1.0, max(0.5, ds[1] / (ds[0] + ds[1] + 1e-9)))
-        else:
-            confidence = 0.7
-        # Probabilidades (softmax sobre distâncias) para as 4 classes.
-        try:
-            dist_values = np.asarray(list(distances.values()), dtype=float)
-            temperature = float(np.std(dist_values))
-            if temperature <= 0 or not np.isfinite(temperature):
-                temperature = 1.0
-            logits = -dist_values / temperature
-            exp = np.exp(logits - np.max(logits))
-            probs = exp / (exp.sum() + 1e-12)
-            self._last_class_probabilities = {
-                str(cls): float(p)
-                for cls, p in zip(distances.keys(), probs, strict=True)
-            }
-        except Exception:
-            self._last_class_probabilities = {
-                str(cls): (1.0 / len(distances)) for cls in distances
-            }
-        return intent, float(confidence)
+        return self._calibrated_window_decision(window, model=model)
 
     def decode_cognitive(
         self, window: Any, channel_names: Any = None, sample_rate: float | None = None

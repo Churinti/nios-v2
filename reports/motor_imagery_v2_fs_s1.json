@@ -1,0 +1,21 @@
+{
+  "model": "models/motor_imagery_v2_fs_s1.onnx",
+  "version": "motor_imagery_v2_fewshot",
+  "subject": 1,
+  "k": 40,
+  "channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ],
+  "sampling_rate": 250.0,
+  "window_seconds": 4.004,
+  "accuracy_fewshot": 0.8669354838709677,
+  "eval_trials": 248,
+  "onnx_pipeline_agreement": 1.0,
+  "trained_at": "2026-12-18T03:09:15+00:00"
+}

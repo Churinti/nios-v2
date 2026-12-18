@@ -123,12 +123,44 @@ def export_riemann_onnx(
     nodes.append(helper.make_node("Neg", ["d2"], ["logits"]))
     nodes.append(helper.make_node("Softmax", ["logits"], ["probabilities"], axis=1))
     nodes.append(helper.make_node("ArgMax", ["probabilities"], ["label"], axis=1, keepdims=0))
+    # Normalized top-2 distance margin in [0, 1]: 0 = tie, 1 = clear winner.
+    # Same scale as the pipeline confidence (0.5 + 0.5 * margin).
+    initializers.append(numpy_helper.from_array(np.array([2], dtype=np.int64), "topk_k"))
+    initializers.append(numpy_helper.from_array(np.array([0], dtype=np.int64), "margin_i0"))
+    initializers.append(numpy_helper.from_array(np.array([1], dtype=np.int64), "margin_i1"))
+    initializers.append(numpy_helper.from_array(np.array([1], dtype=np.int64), "margin_axis"))
+    initializers.append(
+        numpy_helper.from_array(np.array([1], dtype=np.int64), "margin_shape")
+    )
+    initializers.append(numpy_helper.from_array(np.array(1e-9, dtype=np.float32), "margin_eps"))
+    nodes.append(helper.make_node("Sqrt", ["d2"], ["dist"]))
+    nodes.append(
+        helper.make_node(
+            "TopK", ["dist", "topk_k"], ["top2_dist", "top2_idx"], axis=1, largest=0, sorted=1
+        )
+    )
+    nodes.append(
+        helper.make_node("Gather", ["top2_dist", "margin_i0"], ["d_first"], axis=1)
+    )
+    nodes.append(
+        helper.make_node("Gather", ["top2_dist", "margin_i1"], ["d_second"], axis=1)
+    )
+    nodes.append(helper.make_node("Sub", ["d_second", "d_first"], ["d_diff"]))
+    nodes.append(helper.make_node("Add", ["d_second", "d_first"], ["d_sum"]))
+    nodes.append(helper.make_node("Add", ["d_sum", "margin_eps"], ["d_sum_eps"]))
+    nodes.append(helper.make_node("Div", ["d_diff", "d_sum_eps"], ["margin_2d"]))
+    nodes.append(helper.make_node("Reshape", ["margin_2d", "margin_shape"], ["margin"]))
 
     input_info = helper.make_tensor_value_info("input", onnx.TensorProto.FLOAT, [1, ch, None])
     out_prob = helper.make_tensor_value_info("probabilities", onnx.TensorProto.FLOAT, [1, K])
     out_label = helper.make_tensor_value_info("label", onnx.TensorProto.INT64, [1])
+    out_margin = helper.make_tensor_value_info("margin", onnx.TensorProto.FLOAT, [1])
     graph = helper.make_graph(
-        nodes, "riemann_mdm", [input_info], [out_prob, out_label], initializer=initializers
+        nodes,
+        "riemann_mdm",
+        [input_info],
+        [out_prob, out_label, out_margin],
+        initializer=initializers,
     )
     model = helper.make_model(graph, producer_name="nios")
     model.opset_import[0].version = 17

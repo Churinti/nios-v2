@@ -23,7 +23,12 @@ from nios.drivers import lsl as lsl_module
 from nios.drivers.lsl import LSLReceiver
 from nios.drivers.simulated import SimulatedBCIDriver
 from nios.flight_recorder import SessionRecorder, replay_through_api
-from nios.neural_api import NeuralAPI, NeuralAPIConfig
+from nios.neural_api import (
+    DEADLINE_HEURISTIC_STREAK,
+    DEADLINE_SKIP_EA_STREAK,
+    NeuralAPI,
+    NeuralAPIConfig,
+)
 from nios.profiling import LatencyProfiler
 from nios.types import CognitivePacket, ConsentLevel, NeuralSignal
 
@@ -107,6 +112,129 @@ def test_decode_records_latency_in_packet() -> None:
     assert api.last_decode_ms is not None
     packet = api.decode(_signal(1.0), ConsentLevel.READ_ONLY)
     assert "decode_ms" in packet.metadata
+
+
+def test_profiler_deadline_budget_acquisition_and_jitter() -> None:
+    profiler = LatencyProfiler(max_samples=10, deadline_budget_ms=100.0)
+    # Acquisition time is outside the decode budget.
+    profiler.record_acquisition(2100.0)
+    profiler.record("decode_total", 50.0)
+    assert profiler.deadline_misses == 0
+    assert profiler.deadline_total == 1
+    assert profiler.deadline_miss_rate == 0.0
+    acquisition = profiler.summary("acquisition_ms")
+    assert acquisition is not None
+    assert acquisition.mean_ms == pytest.approx(2100.0)
+    assert profiler.jitter_ms() == 0.0
+
+    profiler.record("decode_total", 150.0)
+    assert profiler.deadline_misses == 1
+    assert profiler.deadline_total == 2
+    assert profiler.deadline_miss_rate == pytest.approx(0.5)
+    assert profiler.jitter_ms() == pytest.approx(50.0)
+    stats = profiler.deadline_stats()
+    assert stats["budget_ms"] == 100.0
+    assert stats["misses"] == 1
+    assert stats["miss_rate"] == pytest.approx(0.5)
+
+    profiler.set_deadline_budget(None)
+    profiler.record("decode_total", 500.0)
+    assert profiler.deadline_misses == 1
+    profiler.reset()
+    assert profiler.deadline_misses == 0
+    assert profiler.deadline_miss_rate == 0.0
+
+
+class _CaptureModel(_StubModel):
+    def __init__(self) -> None:
+        super().__init__()
+        self.last_window: np.ndarray | None = None
+
+    def predict(self, window: np.ndarray, rate: float) -> tuple[str, float]:
+        self.last_window = np.asarray(window, dtype=float).copy()
+        return super().predict(window, rate)
+
+
+def test_skip_ea_freezes_update_but_still_whitens_window() -> None:
+    api = _stub_api()
+    model = _CaptureModel()
+    api._onnx = model
+    api._calibrated_ea_reference = np.eye(2) * 7.0
+    api._calibrated_ea_whitener = np.diag([2.0, 3.0])
+    api._buffer = [[1.0, 2.0]] * 63
+    api._deadline_miss_streak = DEADLINE_SKIP_EA_STREAK
+    signal = NeuralSignal(channels=[1.0, 2.0], sample_rate=int(RATE), source="test")
+    packet = api.decode(signal, ConsentLevel.READ_ONLY)
+    assert packet.metadata.get("ea_skipped") is True
+    assert model.last_window is not None
+    # The cached whitener is still applied; only the EA update is frozen.
+    np.testing.assert_allclose(model.last_window[:, 0], [2.0, 6.0])
+    np.testing.assert_allclose(api._calibrated_ea_reference, np.eye(2) * 7.0)
+    assert api._ea_reference_count == 0
+
+
+def test_deadline_degradation_cooldown_holds_recovery() -> None:
+    api = _stub_api(
+        latency_budget_ms=1e-6,
+        enforce_latency_budget=True,
+        deadline_recovery_hold=3,
+    )
+    for _ in range(DEADLINE_SKIP_EA_STREAK):
+        api.decode(_signal(0.1), ConsentLevel.READ_ONLY)
+    assert api.deadline_miss_streak == DEADLINE_SKIP_EA_STREAK
+    assert api.deadline_cooldown == 3
+    assert api.deadline_degradation == "skip_ea"
+
+    api.config.latency_budget_ms = 1e9
+    for _ in range(3):
+        api.decode(_signal(0.1), ConsentLevel.READ_ONLY)
+        assert api.deadline_miss_streak >= DEADLINE_SKIP_EA_STREAK
+        assert api.deadline_degradation == "skip_ea"
+    assert api.deadline_cooldown == 0
+    api.decode(_signal(0.1), ConsentLevel.READ_ONLY)
+    assert api.deadline_miss_streak == 0
+    assert api.deadline_degradation is None
+
+
+def test_replay_disables_latency_enforcement_and_restores() -> None:
+    api = _stub_api()
+    recorder = SessionRecorder(
+        sampling_rate=RATE, metadata={"channel_names": ["C3", "C4"]}
+    )
+    recorder.start({"source": "unit"})
+    for _ in range(70):
+        signal = _signal(1.0)
+        packet = api.decode(signal, ConsentLevel.READ_ONLY)
+        recorder.record_signal(signal, packet)
+    recording = recorder.stop()
+
+    replay_api = _stub_api(
+        latency_budget_ms=1e-6,
+        enforce_latency_budget=True,
+        deadline_recovery_hold=3,
+    )
+    report = replay_through_api(recording, replay_api)
+    assert report.deterministic is True
+    assert replay_api.config.enforce_latency_budget is True
+    assert replay_api.deadline_miss_streak == 0
+
+
+def test_neural_api_deadline_degradation_levels() -> None:
+    api = _stub_api(latency_budget_ms=100.0, enforce_latency_budget=True)
+    for index in range(70):
+        api.decode(_signal(float(np.sin(index))), ConsentLevel.READ_ONLY)
+    api._deadline_miss_streak = DEADLINE_SKIP_EA_STREAK
+    assert api.deadline_degradation == "skip_ea"
+    packet = api.decode(_signal(1.0), ConsentLevel.READ_ONLY)
+    assert packet.metadata.get("ea_skipped") is True
+    assert packet.metadata.get("backend") == "onnx"
+
+    api._deadline_miss_streak = DEADLINE_HEURISTIC_STREAK
+    assert api.deadline_degradation == "heuristic"
+    packet = api.decode(_signal(1.0), ConsentLevel.READ_ONLY)
+    assert packet.metadata.get("backend") == "deadline_fallback"
+    assert packet.source == "deadline_fallback"
+    assert packet.metadata.get("degraded") == "heuristic"
 
 
 # --- Abstenção ------------------------------------------------------------

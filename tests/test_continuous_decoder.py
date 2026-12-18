@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 
 from nios.continuous_decoder import (
     ContinuousDecoder,
@@ -12,7 +13,8 @@ from nios.continuous_decoder import (
     StreamingDecoder,
 )
 from nios.neural_api import NeuralAPI, NeuralAPIConfig
-from nios.types import NeuralSignal
+from nios.neurofeedback import CenterOutTask
+from nios.types import CognitivePacket, NeuralSignal
 
 
 def test_continuous_prediction_missing_key() -> None:
@@ -188,3 +190,105 @@ def test_normalise_dict_and_list() -> None:
     assert pred is not None
     pred2 = decoder.push([0.1, 0.2, 0.3, 0.4])
     assert pred2 is not None
+
+
+class _FakeClock:
+    """Deterministic clock: two calls per emitted push (start, end)."""
+
+    def __init__(self, durations_ms: list[float]) -> None:
+        self.durations_ms = durations_ms
+        self.calls = 0
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        if self.calls % 2 == 0:
+            self.calls += 1
+            return self.now
+        duration = self.durations_ms[(self.calls // 2) % len(self.durations_ms)]
+        self.now += duration / 1000.0
+        self.calls += 1
+        return self.now
+
+
+class _SlowAPI:
+    def __init__(self, budget_ms: float, enforce: bool = True) -> None:
+        self.config = SimpleNamespace(
+            latency_budget_ms=budget_ms, enforce_latency_budget=enforce
+        )
+
+    def signal_has_artifact(self, signal: NeuralSignal) -> bool:
+        return False
+
+    def decode(self, signal: NeuralSignal, consent: object = None) -> CognitivePacket:
+        return CognitivePacket(
+            intent="right_hand",
+            confidence=0.9,
+            metadata={"probabilities": {"right_hand": 0.9}},
+        )
+
+
+def test_continuous_decoder_drops_slow_frames_and_freezes_cursor() -> None:
+    api = _SlowAPI(budget_ms=50.0)
+    decoder = ContinuousDecoder(
+        api=api,
+        window_size=4,
+        update_interval=0.01,
+        sample_rate=100,
+        smoothing_window=1,
+        clock=_FakeClock([150.0]),
+    )
+    preds = [decoder.push([0.1] * 4) for _ in range(5)]
+    assert all(pred.dropped_deadline for pred in preds)
+    assert all(pred.intent == "idle_observe" for pred in preds)
+    assert preds[0].metadata["original_intent"] == "right_hand"
+    assert decoder.deadline_misses == 5
+    assert decoder.deadline_miss_rate == 1.0
+    assert decoder.consecutive_deadline_misses == 5
+    assert decoder.jitter_ms < 1e-6
+
+    task = CenterOutTask(seed=1)
+    task.start_trial()
+    before = task.cursor
+    status = task.update(
+        intent=preds[-1].intent, dropped_deadline=preds[-1].dropped_deadline
+    )
+    assert status["cursor"] == before
+    assert status["frozen"] is True
+    assert status["dropped_deadline"] is True
+
+
+def test_continuous_decoder_jitter_decoder_miss_rate_and_smoothness() -> None:
+    api = _SlowAPI(budget_ms=50.0)
+    decoder = ContinuousDecoder(
+        api=api,
+        window_size=4,
+        update_interval=0.01,
+        sample_rate=100,
+        smoothing_window=1,
+        clock=_FakeClock([40.0, 160.0]),
+    )
+    preds = [decoder.push([0.1] * 4) for _ in range(10)]
+    assert decoder.deadline_misses == 5
+    assert decoder.deadline_miss_rate == 0.5
+    assert decoder.jitter_ms > 50.0
+    assert decoder.consecutive_deadline_misses <= 1
+    dropped = [pred for pred in preds if pred.dropped_deadline]
+    active = [pred for pred in preds if not pred.dropped_deadline]
+    assert len(dropped) == 5
+    assert all(pred.intent == "right_hand" for pred in active)
+
+
+def test_continuous_decoder_deadline_budget_can_be_disabled() -> None:
+    api = _SlowAPI(budget_ms=50.0, enforce=False)
+    decoder = ContinuousDecoder(
+        api=api,
+        window_size=4,
+        update_interval=0.01,
+        sample_rate=100,
+        smoothing_window=1,
+        clock=_FakeClock([150.0]),
+    )
+    preds = [decoder.push([0.1] * 4) for _ in range(3)]
+    assert not any(pred.dropped_deadline for pred in preds)
+    assert decoder.deadline_misses == 0
+    assert decoder.deadline_miss_rate == 0.0

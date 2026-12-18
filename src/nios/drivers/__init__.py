@@ -3,7 +3,7 @@
 from typing import Any
 
 from nios.drivers.base import BaseBCIDriver
-from nios.drivers.lsl import LSLReceiver, LSLSender
+from nios.drivers.lsl import LSLMockOutlet, LSLReceiver, LSLSender, make_mock_pylsl
 from nios.drivers.neuralink import NeuralinkDriver
 from nios.drivers.openbci import OpenBCIDriver
 from nios.drivers.simulated import SimulatedBCIDriver
@@ -26,10 +26,12 @@ def create_driver(kind: str = "simulated", **kwargs: Any) -> BaseBCIDriver:
 
 __all__ = [
     "BaseBCIDriver",
+    "LSLMockOutlet",
     "LSLReceiver",
     "LSLSender",
     "NeuralinkDriver",
     "OpenBCIDriver",
     "SimulatedBCIDriver",
     "create_driver",
+    "make_mock_pylsl",
 ]

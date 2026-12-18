@@ -389,19 +389,42 @@ def replay_through_api(
     matched = 0
     channel_names = recording.metadata.get("channel_names")
     names = [str(name) for name in channel_names] if isinstance(channel_names, list) else None
-    for position, frame in enumerate(recording.frames):
-        signal = NeuralSignal(
-            channels=list(frame.channels),
-            sample_rate=int(recording.sampling_rate),
-            timestamp=frame.timestamp,
-            source="replay",
-            channel_names=names,
-        )
-        packet = api.decode(signal, consent)
-        if str(getattr(packet, "intent", "")) == frame.intent:
-            matched += 1
-        else:
-            mismatches.append(position)
+    # Replay offline deve ser determinístico: um pico de CPU da máquina não
+    # pode virar deadline miss e mudar a intenção reproduzida.
+    config: Any = getattr(api, "config", None)
+    restore_latency = config is not None and hasattr(config, "enforce_latency_budget")
+    previous_enforcement = (
+        getattr(config, "enforce_latency_budget", None) if restore_latency else None
+    )
+    restore_online = config is not None and hasattr(
+        config, "online_adaptation_enabled"
+    )
+    previous_online = (
+        getattr(config, "online_adaptation_enabled", None) if restore_online else None
+    )
+    if restore_latency:
+        config.enforce_latency_budget = False
+    if restore_online:
+        config.online_adaptation_enabled = False
+    try:
+        for position, frame in enumerate(recording.frames):
+            signal = NeuralSignal(
+                channels=list(frame.channels),
+                sample_rate=int(recording.sampling_rate),
+                timestamp=frame.timestamp,
+                source="replay",
+                channel_names=names,
+            )
+            packet = api.decode(signal, consent)
+            if str(getattr(packet, "intent", "")) == frame.intent:
+                matched += 1
+            else:
+                mismatches.append(position)
+    finally:
+        if restore_latency:
+            config.enforce_latency_budget = previous_enforcement
+        if restore_online:
+            config.online_adaptation_enabled = previous_online
     return ReplayReport(
         total=len(recording.frames),
         matched=matched,

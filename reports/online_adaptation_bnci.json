@@ -1,0 +1,483 @@
+{
+  "created_at": "2026-12-18T05:15:51+00:00",
+  "dataset": "BNCI2014_001 (MOABB)",
+  "dataset_key": "bnci",
+  "protocol": {
+    "trials": 200,
+    "calibration_trials": 40,
+    "drift_strength": 0.7,
+    "drift_seed": 7,
+    "blocks": 4,
+    "online_covariance_learning_rate": 0.05,
+    "online_centroid_learning_rate": 0.02,
+    "online_adaptation_min_margin": 0.25
+  },
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "per_subject": [
+    {
+      "trials": 200,
+      "drift_strength": 0.7,
+      "baseline_no_adaptation": {
+        "online": false,
+        "trials": 200,
+        "accuracy": 0.76,
+        "kappa": 0.52,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.92
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.82
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.76
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.54
+          }
+        ],
+        "accuracy_first_block": 0.92,
+        "accuracy_last_block": 0.54,
+        "accuracy_decay": 0.38,
+        "mean_confidence": 0.5097856214677821,
+        "online_covariance_updates": 0,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "online_adaptation": {
+        "online": true,
+        "trials": 200,
+        "accuracy": 0.83,
+        "kappa": 0.6599999999999999,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.9
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.74
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.84
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.84
+          }
+        ],
+        "accuracy_first_block": 0.9,
+        "accuracy_last_block": 0.84,
+        "accuracy_decay": 0.06000000000000005,
+        "mean_confidence": 0.5227145070831172,
+        "online_covariance_updates": 200,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "last_block_accuracy_gain": 0.29999999999999993,
+      "adaptation_holds_accuracy": true,
+      "anti_collapse_stress": {
+        "attempts": 20,
+        "low_margin_unchanged": true,
+        "low_margin_centroid_updates": 0,
+        "low_margin_collapse_events": 0,
+        "initial_min_distance": 0.5881690961739405,
+        "brake_distance": 0.5587606413652435,
+        "final_min_distance": 0.5648775999654507,
+        "collapsed": false,
+        "collapse_risk": true,
+        "collapse_events": 18,
+        "centroid_updates_during_brake": 2
+      },
+      "subject": 1
+    },
+    {
+      "trials": 200,
+      "drift_strength": 0.7,
+      "baseline_no_adaptation": {
+        "online": false,
+        "trials": 200,
+        "accuracy": 0.515,
+        "kappa": 0.030000000000000027,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.56
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.52
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.48
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.5
+          }
+        ],
+        "accuracy_first_block": 0.56,
+        "accuracy_last_block": 0.5,
+        "accuracy_decay": 0.06000000000000005,
+        "mean_confidence": 0.5065404819564973,
+        "online_covariance_updates": 0,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "online_adaptation": {
+        "online": true,
+        "trials": 200,
+        "accuracy": 0.52,
+        "kappa": 0.040000000000000036,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.56
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.52
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.48
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.52
+          }
+        ],
+        "accuracy_first_block": 0.56,
+        "accuracy_last_block": 0.52,
+        "accuracy_decay": 0.040000000000000036,
+        "mean_confidence": 0.5108702975714634,
+        "online_covariance_updates": 198,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "last_block_accuracy_gain": 0.020000000000000018,
+      "adaptation_holds_accuracy": true,
+      "anti_collapse_stress": {
+        "attempts": 20,
+        "low_margin_unchanged": true,
+        "low_margin_centroid_updates": 0,
+        "low_margin_collapse_events": 0,
+        "initial_min_distance": 0.28935959064405775,
+        "brake_distance": 0.27489161111185484,
+        "final_min_distance": 0.2779009508545545,
+        "collapsed": false,
+        "collapse_risk": true,
+        "collapse_events": 18,
+        "centroid_updates_during_brake": 2
+      },
+      "subject": 2
+    },
+    {
+      "trials": 200,
+      "drift_strength": 0.7,
+      "baseline_no_adaptation": {
+        "online": false,
+        "trials": 200,
+        "accuracy": 0.655,
+        "kappa": 0.31000000000000005,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.96
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.66
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.5
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.5
+          }
+        ],
+        "accuracy_first_block": 0.96,
+        "accuracy_last_block": 0.5,
+        "accuracy_decay": 0.45999999999999996,
+        "mean_confidence": 0.5237353241160327,
+        "online_covariance_updates": 0,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "online_adaptation": {
+        "online": true,
+        "trials": 200,
+        "accuracy": 0.91,
+        "kappa": 0.8200000000000001,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.98
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.88
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.86
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.92
+          }
+        ],
+        "accuracy_first_block": 0.98,
+        "accuracy_last_block": 0.92,
+        "accuracy_decay": 0.05999999999999994,
+        "mean_confidence": 0.5464305513646145,
+        "online_covariance_updates": 200,
+        "online_centroid_updates": 3,
+        "centroid_collapse_events": 0
+      },
+      "last_block_accuracy_gain": 0.42000000000000004,
+      "adaptation_holds_accuracy": true,
+      "anti_collapse_stress": {
+        "attempts": 20,
+        "low_margin_unchanged": true,
+        "low_margin_centroid_updates": 0,
+        "low_margin_collapse_events": 0,
+        "initial_min_distance": 1.3746332727159924,
+        "brake_distance": 1.3059016090801927,
+        "final_min_distance": 1.3201977951164403,
+        "collapsed": false,
+        "collapse_risk": true,
+        "collapse_events": 18,
+        "centroid_updates_during_brake": 2
+      },
+      "subject": 3
+    },
+    {
+      "trials": 200,
+      "drift_strength": 0.7,
+      "baseline_no_adaptation": {
+        "online": false,
+        "trials": 200,
+        "accuracy": 0.635,
+        "kappa": 0.27,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.66
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.7
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.56
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.62
+          }
+        ],
+        "accuracy_first_block": 0.66,
+        "accuracy_last_block": 0.62,
+        "accuracy_decay": 0.040000000000000036,
+        "mean_confidence": 0.5042042607813046,
+        "online_covariance_updates": 0,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "online_adaptation": {
+        "online": true,
+        "trials": 200,
+        "accuracy": 0.615,
+        "kappa": 0.22999999999999998,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.64
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.7
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.54
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.58
+          }
+        ],
+        "accuracy_first_block": 0.64,
+        "accuracy_last_block": 0.58,
+        "accuracy_decay": 0.06000000000000005,
+        "mean_confidence": 0.5109812083963398,
+        "online_covariance_updates": 199,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "last_block_accuracy_gain": -0.040000000000000036,
+      "adaptation_holds_accuracy": false,
+      "anti_collapse_stress": {
+        "attempts": 20,
+        "low_margin_unchanged": true,
+        "low_margin_centroid_updates": 0,
+        "low_margin_collapse_events": 0,
+        "initial_min_distance": 0.42231823936805124,
+        "brake_distance": 0.4012023273996487,
+        "final_min_distance": 0.4055944370890782,
+        "collapsed": false,
+        "collapse_risk": true,
+        "collapse_events": 18,
+        "centroid_updates_during_brake": 2
+      },
+      "subject": 4
+    },
+    {
+      "trials": 200,
+      "drift_strength": 0.7,
+      "baseline_no_adaptation": {
+        "online": false,
+        "trials": 200,
+        "accuracy": 0.455,
+        "kappa": -0.09000000000000008,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.3
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.48
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.52
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.52
+          }
+        ],
+        "accuracy_first_block": 0.3,
+        "accuracy_last_block": 0.52,
+        "accuracy_decay": -0.22000000000000003,
+        "mean_confidence": 0.5036802167145467,
+        "online_covariance_updates": 0,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "online_adaptation": {
+        "online": true,
+        "trials": 200,
+        "accuracy": 0.475,
+        "kappa": -0.050000000000000044,
+        "blocks": [
+          {
+            "block": 1,
+            "trials": 50,
+            "accuracy": 0.32
+          },
+          {
+            "block": 2,
+            "trials": 50,
+            "accuracy": 0.5
+          },
+          {
+            "block": 3,
+            "trials": 50,
+            "accuracy": 0.52
+          },
+          {
+            "block": 4,
+            "trials": 50,
+            "accuracy": 0.56
+          }
+        ],
+        "accuracy_first_block": 0.32,
+        "accuracy_last_block": 0.56,
+        "accuracy_decay": -0.24000000000000005,
+        "mean_confidence": 0.5078656075607938,
+        "online_covariance_updates": 199,
+        "online_centroid_updates": 0,
+        "centroid_collapse_events": 0
+      },
+      "last_block_accuracy_gain": 0.040000000000000036,
+      "adaptation_holds_accuracy": true,
+      "anti_collapse_stress": {
+        "attempts": 20,
+        "low_margin_unchanged": true,
+        "low_margin_centroid_updates": 0,
+        "low_margin_collapse_events": 0,
+        "initial_min_distance": 0.28658567025277176,
+        "brake_distance": 0.27225638674013314,
+        "final_min_distance": 0.2752368777107596,
+        "collapsed": false,
+        "collapse_risk": true,
+        "collapse_events": 18,
+        "centroid_updates_during_brake": 2
+      },
+      "subject": 5
+    }
+  ],
+  "summary": {
+    "baseline_mean_accuracy": 0.604,
+    "online_mean_accuracy": 0.67,
+    "baseline_last_block_mean_accuracy": 0.536,
+    "online_last_block_mean_accuracy": 0.6839999999999999,
+    "last_block_mean_gain": 0.1479999999999999,
+    "anti_collapse_safe": true
+  },
+  "elapsed_seconds": 21.3
+}

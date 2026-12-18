@@ -3,7 +3,7 @@
 A brain-computer interface operating system for cognitive symbiosis.
 """
 
-__version__ = "2.12.0"
+__version__ = "2.13.0"
 __author__ = "NIOS Team"
 __email__ = "team@nios.dev"
 
@@ -86,11 +86,20 @@ from nios.interop import (
     load_bids_session,
 )
 from nios.kernel import CognitiveKernel
+from nios.kernel.meta_scheduler import (
+    ArbitrationPolicy,
+    ArbitrationResult,
+    DecoderCapability,
+    DecoderDescriptor,
+    DecoderRegistry,
+    DecoderScore,
+    MetaDecoderScheduler,
+)
 from nios.marketplace.manager import MarketplaceManager
 from nios.marketplace.registry import ModuleRegistry
 from nios.memory.smfs import SiliconMemoryFS
 from nios.modules.language import LanguageModule
-from nios.neural_api import NeuralAPI
+from nios.neural_api import NeuralAPI, StimulationConfirmation
 from nios.profiling import LatencyProfiler, LatencySummary
 from nios.protocols import (
     NeurofeedbackProtocol,
@@ -130,6 +139,8 @@ __all__ = [
     "HEADSET_PROFILES",
     "PRESET_RULES",
     "AdvancedNeuralSimulator",
+    "ArbitrationPolicy",
+    "ArbitrationResult",
     "ArtifactType",
     "AuditEntry",
     "BaseBCIDriver",
@@ -151,6 +162,10 @@ __all__ = [
     "ConsentLevel",
     "ContinuousDecoder",
     "DatasetSource",
+    "DecoderCapability",
+    "DecoderDescriptor",
+    "DecoderRegistry",
+    "DecoderScore",
     "ExecutionTarget",
     "FirewallPolicy",
     "FirewallRule",
@@ -170,6 +185,7 @@ __all__ = [
     "MarketplaceManager",
     "MemoryEntry",
     "MemorySource",
+    "MetaDecoderScheduler",
     "ModeChoice",
     "ModuleRegistry",
     "NeuralAPI",
@@ -198,6 +214,7 @@ __all__ = [
     "SimulatedBCIDriver",
     "SimulationScenario",
     "SimulatorProfile",
+    "StimulationConfirmation",
     "__version__",
     "apply_temperature",
     "assess_channel_quality",

@@ -2,9 +2,11 @@
 
 import os
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from nios.neural_api import NeuralAPI, NeuralAPIConfig
 from nios.types import CognitivePacket, ConsentLevel, NeuralSignal
@@ -56,6 +58,64 @@ def test_encode_requires_full_consent() -> None:
 
 def test_encode_with_full_consent_returns_signal() -> None:
     api = NeuralAPI()
+    packet = CognitivePacket(intent="test", consent_level=ConsentLevel.FULL)
+    confirmation = api.request_stimulation_confirmation(packet, ConsentLevel.FULL)
+    signal = api.encode(packet, ConsentLevel.FULL, confirmation_token=confirmation)
+    assert len(signal.channels) == EIGHT_CHANNELS
+
+
+def test_encode_requires_explicit_confirmation() -> None:
+    api = NeuralAPI()
+    packet = CognitivePacket(intent="test", consent_level=ConsentLevel.FULL)
+    with pytest.raises(PermissionError, match="confirma"):
+        api.encode(packet, ConsentLevel.FULL)
+
+
+def test_stimulation_confirmation_is_single_use() -> None:
+    api = NeuralAPI()
+    packet = CognitivePacket(intent="test", consent_level=ConsentLevel.FULL)
+    confirmation = api.request_stimulation_confirmation(packet, ConsentLevel.FULL)
+    assert confirmation.intent == "test"
+    assert confirmation.expires_at > time.time()
+    signal = api.encode(packet, ConsentLevel.FULL, confirmation_token=confirmation.token)
+    assert len(signal.channels) == EIGHT_CHANNELS
+    with pytest.raises(PermissionError, match="já usada"):
+        api.encode(packet, ConsentLevel.FULL, confirmation_token=confirmation)
+
+
+def test_stimulation_confirmation_expires() -> None:
+    api = NeuralAPI()
+    packet = CognitivePacket(intent="test", consent_level=ConsentLevel.FULL)
+    confirmation = api.request_stimulation_confirmation(
+        packet, ConsentLevel.FULL, ttl_seconds=0.001
+    )
+    time.sleep(0.01)
+    with pytest.raises(PermissionError, match="expirad"):
+        api.encode(packet, ConsentLevel.FULL, confirmation_token=confirmation)
+
+
+def test_stimulation_confirmation_is_bound_to_packet() -> None:
+    api = NeuralAPI()
+    left = CognitivePacket(intent="test", consent_level=ConsentLevel.FULL)
+    right = CognitivePacket(intent="other", consent_level=ConsentLevel.FULL)
+    confirmation = api.request_stimulation_confirmation(left, ConsentLevel.FULL)
+    with pytest.raises(PermissionError, match="corresponde"):
+        api.encode(right, ConsentLevel.FULL, confirmation_token=confirmation)
+    with pytest.raises(PermissionError, match="já usada"):
+        api.encode(left, ConsentLevel.FULL, confirmation_token=confirmation)
+
+
+def test_request_stimulation_confirmation_requires_full_consent() -> None:
+    api = NeuralAPI()
+    packet = CognitivePacket(intent="test", consent_level=ConsentLevel.READ_ONLY)
+    with pytest.raises(PermissionError):
+        api.request_stimulation_confirmation(packet, ConsentLevel.READ_ONLY)
+    with pytest.raises(ValueError, match="ttl_seconds"):
+        api.request_stimulation_confirmation(packet, ConsentLevel.FULL, ttl_seconds=0)
+
+
+def test_encode_legacy_path_when_confirmation_disabled() -> None:
+    api = NeuralAPI(NeuralAPIConfig(require_stimulation_confirmation=False))
     packet = CognitivePacket(intent="test", consent_level=ConsentLevel.FULL)
     signal = api.encode(packet, ConsentLevel.FULL)
     assert len(signal.channels) == EIGHT_CHANNELS

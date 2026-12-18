@@ -70,6 +70,7 @@ class CognitiveDomain(Enum):
     """Cognitive domains for packet routing and module classification."""
 
     LANGUAGE = "language"
+    MOTOR = "motor"
     VISION = "vision"
     MATH = "math"
     MEMORY = "memory"

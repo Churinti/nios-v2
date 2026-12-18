@@ -179,15 +179,31 @@ def calibrate_from_protocol(
 
 
 def save_subject_profile(
-    api: Any, path: Any, *, password: str | None = None
+    api: Any,
+    path: Any,
+    *,
+    password: str | None = None,
+    metadata: dict[str, Any] | None = None,
 ) -> bool:
-    """Save the calibrated subject profile, optionally encrypted with a password."""
+    """Save the calibrated subject profile, optionally encrypted with a password.
+
+    The profile is bound to the loaded ONNX artifact (SHA-256) and carries
+    ``metadata`` (for example subject, dataset, k). A profile loaded against a
+    different artifact is rejected with an explicit artifact mismatch.
+    """
     target = Path(path)
     if password is None:
-        return bool(api.save_calibration(str(target)))
+        if metadata is None:
+            return bool(api.save_calibration(str(target)))
+        return bool(api.save_calibration(str(target), metadata=metadata))
     with tempfile.TemporaryDirectory() as tmpdir:
         temp = Path(tmpdir) / "profile.joblib"
-        if not bool(api.save_calibration(str(temp))):
+        saved = (
+            bool(api.save_calibration(str(temp)))
+            if metadata is None
+            else bool(api.save_calibration(str(temp), metadata=metadata))
+        )
+        if not saved:
             return False
         plaintext = temp.read_bytes()
     try:
