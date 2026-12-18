@@ -41,7 +41,12 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Dashboard: página "Driver BCI" ganha seletor "Simulado | LSL Stream" com conexão/reconexão, status (canais, taxa, nomes) e gravação/replay usando o stream LSL ativo.
 
 
-### Alterado
+### Adicionado
+- Widget Meta-Escalonador de Decodificadores no Dashboard: `render_meta_scheduler_tab()` em `src/nios/labs/research_lab.py` (barras de score por decodificador, vencedor, motivo, histórico de arbitragem e tabela), aliases de função/módulo em `src/nios/labs/meta*.py`, página `page_meta_scheduler` (com aliases) em `dashboard.py` e entrada em `PAGES`, tab "🧠 Meta-Escalonador" integrada ao `render()`.
+- Demo E2E `scripts/demo_meta_bci.py`: ciclo completo LSL sintético (`make_mock_pylsl`/`LSLMockOutlet`) → `MetaDecoderScheduler` → `CenterOutTask`, demonstrável por qualquer clone sem hardware.
+- Sincronização de documentação: `README.pt-BR.md` alinhado com `README.md` (versão, badges, wheel) e seletor de idioma nos dois arquivos.
+
+### Alterado
 - README: badge de CI estático trocado pelo badge vivo do GitHub Actions (`Churinti/nios-v2`).
 - README: versão em inglês (`README.md`) com versão em português preservada em `README.pt-BR.md`, com seletor de idioma nos dois arquivos; números da validação Lee2019 atualizados para 20 sujeitos.
 
