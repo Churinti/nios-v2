@@ -1320,10 +1320,9 @@ original target. Filter Bank gives a modest and stable gain (+2-3 pp zero-shot).
 
 Reports: `reports/benchmark_bnci2014_001_*_euclidean_cross_subject_4cls_cal{k}.json`.
 
-**Real pending items:** test the OpenBCI driver on real hardware, channel selection,
-validate the few-shot curve with more trials (20-60), export the Riemannian MDM
+**Real pending items:** test the OpenBCI driver on real hardware, validate the few-shot curve with more trials (20-60), export the Riemannian MDM
 (k≈40) to `motor_imagery_v2.onnx` and integrate the calibration flow into the
-Dashboard/NeuralAPI.
+Dashboard/NeuralAPI. Channel selection was tested on Lee2019 (20 subjects, greedy forward) and did not justify changing the default 7 channels (out-of-sample gain ~0.01); see `reports/channel_selection_lee2019.json`.
 
 ### Technical whitepaper
 
