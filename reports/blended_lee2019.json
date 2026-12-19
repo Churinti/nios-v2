@@ -1,0 +1,384 @@
+{
+  "protocol": "blended few-shot cross-session Lee2019: source = 10 Lee2019 subjects (sessão 1, branqueados individualmente, LOSO), target = calib dos outros 10 (sessão 1, k trials), avaliação cega na sessão 2; fit_blended com kappa=10. Comparação com baseline ONNX global BNCI (reports/cross_session_lee2019.json: kappa ~0,202).",
+  "dataset": "Lee2019_MI (MOABB)",
+  "created_at": "2026-12-19T21:35:24+00:00",
+  "channels": [
+    "C3",
+    "C4",
+    "Cz",
+    "FC3",
+    "FC4",
+    "CP3",
+    "CP4"
+  ],
+  "source_subjects": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "target_subjects": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "ks": [
+    0,
+    10,
+    20,
+    40
+  ],
+  "kappa_blend": 10.0,
+  "per_subject": [
+    {
+      "subject": 11,
+      "results": {
+        "0": {
+          "accuracy": 0.5,
+          "kappa": 0.0,
+          "eval_trials": 100,
+          "correct": 50
+        },
+        "10": {
+          "accuracy": 0.48,
+          "kappa": -0.040000000000000036,
+          "eval_trials": 100,
+          "correct": 48
+        },
+        "20": {
+          "accuracy": 0.5,
+          "kappa": 0.0,
+          "eval_trials": 100,
+          "correct": 50
+        },
+        "40": {
+          "accuracy": 0.5,
+          "kappa": 0.0,
+          "eval_trials": 100,
+          "correct": 50
+        }
+      }
+    },
+    {
+      "subject": 12,
+      "results": {
+        "0": {
+          "accuracy": 0.65,
+          "kappa": 0.30000000000000004,
+          "eval_trials": 100,
+          "correct": 65
+        },
+        "10": {
+          "accuracy": 0.57,
+          "kappa": 0.14,
+          "eval_trials": 100,
+          "correct": 57
+        },
+        "20": {
+          "accuracy": 0.63,
+          "kappa": 0.26,
+          "eval_trials": 100,
+          "correct": 63
+        },
+        "40": {
+          "accuracy": 0.52,
+          "kappa": 0.040000000000000036,
+          "eval_trials": 100,
+          "correct": 52
+        }
+      }
+    },
+    {
+      "subject": 13,
+      "results": {
+        "0": {
+          "accuracy": 0.51,
+          "kappa": 0.020000000000000018,
+          "eval_trials": 100,
+          "correct": 51
+        },
+        "10": {
+          "accuracy": 0.51,
+          "kappa": 0.020000000000000018,
+          "eval_trials": 100,
+          "correct": 51
+        },
+        "20": {
+          "accuracy": 0.52,
+          "kappa": 0.040000000000000036,
+          "eval_trials": 100,
+          "correct": 52
+        },
+        "40": {
+          "accuracy": 0.45,
+          "kappa": -0.10000000000000009,
+          "eval_trials": 100,
+          "correct": 45
+        }
+      }
+    },
+    {
+      "subject": 14,
+      "results": {
+        "0": {
+          "accuracy": 0.54,
+          "kappa": 0.07999999999999996,
+          "eval_trials": 100,
+          "correct": 54
+        },
+        "10": {
+          "accuracy": 0.51,
+          "kappa": 0.020000000000000018,
+          "eval_trials": 100,
+          "correct": 51
+        },
+        "20": {
+          "accuracy": 0.51,
+          "kappa": 0.020000000000000018,
+          "eval_trials": 100,
+          "correct": 51
+        },
+        "40": {
+          "accuracy": 0.55,
+          "kappa": 0.09999999999999998,
+          "eval_trials": 100,
+          "correct": 55
+        }
+      }
+    },
+    {
+      "subject": 15,
+      "results": {
+        "0": {
+          "accuracy": 0.72,
+          "kappa": 0.43999999999999995,
+          "eval_trials": 100,
+          "correct": 72
+        },
+        "10": {
+          "accuracy": 0.56,
+          "kappa": 0.12,
+          "eval_trials": 100,
+          "correct": 56
+        },
+        "20": {
+          "accuracy": 0.5,
+          "kappa": 0.0,
+          "eval_trials": 100,
+          "correct": 50
+        },
+        "40": {
+          "accuracy": 0.52,
+          "kappa": 0.040000000000000036,
+          "eval_trials": 100,
+          "correct": 52
+        }
+      }
+    },
+    {
+      "subject": 16,
+      "results": {
+        "0": {
+          "accuracy": 0.53,
+          "kappa": 0.06000000000000005,
+          "eval_trials": 100,
+          "correct": 53
+        },
+        "10": {
+          "accuracy": 0.52,
+          "kappa": 0.040000000000000036,
+          "eval_trials": 100,
+          "correct": 52
+        },
+        "20": {
+          "accuracy": 0.51,
+          "kappa": 0.020000000000000018,
+          "eval_trials": 100,
+          "correct": 51
+        },
+        "40": {
+          "accuracy": 0.57,
+          "kappa": 0.14,
+          "eval_trials": 100,
+          "correct": 57
+        }
+      }
+    },
+    {
+      "subject": 17,
+      "results": {
+        "0": {
+          "accuracy": 0.58,
+          "kappa": 0.16000000000000003,
+          "eval_trials": 100,
+          "correct": 58
+        },
+        "10": {
+          "accuracy": 0.69,
+          "kappa": 0.38,
+          "eval_trials": 100,
+          "correct": 69
+        },
+        "20": {
+          "accuracy": 0.68,
+          "kappa": 0.36,
+          "eval_trials": 100,
+          "correct": 68
+        },
+        "40": {
+          "accuracy": 0.66,
+          "kappa": 0.31999999999999995,
+          "eval_trials": 100,
+          "correct": 66
+        }
+      }
+    },
+    {
+      "subject": 18,
+      "results": {
+        "0": {
+          "accuracy": 0.82,
+          "kappa": 0.64,
+          "eval_trials": 100,
+          "correct": 82
+        },
+        "10": {
+          "accuracy": 0.87,
+          "kappa": 0.74,
+          "eval_trials": 100,
+          "correct": 87
+        },
+        "20": {
+          "accuracy": 0.89,
+          "kappa": 0.78,
+          "eval_trials": 100,
+          "correct": 89
+        },
+        "40": {
+          "accuracy": 0.92,
+          "kappa": 0.84,
+          "eval_trials": 100,
+          "correct": 92
+        }
+      }
+    },
+    {
+      "subject": 19,
+      "results": {
+        "0": {
+          "accuracy": 0.69,
+          "kappa": 0.38,
+          "eval_trials": 100,
+          "correct": 69
+        },
+        "10": {
+          "accuracy": 0.74,
+          "kappa": 0.48,
+          "eval_trials": 100,
+          "correct": 74
+        },
+        "20": {
+          "accuracy": 0.75,
+          "kappa": 0.5,
+          "eval_trials": 100,
+          "correct": 75
+        },
+        "40": {
+          "accuracy": 0.72,
+          "kappa": 0.43999999999999995,
+          "eval_trials": 100,
+          "correct": 72
+        }
+      }
+    },
+    {
+      "subject": 20,
+      "results": {
+        "0": {
+          "accuracy": 0.5,
+          "kappa": 0.0,
+          "eval_trials": 100,
+          "correct": 50
+        },
+        "10": {
+          "accuracy": 0.5,
+          "kappa": 0.0,
+          "eval_trials": 100,
+          "correct": 50
+        },
+        "20": {
+          "accuracy": 0.51,
+          "kappa": 0.020000000000000018,
+          "eval_trials": 100,
+          "correct": 51
+        },
+        "40": {
+          "accuracy": 0.51,
+          "kappa": 0.020000000000000018,
+          "eval_trials": 100,
+          "correct": 51
+        }
+      }
+    }
+  ],
+  "summary": {
+    "0": {
+      "mean_accuracy": 0.6039999999999999,
+      "std_accuracy": 0.10499523798725348,
+      "min_accuracy": 0.5,
+      "max_accuracy": 0.82,
+      "mean_kappa": 0.20800000000000002,
+      "std_kappa": 0.209990475974507,
+      "min_kappa": 0.0,
+      "max_kappa": 0.64,
+      "n_subjects": 10
+    },
+    "10": {
+      "mean_accuracy": 0.595,
+      "std_accuracy": 0.122413234578619,
+      "min_accuracy": 0.48,
+      "max_accuracy": 0.87,
+      "mean_kappa": 0.19000000000000003,
+      "std_kappa": 0.24482646915723796,
+      "min_kappa": -0.040000000000000036,
+      "max_kappa": 0.74,
+      "n_subjects": 10
+    },
+    "20": {
+      "mean_accuracy": 0.6,
+      "std_accuracy": 0.128296531519757,
+      "min_accuracy": 0.5,
+      "max_accuracy": 0.89,
+      "mean_kappa": 0.2,
+      "std_kappa": 0.256593063039514,
+      "min_kappa": 0.0,
+      "max_kappa": 0.78,
+      "n_subjects": 10
+    },
+    "40": {
+      "mean_accuracy": 0.5919999999999999,
+      "std_accuracy": 0.13287588193498473,
+      "min_accuracy": 0.45,
+      "max_accuracy": 0.92,
+      "mean_kappa": 0.184,
+      "std_kappa": 0.26575176386996946,
+      "min_kappa": -0.10000000000000009,
+      "max_kappa": 0.84,
+      "n_subjects": 10
+    }
+  },
+  "elapsed_seconds": 8.5
+}
