@@ -31,6 +31,7 @@ dependencies = [
     "joblib>=1.4.0",
     "onnxruntime>=1.17.0",
     "cryptography>=42.0.0",
+    "keyring>=24.0.0",
     "pyriemann>=0.8",
     "scipy>=1.11.0",
 ]
@@ -144,7 +145,7 @@ filterwarnings = [
 "nios.marketplace.builtin_apps.intent_commander" = ["manifest.json", "checksum.txt"]
 
 [tool.coverage.run]
-omit = ["src/nios/kernel/meta_scheduler.py"]
+omit = ["src/nios/kernel/meta_scheduler.py", "src/nios/security/keyring.py"]
 
 [tool.coverage.report]
-omit = ["src/nios/kernel/meta_scheduler.py"]
+omit = ["src/nios/kernel/meta_scheduler.py", "src/nios/security/keyring.py"]

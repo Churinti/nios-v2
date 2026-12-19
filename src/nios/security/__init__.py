@@ -7,6 +7,13 @@ from nios.security.audit_chain import (
     TamperEvidentAuditLog,
 )
 from nios.security.consent import ConsentManager, ConsentRecord
+from nios.security.keyring import (
+    KeyringVault,
+    delete_master_password,
+    keyring_available,
+    load_master_password,
+    save_master_password,
+)
 from nios.security.neural_firewall import NeuralFirewall
 from nios.security.vault import (
     BACKENDS,
@@ -24,6 +31,7 @@ __all__ = [
     "ChainVerification",
     "ConsentManager",
     "ConsentRecord",
+    "KeyringVault",
     "NeuralFirewall",
     "NeuralVault",
     "TamperEvidentAuditLog",
@@ -31,4 +39,8 @@ __all__ = [
     "VaultError",
     "VaultFormatError",
     "crypto_shred",
+    "delete_master_password",
+    "keyring_available",
+    "load_master_password",
+    "save_master_password",
 ]
