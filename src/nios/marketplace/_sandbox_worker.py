@@ -319,6 +319,11 @@ def main() -> None:
         request = json.loads(raw) if raw.strip() else {}
         restricted = bool(request.get("restricted", True))
         if restricted:
+            # Cache the default temp dir *before* applying rlimits, so the
+            # writability probe is not subject to RLIMIT_AS/RLIMIT_NOFILE.
+            import tempfile as _tempfile  # noqa: PLC0415
+
+            _tempfile.gettempdir()
             _apply_limits(request.get("limits", {}) or {})
             _install_restrictions(request)
         try:

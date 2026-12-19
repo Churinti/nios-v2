@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -150,11 +151,15 @@ def test_main_restrictions_block_os_remove(
 def test_main_restrictions_block_open_outside_cwd(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    if os.name == "nt":
+        outside_path = r"C:\\Windows\\win.ini"
+    else:
+        outside_path = "/etc/hostname"
     src = tmp_path / "m.py"
     src.write_text(
-        'def handle(packet, user_id):\n'
-        '    open(r"C:\\Windows\\win.ini")\n'
-        '    return "ok"\n',
+        f'def handle(packet, user_id):\n'
+        f'    open(r"{outside_path}")\n'
+        f'    return "ok"\n',
         encoding="utf-8",
     )
     request = {

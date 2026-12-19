@@ -109,7 +109,7 @@ class SandboxedExecutor:
         timeout_seconds: float = 10.0,
         *,
         cpu_seconds: float = 30.0,
-        memory_mb: int = 512,
+        memory_mb: int = 4096,
         max_fds: int = 256,
         max_procs: int = 64,
         restricted: bool = True,
