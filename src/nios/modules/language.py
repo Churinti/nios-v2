@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import math
 import os
+import unicodedata
+from pathlib import Path
 from typing import Any, ClassVar
 
 from nios.types import (
@@ -30,6 +33,28 @@ FEATURE_DIM = 24
 # Confiança mínima do ONNX. Abaixo deste valor, as regras respondem.
 ONNX_CONFIDENCE_THRESHOLD = 0.5
 
+# Intenções do SLM v2 (dataset curado).
+INTENT_LABELS_V2 = (
+    "move_left",
+    "move_right",
+    "move_up",
+    "move_down",
+    "select",
+    "cancel",
+    "enter_rest_state",
+    "abort",
+    "resume",
+    "maintain_state",
+    "query_knowledge",
+    "emotional_support",
+    "help",
+    "repeat",
+    "undo",
+)
+
+# Repetição do contexto no input do v2 (peso TF).
+CONTEXT_REPEAT_V2 = 3
+
 
 def vectorize_text(text: str) -> list[float]:
     """Hashed character n-gram embedding (local, no remote dependencies).
@@ -48,6 +73,14 @@ def vectorize_text(text: str) -> list[float]:
     return [value / norm for value in vec] if norm else vec
 
 
+def normalize_text_v2(text: str) -> str:
+    """Normalização do SLM v2: lowercase + strip + accent-fold (NFKD)."""
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return text
+
+
 class LanguageModule:
     """Módulo de linguagem com SLM local (ONNX) e fallback por regras."""
 
@@ -63,13 +96,21 @@ class LanguageModule:
         "idle_observe": ["idle", "observe", "monitor"],
     }
 
-    def __init__(self, model_path: str | None = None) -> None:
-        self._session: Any = None
+    def __init__(
+        self, model_path: str | None = None, model_path_v2: str | None = None
+    ) -> None:
+        self._session: Any = None  # v1 (hashed features)
+        self._session_v2: Any = None  # v2 (Tfidf string input)
         self._model_path = model_path
+        self._model_path_v2 = model_path_v2
         self._loaded = False
+        self._v2_loaded = False
         self._last_backend = "rules"
         self._last_onnx_confidence: float | None = None
         self._last_fallback_reason: str | None = None
+        self._v2_threshold: float = 0.2
+        if model_path_v2 and os.path.exists(model_path_v2) and _ONNX_AVAILABLE:
+            self._load_onnx_v2(model_path_v2)
         if model_path and os.path.exists(model_path) and _ONNX_AVAILABLE:
             self._load_onnx(model_path)
 
@@ -84,6 +125,29 @@ class LanguageModule:
             self._session = None
             self._loaded = False
 
+    def _load_onnx_v2(self, model_path: str) -> None:
+        if not _ONNX_AVAILABLE:
+            return
+        try:
+            self._session_v2 = ort.InferenceSession(model_path)
+            self._v2_loaded = True
+            # Load calibrated threshold from sibling metadata JSON.
+            meta_path = Path(model_path).with_name(
+                Path(model_path).stem + "_metadata.json"
+            )
+            if meta_path.is_file():
+                try:
+                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                    self._v2_threshold = float(
+                        meta.get("default_confidence_threshold", self._v2_threshold)
+                    )
+                except (ValueError, OSError, json.JSONDecodeError):
+                    pass
+        except Exception:  # Fall back to v1/rules
+            logger.warning("ONNX v2 model load failed, using fallback")
+            self._session_v2 = None
+            self._v2_loaded = False
+
     def _rule_based_intent(self, text: str) -> tuple[str, float]:
         text_lower = text.lower()
         best_intent = "idle_observe"
@@ -97,21 +161,61 @@ class LanguageModule:
                     best_intent = intent
         return best_intent, best_score
 
-    def classify_intent(self, text: str) -> tuple[str, float]:
-        """Classify intent locally (ONNX or rule-based fallback).
+    def classify_intent(
+        self, text: str, context: str | None = None
+    ) -> tuple[str, float]:
+        """Classify intent locally (ONNX v2 -> v1 -> rule-based fallback).
 
         O SLM não tem classe de "desconhecido": sem palavra-chave, ele ainda
         escolhe um rótulo com confiança alta. Por isso o ONNX só é usado
         quando as regras encontram ao menos uma palavra-chave e o modelo
-        responde com confiança de pelo menos ``ONNX_CONFIDENCE_THRESHOLD``.
+        responde com confiança de pelo menos o threshold calibrado.
         """
         rule_intent, rule_confidence = self._rule_based_intent(text)
         self._last_backend = "rules"
         self._last_onnx_confidence = None
-        self._last_fallback_reason = None if self._loaded else "model_not_loaded"
+        self._last_fallback_reason = (
+            None if (self._v2_loaded or self._loaded) else "model_not_loaded"
+        )
+
+        # Try v2 (Tfidf string input) first, independent of the keyword gate.
+        if self._v2_loaded and self._session_v2 is not None:
+            try:
+                ctx = context if context else text
+                ctx_norm = normalize_text_v2(ctx)
+                text_norm = normalize_text_v2(text)
+                ctx_part = " ".join([ctx_norm] * CONTEXT_REPEAT_V2)
+                input_str = f"{text_norm} {ctx_part}".strip()
+                inp = self._session_v2.get_inputs()[0].name
+                batch = np.array([[input_str]], dtype=str)
+                outputs = self._session_v2.run(None, {inp: batch})
+                prob_output = None
+                for i, o in enumerate(self._session_v2.get_outputs()):
+                    if "prob" in (o.name or "").lower():
+                        prob_output = outputs[i]
+                        break
+                if prob_output is None:
+                    prob_output = outputs[-1]
+                label_output = outputs[0]
+                intent = str(
+                    label_output[0] if hasattr(label_output, "__len__") else label_output
+                )
+                confidence = float(np.max(prob_output))
+                self._last_onnx_confidence = confidence
+                if confidence < self._v2_threshold:
+                    self._last_fallback_reason = "below_threshold"
+                else:
+                    self._last_backend = "onnx"
+                    return intent, confidence
+            except Exception:  # Fall back to v1/rules
+                logger.warning("ONNX v2 inference failed, using fallback")
+                self._last_fallback_reason = "onnx_error"
+
         if rule_confidence == 0.0:
             self._last_fallback_reason = self._last_fallback_reason or "no_keyword"
             return rule_intent, rule_confidence
+
+        # Try v1 (hashed features).
         if self._loaded and self._session is not None:
             try:
                 vec = np.array([vectorize_text(text)], dtype=np.float32)
@@ -132,7 +236,15 @@ class LanguageModule:
 
     def handle_packet(self, packet: CognitivePacket) -> CognitiveResponse:
         """Handle a cognitive packet and produce a response."""
-        intent, confidence = self.classify_intent(packet.intent or "")
+        packet_context = packet.context if isinstance(packet.context, dict) else {}
+        context_str = None
+        if packet_context:
+            # Prefer an explicit context string if present.
+            if isinstance(packet_context.get("context"), str):
+                context_str = packet_context["context"]
+            elif isinstance(packet_context.get("session_state"), str):
+                context_str = packet_context["session_state"]
+        intent, confidence = self.classify_intent(packet.intent or "", context=context_str)
         metadata: dict[str, Any] = {"intent": intent, "method": self._last_backend}
         # Debug do Neural Research Lab: guarda o que o ONNX disse e por que as
         # regras venceram, sem mudar a decisão.
@@ -150,7 +262,7 @@ class LanguageModule:
 
     @property
     def is_loaded(self) -> bool:
-        return self._loaded
+        return self._loaded or self._v2_loaded
 
     def subscribe_to_bus(self, bus: Any) -> None:
         """Subscribe to the cognitive bus for LANGUAGE domain."""

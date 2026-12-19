@@ -1,0 +1,11 @@
+{
+  "model": "D:/IA/Projeto NIOS/NIOS_v2/models/language_slm_v2.onnx",
+  "version": "language_slm_v2",
+  "records": 938,
+  "val_accuracy": 0.9361702127659575,
+  "threshold": 0.234,
+  "parity_adversarial": 1.0,
+  "guard_start_again": "resume",
+  "guard_confidence": 0.2503176663927361,
+  "trained_at": "2026-12-19T14:45:31+00:00"
+}

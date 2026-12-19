@@ -1,0 +1,14 @@
+{
+  "version": "language_slm_v2",
+  "input": "str \"text + ' ' + context (repeated x3)\"",
+  "context_repeat": 3,
+  "vectorizer": "TfidfVectorizer(analyzer='word', ngram_range=(1,2), min_df=2)",
+  "classifier": "LogisticRegression(max_iter=1000, class_weight='balanced')",
+  "preprocessing": "lowercase + strip + accent-fold (NFKD) — replicar EXATAMENTE no runtime",
+  "labels": "abort,cancel,emotional_support,enter_rest_state,help,maintain_state,move_down,move_left,move_right,move_up,query_knowledge,repeat,resume,select,undo",
+  "num_labels": 15,
+  "default_confidence_threshold": 0.234,
+  "val_accuracy": 0.9362,
+  "parity_adversarial": 1.0,
+  "context_token_example": "session_paused (resume), idle_context (rest)"
+}

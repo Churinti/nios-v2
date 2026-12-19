@@ -103,6 +103,7 @@ ignore = ["S101", "S311"]
 "tests/test_future_v212.py" = ["PLR2004", "E501", "S106"]
 "scripts/generate_intent_dataset.py" = ["E501", "PLR0913", "PLR0912", "RUF100"]
 "scripts/experiment_intent_offline.py" = ["E501", "PLR0912", "PLR0915", "PLR0913"]
+"scripts/train_language_slm_v2.py" = ["PLC0415"]
 
 [tool.ruff.isort]
 known-first-party = ["nios"]

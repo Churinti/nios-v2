@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import unicodedata
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -372,13 +373,27 @@ def report_adversarial(
 
 
 
-def run_experiment(
-    records: list[dict[str, Any]], train_idx: list[int], test_idx: list[int]
-) -> None:
+def _normalize(text: str) -> str:
+    text = text.lower().strip()
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return text
 
-    x_train = [f"{records[i]['text']} {records[i].get('context', '')}".strip() for i in train_idx]
+
+def _build_input(rec: dict[str, Any], repeat: int) -> str:
+    text = _normalize(str(rec.get("text", "")))
+    ctx = _normalize(str(rec.get("context", "") or rec.get("text", "")))
+    ctx_part = " ".join([ctx] * max(1, repeat)) if ctx else ""
+    return f"{text} {ctx_part}".strip()
+
+
+def run_experiment(
+    records: list[dict[str, Any]], train_idx: list[int], test_idx: list[int],
+    context_repeat: int = 1,
+) -> None:
+    x_train = [_build_input(records[i], context_repeat) for i in train_idx]
     y_train = [str(records[i]["intent"]) for i in train_idx]
-    x_test = [f"{records[i]['text']} {records[i].get('context', '')}".strip() for i in test_idx]
+    x_test = [_build_input(records[i], context_repeat) for i in test_idx]
     y_test = [str(records[i]["intent"]) for i in test_idx]
 
 
@@ -440,11 +455,12 @@ def run_experiment(
 
 
 def _fit_predict(
-    records: list[dict[str, Any]], train_idx: list[int], predict_idx: list[int]
+    records: list[dict[str, Any]], train_idx: list[int], predict_idx: list[int],
+    context_repeat: int = 1,
 ) -> list[str]:
-    x_train = [f"{records[i]['text']} {records[i].get('context', '')}".strip() for i in train_idx]
+    x_train = [_build_input(records[i], context_repeat) for i in train_idx]
     y_train = [str(records[i]["intent"]) for i in train_idx]
-    x_pred = [f"{records[i]['text']} {records[i].get('context', '')}".strip() for i in predict_idx]
+    x_pred = [_build_input(records[i], context_repeat) for i in predict_idx]
     vectorizer = TfidfVectorizer(analyzer="word", ngram_range=(1, 2), min_df=2)
     try:
         x_train_vec = vectorizer.fit_transform(x_train)
@@ -459,7 +475,9 @@ def _fit_predict(
     return [str(p) for p in clf.predict(x_pred_vec)]
 
 
-def evaluate_adversarial_loo(records: list[dict[str, Any]]) -> None:
+def evaluate_adversarial_loo(
+    records: list[dict[str, Any]], context_repeat: int = 1
+) -> None:
     """Avalia cada grupo adversarial fora do treino (leave-one-group-out).
 
     Cobre todos os adversariais, independentemente do split principal, e dá
@@ -486,7 +504,7 @@ def evaluate_adversarial_loo(records: list[dict[str, Any]]) -> None:
     for group in sorted(fusion_group_to_indices):
         holdout = fusion_group_to_indices[group]
         train_idx = [i for i in all_indices if i not in set(holdout)]
-        preds = _fit_predict(records, train_idx, holdout)
+        preds = _fit_predict(records, train_idx, holdout, context_repeat)
         trues = [str(records[i]["intent"]) for i in holdout]
         all_same = len(set(preds)) == 1
         all_correct = all_same and all(p == t for p, t in zip(preds, trues, strict=True))
@@ -542,7 +560,7 @@ def evaluate_adversarial_loo(records: list[dict[str, Any]]) -> None:
     for i in boundary_indices:
         holdout = [i]
         train_idx = [x for x in all_indices if x != i]
-        pred_cache[i] = _fit_predict(records, train_idx, holdout)[0]
+        pred_cache[i] = _fit_predict(records, train_idx, holdout, context_repeat)[0]
         b_indiv_total += 1
         if pred_cache[i] == str(records[i]["intent"]):
             b_indiv_correct += 1
@@ -582,8 +600,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--test-size", type=float, default=0.3, help="fração de teste")
 
     parser.add_argument("--seed", type=int, default=42, help="random_state do split")
+    parser.add_argument("--skip-loo", action="store_true", help="pula a avaliação LOO dos adversariais")
     parser.add_argument(
-        "--skip-loo", action="store_true", help="pula a avaliação LOO dos adversariais"
+        "--context-repeat",
+        type=int,
+        default=1,
+        help="repete o token de contexto N vezes no input (peso TF)",
     )
     args = parser.parse_args(argv)
 
@@ -610,10 +632,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Groups: {len(set(groups))} (train groups: {len(train_groups)}, "
           f"test groups: {len(test_groups)})")
 
-    run_experiment(records, train_idx, test_idx)
+    run_experiment(records, train_idx, test_idx, args.context_repeat)
 
     if not args.skip_loo:
-        evaluate_adversarial_loo(records)
+        evaluate_adversarial_loo(records, args.context_repeat)
     return 0
 
 

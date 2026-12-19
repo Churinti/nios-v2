@@ -78,6 +78,7 @@ MAX_PACKET_HISTORY = 500
 BASE_DIR = Path(__file__).resolve().parent
 MEMORY_PATH = BASE_DIR / "data" / "memory"
 LANGUAGE_MODEL_PATH = BASE_DIR / "models" / "language_slm.onnx"
+LANGUAGE_MODEL_PATH_V2 = BASE_DIR / "models" / "language_slm_v2.onnx"
 
 # Tempo de sinal lido do BCI para recalibrar o EA da sessão.
 # Validação nos 9 sujeitos do BNCI2014_001: 2 s dava kappa mínimo -0,46;
@@ -168,7 +169,10 @@ def build_system() -> System:
     kernel.start()
 
     bus = CognitiveBus()
-    language = LanguageModule(model_path=str(LANGUAGE_MODEL_PATH))
+    language = LanguageModule(
+        model_path=str(LANGUAGE_MODEL_PATH),
+        model_path_v2=str(LANGUAGE_MODEL_PATH_V2),
+    )
     language.subscribe_to_bus(bus)
 
     MEMORY_PATH.mkdir(parents=True, exist_ok=True)
