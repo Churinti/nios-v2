@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nios.dev/schemas/intent_dataset.schema.json",
+  "title": "NIOS Intent Dataset",
+  "description": "Schema for the curated intent classification dataset used by the Language SLM (Fase 1).",
+  "type": "object",
+  "required": [
+    "id",
+    "domain",
+    "intent",
+    "text",
+    "language",
+    "source",
+    "context"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ex_[0-9]{6}$"
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "motor_control",
+        "state_management",
+        "communication",
+        "system"
+      ]
+    },
+    "intent": {
+      "type": "string",
+      "enum": [
+        "move_left",
+        "move_right",
+        "move_up",
+        "move_down",
+        "select",
+        "cancel",
+        "enter_rest_state",
+        "abort",
+        "resume",
+        "maintain_state",
+        "query_knowledge",
+        "emotional_support",
+        "help",
+        "repeat",
+        "undo"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "pt"]
+    },
+    "source": {
+      "type": "string",
+      "enum": ["curated", "template", "adversarial"]
+    },
+    "adversarial_type": {
+      "type": ["string", "null"],
+      "enum": ["fusion", "boundary", null]
+    },
+    "paraphrase_group": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z_]+\\.[a-z_]+\\.(en|pt)\\.[0-9]{2}$"
+    },
+    "context": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": ["string", "null"]
+    }
+  }
+}
