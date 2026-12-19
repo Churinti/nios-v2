@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import gc
 from numpy.typing import NDArray
 from sklearn.metrics import cohen_kappa_score
 
@@ -443,6 +444,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
             f"  sujeito {subject}: {record['covs'].shape[0]} trials, "
             f"sessões={record['session_labels']}"
         )
+        del record
+        # Cada sujeito do Lee2019 ocupa ~1 GB de RAM em epochs; sem isso o run
+        # morre por MemoryError por volta do sujeito 16 (~80%). Não remover.
+        gc.collect()
     assert channel_names is not None
     if args.motor_only:
         candidate_list = [name for name in MOTOR_NEIGHBORHOOD_LEE if name in channel_names]

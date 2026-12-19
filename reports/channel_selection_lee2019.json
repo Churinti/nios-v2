@@ -1,8 +1,8 @@
 {
   "protocol": "global channel selection (greedy forward, pair seed) maximising cross-session Cohen kappa on select-subjects; per-subject EA + log-Euclidean MDM fitted on session 1 and tested blind on session 2; default 7 channels evaluated on the same split",
   "dataset": "Lee2019_MI (MOABB)",
-  "pilot": true,
-  "created_at": "2026-12-18T06:55:43+00:00",
+  "pilot": false,
+  "created_at": "2026-12-19T20:30:13+00:00",
   "sampling_rate": 250.0,
   "window_seconds": 4.0,
   "n_channels_candidates": 62,
@@ -77,16 +77,46 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
   ],
   "select_subjects": [
     1,
     2,
-    3
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
   ],
   "eval_subjects": [
-    4,
-    5
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
   ],
   "default_channels": [
     "C3",
@@ -98,8 +128,8 @@
     "CP4"
   ],
   "default_select": {
-    "kappa": 0.01999999999999998,
-    "accuracy": 0.51,
+    "kappa": 0.005999999999999994,
+    "accuracy": 0.5029999999999999,
     "per_subject": {
       "1": {
         "kappa": 0.09999999999999998,
@@ -112,13 +142,7 @@
       "3": {
         "kappa": 0.06000000000000005,
         "accuracy": 0.53
-      }
-    }
-  },
-  "default_eval": {
-    "kappa": -0.12,
-    "accuracy": 0.44,
-    "per_subject": {
+      },
       "4": {
         "kappa": -0.040000000000000036,
         "accuracy": 0.48
@@ -126,6 +150,72 @@
       "5": {
         "kappa": -0.19999999999999996,
         "accuracy": 0.4
+      },
+      "6": {
+        "kappa": 0.040000000000000036,
+        "accuracy": 0.52
+      },
+      "7": {
+        "kappa": 0.12,
+        "accuracy": 0.56
+      },
+      "8": {
+        "kappa": 0.07999999999999996,
+        "accuracy": 0.54
+      },
+      "9": {
+        "kappa": 0.0,
+        "accuracy": 0.5
+      },
+      "10": {
+        "kappa": 0.0,
+        "accuracy": 0.5
+      }
+    }
+  },
+  "default_eval": {
+    "kappa": 0.01599999999999998,
+    "accuracy": 0.508,
+    "per_subject": {
+      "11": {
+        "kappa": -0.06000000000000005,
+        "accuracy": 0.47
+      },
+      "12": {
+        "kappa": 0.14,
+        "accuracy": 0.57
+      },
+      "13": {
+        "kappa": -0.10000000000000009,
+        "accuracy": 0.45
+      },
+      "14": {
+        "kappa": -0.1200000000000001,
+        "accuracy": 0.44
+      },
+      "15": {
+        "kappa": 0.26,
+        "accuracy": 0.63
+      },
+      "16": {
+        "kappa": 0.07999999999999996,
+        "accuracy": 0.54
+      },
+      "17": {
+        "kappa": -0.19999999999999996,
+        "accuracy": 0.4
+      },
+      "18": {
+        "kappa": 0.07999999999999996,
+        "accuracy": 0.54
+      },
+      "19": {
+        "kappa": 0.040000000000000036,
+        "accuracy": 0.52
+      },
+      "20": {
+        "kappa": 0.040000000000000036,
+        "accuracy": 0.52
       }
     }
   },
@@ -133,149 +223,209 @@
     {
       "step": 2,
       "added": [
-        "FC5",
-        "AF8"
+        "CP3",
+        "TP8"
       ],
       "channels": [
-        "FC5",
-        "AF8"
+        "CP3",
+        "TP8"
       ],
-      "kappa_select": 0.16,
-      "accuracy_select": 0.58,
-      "kappa_eval": 0.020000000000000018,
-      "accuracy_eval": 0.51
+      "kappa_select": 0.098,
+      "accuracy_select": 0.549,
+      "kappa_eval": 0.005999999999999972,
+      "accuracy_eval": 0.503
     },
     {
       "step": 3,
       "added": [
-        "Fp1"
+        "FC4"
       ],
       "channels": [
-        "FC5",
-        "AF8",
-        "Fp1"
+        "CP3",
+        "TP8",
+        "FC4"
       ],
-      "kappa_select": 0.17333333333333334,
-      "accuracy_select": 0.5866666666666668,
-      "kappa_eval": 0.07,
-      "accuracy_eval": 0.5349999999999999
+      "kappa_select": 0.08199999999999999,
+      "accuracy_select": 0.541,
+      "kappa_eval": -0.033999999999999996,
+      "accuracy_eval": 0.483
     },
     {
       "step": 4,
       "added": [
-        "TPP8h"
+        "P4"
       ],
       "channels": [
-        "FC5",
-        "AF8",
-        "Fp1",
-        "TPP8h"
+        "CP3",
+        "TP8",
+        "FC4",
+        "P4"
       ],
-      "kappa_select": 0.14666666666666664,
-      "accuracy_select": 0.5733333333333334,
-      "kappa_eval": 0.010000000000000009,
-      "accuracy_eval": 0.505
+      "kappa_select": 0.05800000000000001,
+      "accuracy_select": 0.5289999999999999,
+      "kappa_eval": 0.04399999999999997,
+      "accuracy_eval": 0.522
     },
     {
       "step": 5,
       "added": [
-        "Fp2"
+        "CP4"
       ],
       "channels": [
-        "FC5",
-        "AF8",
-        "Fp1",
-        "TPP8h",
-        "Fp2"
+        "CP3",
+        "TP8",
+        "FC4",
+        "P4",
+        "CP4"
       ],
-      "kappa_select": 0.13333333333333333,
-      "accuracy_select": 0.5666666666666667,
-      "kappa_eval": 0.020000000000000018,
-      "accuracy_eval": 0.51
+      "kappa_select": 0.07599999999999998,
+      "accuracy_select": 0.5379999999999999,
+      "kappa_eval": 0.046000000000000006,
+      "accuracy_eval": 0.5229999999999999
     },
     {
       "step": 6,
       "added": [
-        "P2"
+        "Fp2"
       ],
       "channels": [
-        "FC5",
-        "AF8",
-        "Fp1",
-        "TPP8h",
-        "Fp2",
-        "P2"
+        "CP3",
+        "TP8",
+        "FC4",
+        "P4",
+        "CP4",
+        "Fp2"
       ],
-      "kappa_select": 0.12,
-      "accuracy_select": 0.56,
-      "kappa_eval": 0.010000000000000009,
-      "accuracy_eval": 0.505
+      "kappa_select": 0.06600000000000002,
+      "accuracy_select": 0.533,
+      "kappa_eval": 0.007999999999999974,
+      "accuracy_eval": 0.504
     },
     {
       "step": 7,
       "added": [
-        "C1"
+        "T8"
       ],
       "channels": [
-        "FC5",
-        "AF8",
-        "Fp1",
-        "TPP8h",
+        "CP3",
+        "TP8",
+        "FC4",
+        "P4",
+        "CP4",
         "Fp2",
-        "P2",
-        "C1"
+        "T8"
       ],
-      "kappa_select": 0.08666666666666671,
-      "accuracy_select": 0.5433333333333333,
-      "kappa_eval": 0.030000000000000027,
-      "accuracy_eval": 0.515
+      "kappa_select": 0.048,
+      "accuracy_select": 0.5240000000000001,
+      "kappa_eval": 0.02599999999999999,
+      "accuracy_eval": 0.513
     }
   ],
   "selected_channels": [
-    "FC5",
-    "AF8",
-    "Fp1",
-    "TPP8h",
+    "CP3",
+    "TP8",
+    "FC4",
+    "P4",
+    "CP4",
     "Fp2",
-    "P2",
-    "C1"
+    "T8"
   ],
   "selected_select": {
-    "kappa": 0.08666666666666671,
-    "accuracy": 0.5433333333333333,
+    "kappa": 0.048,
+    "accuracy": 0.5240000000000001,
     "per_subject": {
       "1": {
-        "kappa": 0.16000000000000003,
-        "accuracy": 0.58
+        "kappa": 0.06000000000000005,
+        "accuracy": 0.53
       },
       "2": {
+        "kappa": 0.07999999999999996,
+        "accuracy": 0.54
+      },
+      "3": {
+        "kappa": -0.08000000000000007,
+        "accuracy": 0.46
+      },
+      "4": {
+        "kappa": 0.07999999999999996,
+        "accuracy": 0.54
+      },
+      "5": {
+        "kappa": 0.09999999999999998,
+        "accuracy": 0.55
+      },
+      "6": {
+        "kappa": 0.07999999999999996,
+        "accuracy": 0.54
+      },
+      "7": {
+        "kappa": 0.06000000000000005,
+        "accuracy": 0.53
+      },
+      "8": {
         "kappa": 0.040000000000000036,
         "accuracy": 0.52
       },
-      "3": {
+      "9": {
+        "kappa": 0.0,
+        "accuracy": 0.5
+      },
+      "10": {
         "kappa": 0.06000000000000005,
         "accuracy": 0.53
       }
     }
   },
   "selected_eval": {
-    "kappa": 0.030000000000000027,
-    "accuracy": 0.515,
+    "kappa": 0.02599999999999999,
+    "accuracy": 0.513,
     "per_subject": {
-      "4": {
-        "kappa": 0.06000000000000005,
-        "accuracy": 0.53
+      "11": {
+        "kappa": -0.08000000000000007,
+        "accuracy": 0.46
       },
-      "5": {
+      "12": {
+        "kappa": 0.30000000000000004,
+        "accuracy": 0.65
+      },
+      "13": {
+        "kappa": -0.1200000000000001,
+        "accuracy": 0.44
+      },
+      "14": {
         "kappa": 0.0,
         "accuracy": 0.5
+      },
+      "15": {
+        "kappa": 0.09999999999999998,
+        "accuracy": 0.55
+      },
+      "16": {
+        "kappa": 0.18000000000000005,
+        "accuracy": 0.59
+      },
+      "17": {
+        "kappa": -0.06000000000000005,
+        "accuracy": 0.47
+      },
+      "18": {
+        "kappa": 0.09999999999999998,
+        "accuracy": 0.55
+      },
+      "19": {
+        "kappa": -0.1399999999999999,
+        "accuracy": 0.43
+      },
+      "20": {
+        "kappa": -0.020000000000000018,
+        "accuracy": 0.49
       }
     }
   },
-  "gain_kappa_select": 0.06666666666666674,
-  "gain_accuracy_select": 0.033333333333333326,
-  "gain_kappa_eval": 0.15000000000000002,
-  "gain_accuracy_eval": 0.07500000000000001,
-  "selection_seconds": 11.5,
-  "elapsed_seconds": 147.0
+  "gain_kappa_select": 0.04200000000000001,
+  "gain_accuracy_select": 0.02100000000000024,
+  "gain_kappa_eval": 0.010000000000000009,
+  "gain_accuracy_eval": 0.0050000000000000044,
+  "selection_seconds": 52.9,
+  "elapsed_seconds": 1583.1
 }
