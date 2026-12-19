@@ -19,6 +19,7 @@ from nios.types import (
     CognitivePacket,
     CognitiveResponse,
     ConsentLevel,
+    ExecutionTarget,
     NeuralSignal,
 )
 
@@ -85,6 +86,9 @@ class DecoderDescriptor:
     weight: float = 1.0
     abstention_threshold: float = 0.0
     priority: int = 0
+    execution_target: ExecutionTarget = ExecutionTarget.LOCAL_SLM
+    cost_per_call_usd: float = 0.0
+    energy_per_call_mj: float = 0.0
     capability: DecoderCapability | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     _target: Any = field(default=None, repr=False)
@@ -110,6 +114,11 @@ class DecoderDescriptor:
                 confidence_metric=self.confidence_metric,
                 supported_intents=list(self.supported_intents),
             )
+        if isinstance(self.execution_target, str):
+            try:
+                self.execution_target = ExecutionTarget(self.execution_target)
+            except ValueError:
+                self.execution_target = ExecutionTarget.LOCAL_SLM
         if self.handler is None:
             for attr in ("decode_fn", "func", "decode", "callable", "fn", "callback"):
                 value = getattr(self, attr, None)
@@ -181,7 +190,7 @@ SchedulerResult = ArbitrationResult
 class MetaDecoderScheduler:
     """Scheduler that arbitrates competing decoders."""
 
-    def __init__(  # noqa: PLR0913
+    def __init__(  # noqa: PLR0913, PLR0912, PLR0915
         self,
         decoders: Any = None,
         *,
@@ -192,9 +201,19 @@ class MetaDecoderScheduler:
         w_lat: float | None = None,
         w_confidence: float | None = None,
         w_latency: float | None = None,
+        w_cost: float | None = None,
+        w_energy: float | None = None,
+        cost_weight: float | None = None,
+        energy_weight: float | None = None,
         consent_penalty: float = 0.0,
         latency_budget_ms: float = 100.0,
         budget_ms: float | None = None,
+        session_cost_budget_usd: float | None = None,
+        session_energy_budget_mj: float | None = None,
+        cost_budget_usd: float | None = None,
+        energy_budget_mj: float | None = None,
+        max_cost_ref_usd: float | None = None,
+        max_energy_ref_mj: float | None = None,
         profiler: Any = None,
         firewall: Any = None,
         name: str = "meta_decoder_scheduler",
@@ -225,6 +244,65 @@ class MetaDecoderScheduler:
             lat_weight = float(w_latency)
         self.w_conf = conf_weight
         self.w_lat = lat_weight
+        # Cost / energy weights.
+        cost_weight_value = 0.15
+        energy_weight_value = 0.10
+        if weights:
+            if "cost" in weights or "cost_weight" in weights:
+                _cw = weights.get("cost_weight", cost_weight_value)
+                cost_weight_value = float(weights.get("cost", _cw))
+            if "energy" in weights or "energy_weight" in weights:
+                _ew = weights.get("energy_weight", energy_weight_value)
+                energy_weight_value = float(weights.get("energy", _ew))
+        for candidate in (w_cost, cost_weight):
+            if candidate is not None:
+                cost_weight_value = float(candidate)
+        for candidate in (w_energy, energy_weight):
+            if candidate is not None:
+                energy_weight_value = float(candidate)
+        self.w_cost = cost_weight_value
+        self.w_energy = energy_weight_value
+        # Budgets (hard caps).
+        if session_cost_budget_usd is None:
+            session_cost_budget_usd = cost_budget_usd
+        if session_energy_budget_mj is None:
+            session_energy_budget_mj = energy_budget_mj
+        # kwargs overrides.
+        for key in ("session_cost_budget_usd", "cost_budget_usd", "budget_usd", "cost_budget"):
+            if key in kwargs and kwargs[key] is not None:
+                session_cost_budget_usd = kwargs.pop(key)
+        for key in ("session_energy_budget_mj", "energy_budget_mj", "budget_mj", "energy_budget"):
+            if key in kwargs and kwargs[key] is not None:
+                session_energy_budget_mj = kwargs.pop(key)
+        for key in ("w_cost", "cost_weight"):
+            if key in kwargs and kwargs[key] is not None:
+                self.w_cost = float(kwargs.pop(key))
+        for key in ("w_energy", "energy_weight"):
+            if key in kwargs and kwargs[key] is not None:
+                self.w_energy = float(kwargs.pop(key))
+        for key in ("max_cost_ref_usd", "cost_ref_usd", "cost_ref"):
+            if key in kwargs and kwargs[key] is not None:
+                max_cost_ref_usd = kwargs.pop(key)
+        for key in ("max_energy_ref_mj", "energy_ref_mj", "energy_ref"):
+            if key in kwargs and kwargs[key] is not None:
+                max_energy_ref_mj = kwargs.pop(key)
+        self.session_cost_budget_usd = (
+            None if session_cost_budget_usd is None else float(session_cost_budget_usd)
+        )
+        self.session_energy_budget_mj = (
+            None if session_energy_budget_mj is None else float(session_energy_budget_mj)
+        )
+        self.max_cost_ref_usd = float(max_cost_ref_usd if max_cost_ref_usd is not None else 0.01)
+        self.max_energy_ref_mj = float(
+            max_energy_ref_mj if max_energy_ref_mj is not None else 100.0
+        )
+        # Spent accumulators.
+        self._spent_usd = 0.0
+        self._spent_mj = 0.0
+        self._cloud_calls = 0
+        self._local_calls = 0
+        self._budget_fallbacks = 0
+        self._spent_by_target: dict[str, float] = {}
         self._metrics: dict[str, Any] = {
             "arbitrations": 0,
             "decodes": 0,
@@ -241,6 +319,62 @@ class MetaDecoderScheduler:
             if value is not None:
                 self._register_many(value)
         self._extra = kwargs
+
+    @property
+    def spent_usd(self) -> float:
+        return float(self._spent_usd)
+
+    @spent_usd.setter
+    def spent_usd(self, value: Any) -> None:
+        self._spent_usd = float(value or 0.0)
+
+    @property
+    def spent_mj(self) -> float:
+        return float(self._spent_mj)
+
+    @spent_mj.setter
+    def spent_mj(self, value: Any) -> None:
+        self._spent_mj = float(value or 0.0)
+
+    @property
+    def spent_energy_mj(self) -> float:
+        return float(self._spent_mj)
+
+    @spent_energy_mj.setter
+    def spent_energy_mj(self, value: Any) -> None:
+        self._spent_mj = float(value or 0.0)
+
+    @property
+    def spent_energy(self) -> float:
+        return float(self._spent_mj)
+
+    @spent_energy.setter
+    def spent_energy(self, value: Any) -> None:
+        self._spent_mj = float(value or 0.0)
+
+    @property
+    def cloud_calls(self) -> int:
+        return int(self._cloud_calls)
+
+    @cloud_calls.setter
+    def cloud_calls(self, value: Any) -> None:
+        self._cloud_calls = int(value or 0)
+
+    @property
+    def local_calls(self) -> int:
+        return int(self._local_calls)
+
+    @local_calls.setter
+    def local_calls(self, value: Any) -> None:
+        self._local_calls = int(value or 0)
+
+    @property
+    def budget_fallbacks(self) -> int:
+        return int(self._budget_fallbacks)
+
+    @budget_fallbacks.setter
+    def budget_fallbacks(self, value: Any) -> None:
+        self._budget_fallbacks = int(value or 0)
 
     def _register_many(self, value: Any) -> None:
         if value is None:
@@ -373,6 +507,9 @@ class MetaDecoderScheduler:
                 weight=obj.weight,
                 abstention_threshold=obj.abstention_threshold,
                 priority=obj.priority,
+                execution_target=getattr(obj, "execution_target", ExecutionTarget.LOCAL_SLM),
+                cost_per_call_usd=getattr(obj, "cost_per_call_usd", 0.0),
+                energy_per_call_mj=getattr(obj, "energy_per_call_mj", 0.0),
                 capability=obj.capability,
                 metadata=dict(obj.metadata),
                 _target=getattr(obj, "_target", None),
@@ -461,6 +598,22 @@ class MetaDecoderScheduler:
             "abstention_threshold",
             getattr(obj, "abstention_threshold", 0.0),
         )
+        execution_target = overrides.pop("execution_target", None)
+        if execution_target is None:
+            execution_target = getattr(obj, "execution_target", None)
+        if execution_target is None:
+            execution_target = ExecutionTarget.LOCAL_SLM
+        if isinstance(execution_target, str):
+            try:
+                execution_target = ExecutionTarget(execution_target)
+            except ValueError:
+                execution_target = ExecutionTarget.LOCAL_SLM
+        cost_per_call_usd = overrides.pop("cost_per_call_usd", None)
+        if cost_per_call_usd is None:
+            cost_per_call_usd = getattr(obj, "cost_per_call_usd", 0.0)
+        energy_per_call_mj = overrides.pop("energy_per_call_mj", None)
+        if energy_per_call_mj is None:
+            energy_per_call_mj = getattr(obj, "energy_per_call_mj", 0.0)
         desc = DecoderDescriptor(
             name=str(name),
             domain=domain,
@@ -471,6 +624,9 @@ class MetaDecoderScheduler:
             handler=handler,
             weight=float(weight),
             abstention_threshold=float(abstention or 0.0),
+            execution_target=execution_target,
+            cost_per_call_usd=float(cost_per_call_usd or 0.0),
+            energy_per_call_mj=float(energy_per_call_mj or 0.0),
             metadata=dict(overrides.pop("metadata", {}) or {}),
             _target=obj,
         )
@@ -483,7 +639,7 @@ class MetaDecoderScheduler:
                 desc.metadata[key] = value
         return desc
 
-    def _descriptor_from_mapping(self, mapping: dict[str, Any]) -> DecoderDescriptor:
+    def _descriptor_from_mapping(self, mapping: dict[str, Any]) -> DecoderDescriptor:  # noqa: PLR0912
         mapping = dict(mapping or {})
         capability = mapping.pop("capability", None)
         if isinstance(capability, dict):
@@ -510,6 +666,16 @@ class MetaDecoderScheduler:
         expected_latency = mapping.pop("expected_latency_ms", None)
         if expected_latency is None:
             expected_latency = mapping.pop("latency_ms", 0.0)
+        execution_target = mapping.pop("execution_target", None)
+        if execution_target is None:
+            execution_target = ExecutionTarget.LOCAL_SLM
+        if isinstance(execution_target, str):
+            try:
+                execution_target = ExecutionTarget(execution_target)
+            except ValueError:
+                execution_target = ExecutionTarget.LOCAL_SLM
+        cost_per_call_usd = mapping.pop("cost_per_call_usd", 0.0)
+        energy_per_call_mj = mapping.pop("energy_per_call_mj", 0.0)
         confidence_metric = mapping.pop("confidence_metric", "margin")
         supported = mapping.pop("supported_intents", [])
         weight = mapping.pop("weight", 1.0)
@@ -524,6 +690,9 @@ class MetaDecoderScheduler:
             handler=handler,
             weight=float(weight),
             abstention_threshold=float(abstention or 0.0),
+            execution_target=execution_target,
+            cost_per_call_usd=float(cost_per_call_usd or 0.0),
+            energy_per_call_mj=float(energy_per_call_mj or 0.0),
             capability=capability,
             metadata=dict(mapping.pop("metadata", {}) or {}),
             _target=mapping.pop("_target", None),
@@ -671,7 +840,7 @@ class MetaDecoderScheduler:
             return ConsentLevel.READ_ONLY
         return ConsentLevel.FULL
 
-    def _score_descriptor(  # noqa: PLR0912
+    def _score_descriptor(  # noqa: PLR0911, PLR0912, PLR0915
         self,
         desc: DecoderDescriptor,
         *,
@@ -687,7 +856,12 @@ class MetaDecoderScheduler:
             "latency_ms": float(desc.expected_latency_ms),
             "latency_term": 0.0,
             "error": None,
+            "reason": None,
+            "blocked_reason": None,
+            "disqualification_reason": None,
         }
+        cost = float(getattr(desc, "cost_per_call_usd", 0.0) or 0.0)
+        energy = float(getattr(desc, "energy_per_call_mj", 0.0) or 0.0)
 
         try:
             if not (user_consent >= desc.min_consent):
@@ -707,6 +881,28 @@ class MetaDecoderScheduler:
                         return float("-inf"), info
             except Exception:  # noqa: S110
                 pass
+
+        # Hard caps on session cost/energy.
+        if self.session_cost_budget_usd is not None:
+            if self._spent_usd + cost > self.session_cost_budget_usd:
+                info["blocked"] = True
+                info["reason"] = "cost_budget_exceeded"
+                info["blocked_reason"] = "cost_budget_exceeded"
+                info["disqualification_reason"] = "cost_budget_exceeded"
+                info["error"] = "cost_budget_exceeded"
+                info["message"] = "cost_budget_exceeded"
+                self._budget_fallbacks += 1
+                return float("-inf"), info
+        if self.session_energy_budget_mj is not None:
+            if self._spent_mj + energy > self.session_energy_budget_mj:
+                info["blocked"] = True
+                info["reason"] = "energy_budget_exceeded"
+                info["blocked_reason"] = "energy_budget_exceeded"
+                info["disqualification_reason"] = "energy_budget_exceeded"
+                info["error"] = "energy_budget_exceeded"
+                info["message"] = "energy_budget_exceeded"
+                self._budget_fallbacks += 1
+                return float("-inf"), info
 
         result = None
         error = None
@@ -748,6 +944,14 @@ class MetaDecoderScheduler:
             return float("-inf"), info
 
         score = self.w_conf * float(confidence) + self.w_lat * float(latency_term)
+        cost_ref = self.max_cost_ref_usd
+        if not (cost_ref and cost_ref > 0):
+            cost_ref = 1.0
+        energy_ref = self.max_energy_ref_mj
+        if not (energy_ref and energy_ref > 0):
+            energy_ref = 1.0
+        score -= self.w_cost * (cost / cost_ref)
+        score -= self.w_energy * (energy / energy_ref)
         return float(score), info
 
     def _call_handler(self, desc: DecoderDescriptor, context: Any, user_consent: ConsentLevel, budget_ms: float) -> Any:  # noqa: E501
@@ -895,7 +1099,98 @@ class MetaDecoderScheduler:
         return response
 
     def metrics(self) -> dict[str, Any]:
-        return dict(self._metrics)
+        base = dict(self._metrics)
+        try:
+            base["budget"] = self.budget_stats()
+        except Exception:  # noqa: S110
+            pass
+        return base
+
+    def record_execution(self, decoder_id: Any = None, **kwargs: Any) -> dict[str, Any]:
+        desc = None
+        if decoder_id is not None:
+            try:
+                desc = self.get(decoder_id)
+            except Exception:
+                desc = None
+        cost_usd = kwargs.get("cost_usd", kwargs.get("cost_per_call_usd", None))
+        energy_mj = kwargs.get("energy_mj", kwargs.get("energy_per_call_mj", None))
+        execution_target = kwargs.get("execution_target", None)
+        if desc is not None:
+            if cost_usd is None:
+                cost_usd = getattr(desc, "cost_per_call_usd", 0.0)
+            if energy_mj is None:
+                energy_mj = getattr(desc, "energy_per_call_mj", 0.0)
+            if execution_target is None:
+                execution_target = getattr(desc, "execution_target", ExecutionTarget.LOCAL_SLM)
+        cost_usd = 0.0 if cost_usd is None else float(cost_usd)
+        energy_mj = 0.0 if energy_mj is None else float(energy_mj)
+        if isinstance(execution_target, str):
+            try:
+                execution_target = ExecutionTarget(execution_target)
+            except ValueError:
+                execution_target = ExecutionTarget.LOCAL_SLM
+        if execution_target is None:
+            execution_target = ExecutionTarget.LOCAL_SLM
+        self._spent_usd += cost_usd
+        self._spent_mj += energy_mj
+        if execution_target in (ExecutionTarget.LOCAL_SLM, ExecutionTarget.BIOLOGICAL):
+            self._local_calls += 1
+        else:
+            self._cloud_calls += 1
+        key = str(decoder_id) if decoder_id is not None else "unknown"
+        self._spent_by_target[key] = self._spent_by_target.get(key, 0.0) + cost_usd
+        return self.budget_stats()
+
+    def reset_session_budgets(self) -> None:
+        self._spent_usd = 0.0
+        self._spent_mj = 0.0
+        self._cloud_calls = 0
+        self._local_calls = 0
+        self._budget_fallbacks = 0
+        self._spent_by_target.clear()
+
+    def reset_budgets(self) -> None:
+        self.reset_session_budgets()
+
+    def budget_stats(self) -> dict[str, Any]:
+        spent_usd = float(self._spent_usd)
+        spent_mj = float(self._spent_mj)
+        cloud_calls = int(self._cloud_calls)
+        local_calls = int(self._local_calls)
+        budget_fallbacks = int(self._budget_fallbacks)
+        cost_budget = self.session_cost_budget_usd
+        energy_budget = self.session_energy_budget_mj
+        if cost_budget is not None and cost_budget > 0:
+            remaining_usd = cost_budget - spent_usd
+            remaining_usd_pct = max(0.0, (remaining_usd / cost_budget) * 100.0)
+        else:
+            remaining_usd = None
+            remaining_usd_pct = 100.0
+        if energy_budget is not None and energy_budget > 0:
+            remaining_mj = energy_budget - spent_mj
+            remaining_mj_pct = max(0.0, (remaining_mj / energy_budget) * 100.0)
+        else:
+            remaining_mj = None
+            remaining_mj_pct = 100.0
+        return {
+            "spent_usd": spent_usd,
+            "spent_mj": spent_mj,
+            "spent_energy_mj": spent_mj,
+            "spent_energy": spent_mj,
+            "cloud_calls": cloud_calls,
+            "local_calls": local_calls,
+            "budget_fallbacks": budget_fallbacks,
+            "budget_fallback_count": budget_fallbacks,
+            "remaining_usd": remaining_usd,
+            "remaining_usd_pct": remaining_usd_pct,
+            "remaining_mj": remaining_mj,
+            "remaining_mj_pct": remaining_mj_pct,
+            "remaining_energy_pct": remaining_mj_pct,
+            "session_cost_budget_usd": cost_budget,
+            "session_energy_budget_mj": energy_budget,
+            "total_calls": cloud_calls + local_calls,
+        }
 
     @property
     def arbitration_metrics(self) -> dict[str, Any]:

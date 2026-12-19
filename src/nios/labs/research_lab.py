@@ -1532,7 +1532,7 @@ def render_grammar_tab() -> None:
         st.write(f"- `{rule.name}`: {rule.pattern} → {rule.action} ({rule.window_seconds}s)")
 
 
-def render_meta_scheduler_tab() -> None:  # noqa: PLR0915
+def render_meta_scheduler_tab() -> None:  # noqa: PLR0912, PLR0915
     """Widget do Meta-Escalonador de Decodificadores (v2.13).
 
     Visualiza a arbitragem entre decodificadores concorrentes: barras de
@@ -1630,6 +1630,11 @@ def render_meta_scheduler_tab() -> None:  # noqa: PLR0915
         st.session_state["meta_scheduler_result"] = result
         st.session_state["meta_result"] = result
         st.session_state["lab_meta_result"] = result
+        if getattr(result, "winner", None) is not None:
+            try:
+                sched.record_execution(result.winner)
+            except Exception:  # noqa: S110
+                pass
         history = list(st.session_state.get("meta_arbitration_history", []))
         history.append(
             {
@@ -1697,6 +1702,28 @@ def render_meta_scheduler_tab() -> None:  # noqa: PLR0915
     ]
     if dec_rows:
         st.dataframe(dec_rows, hide_index=True)
+    st.divider()
+    st.subheader("Orçamento de custo e energia")
+    _budget_stats: dict[str, Any] = {}
+    try:
+        _budget_stats = sched.budget_stats()
+    except Exception:
+        _budget_stats = {}
+    _b1, _b2, _b3 = st.columns(3)
+    _b1.metric("Custo da Sessão ($)", f"{float(_budget_stats.get('spent_usd', 0.0)):.4f}")
+    _b2.metric(
+        "Energia Consumida (mJ / Joules)", f"{float(_budget_stats.get('spent_mj', 0.0)):.2f}"
+    )
+    _b3.metric(
+        "Taxa de Chamadas Locais vs. Nuvem",
+        f"{int(_budget_stats.get('local_calls', 0))} / {int(_budget_stats.get('cloud_calls', 0))}",
+    )
+    _remaining_pct = float(_budget_stats.get("remaining_usd_pct", 100.0))
+    if _remaining_pct <= 0:
+        st.error("Orçamento de custo esgotado.")
+    elif _remaining_pct < 20:  # noqa: PLR2004
+        st.warning("Orçamento de custo próximo do limite.")
+
     st.json(
         {
             "metrics": sched.metrics(),
