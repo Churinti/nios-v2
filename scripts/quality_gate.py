@@ -180,6 +180,9 @@ def main(argv: list[str] | None = None) -> int:
         for item in commands:
             status = "ok" if item["ok"] else "FAIL"
             print(f"  [{status}] {item['command']} (exit {item['returncode']})")
+            if not item["ok"]:
+                for line in item.get("tail", []):
+                    print(f"      | {line}")
         print(f"  result: {'ok' if ok else 'FAILED'}")
     return 0 if ok else 1
 
