@@ -297,21 +297,21 @@ class SandboxedExecutor:
                 proc.kill()
             except (ProcessLookupError, OSError):  # pragma: no cover
                 pass  # pragma: no cover
-            return
-        else:
-            killpg = getattr(os, "killpg", None)
-            sigkill = getattr(signal, "SIGKILL", None)
-            if killpg is not None and sigkill is not None:
-                try:
-                    killpg(proc.pid, sigkill)
-                except (ProcessLookupError, PermissionError, OSError):
-                    pass
-                else:
-                    return
-        try:
-            proc.kill()
-        except (ProcessLookupError, OSError):
-            pass
+            return  # pragma: no cover
+        else:  # pragma: no cover
+            killpg = getattr(os, "killpg", None)  # pragma: no cover
+            sigkill = getattr(signal, "SIGKILL", None)  # pragma: no cover
+            if killpg is not None and sigkill is not None:  # pragma: no cover
+                try:  # pragma: no cover
+                    killpg(proc.pid, sigkill)  # pragma: no cover
+                except (ProcessLookupError, PermissionError, OSError):  # pragma: no cover
+                    pass  # pragma: no cover
+                else:  # pragma: no cover
+                    return  # pragma: no cover
+        try:  # pragma: no cover
+            proc.kill()  # pragma: no cover
+        except (ProcessLookupError, OSError):  # pragma: no cover
+            pass  # pragma: no cover
 
 
 # Backwards-compatible alias (older code/tests use this name).

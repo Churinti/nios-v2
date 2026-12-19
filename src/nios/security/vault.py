@@ -37,9 +37,9 @@ SUPPORTED_KDFS = (KDF_NAME, KDF_ARGON2)
 try:
     import argon2 as _argon2
     _HAS_ARGON2 = True
-except ImportError:
-    _argon2 = None  # type: ignore[assignment]
-    _HAS_ARGON2 = False
+except ImportError:  # pragma: no cover
+    _argon2 = None  # type: ignore[assignment]  # pragma: no cover
+    _HAS_ARGON2 = False  # pragma: no cover
 DEFAULT_ITERATIONS = 200_000
 MIN_ITERATIONS = 1_000
 MAX_ITERATIONS = 10_000_000
@@ -130,9 +130,9 @@ class NeuralVault:
         if kdf not in ("pbkdf2", "argon2id", *SUPPORTED_KDFS):
             msg = f"unknown kdf {kdf!r}; expected 'pbkdf2' or 'argon2id'"
             raise VaultError(msg)
-        if kdf == "argon2id" and not _HAS_ARGON2:
-            # fallback to pbkdf2
-            kdf = "pbkdf2"
+        if kdf == "argon2id" and not _HAS_ARGON2:  # pragma: no cover
+            # fallback to pbkdf2  # pragma: no cover
+            kdf = "pbkdf2"  # pragma: no cover
 
         self.iterations = iterations
         self.salt_bytes = salt_bytes

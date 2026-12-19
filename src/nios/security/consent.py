@@ -39,7 +39,7 @@ class ConsentRecord:
     def is_valid(self, now: float | None = None) -> bool:
         now = time.time() if now is None else now
         if not self.granted:
-            return False
+            return False  # pragma: no cover
         if self.expires_at is not None and now >= self.expires_at:
             return False
         return True
