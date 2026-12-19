@@ -6,6 +6,7 @@ from nios.security.audit_chain import (
     ChainVerification,
     TamperEvidentAuditLog,
 )
+from nios.security.consent import ConsentManager, ConsentRecord
 from nios.security.neural_firewall import NeuralFirewall
 from nios.security.vault import (
     BACKENDS,
@@ -21,6 +22,8 @@ __all__ = [
     "GENESIS_HASH",
     "AuditRecord",
     "ChainVerification",
+    "ConsentManager",
+    "ConsentRecord",
     "NeuralFirewall",
     "NeuralVault",
     "TamperEvidentAuditLog",

@@ -108,6 +108,7 @@ from nios.protocols import (
     load_protocol,
     validate_protocol,
 )
+from nios.security.consent import ConsentManager, ConsentRecord
 from nios.security.neural_firewall import NeuralFirewall
 from nios.sim.advanced_simulator import (
     AdvancedNeuralSimulator,
@@ -160,6 +161,8 @@ __all__ = [
     "CognitiveStateDecoder",
     "CognitiveStateResult",
     "ConsentLevel",
+    "ConsentManager",
+    "ConsentRecord",
     "ContinuousDecoder",
     "DatasetSource",
     "DecoderCapability",
