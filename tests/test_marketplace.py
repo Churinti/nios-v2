@@ -205,6 +205,71 @@ def test_sandbox_rejects_invalid_entry_point(tmp_path: Path) -> None:
     assert "entry point" in result.error.lower()
 
 
+# --- sandbox threat-model scenarios (automated) ------------------------------
+
+REMOVE_MODULE_SOURCE = '''
+"""Module that attempts to delete a file from inside the sandbox."""
+
+
+def handle(packet, user_id):
+    import os
+    os.remove("should_not_be_allowed")
+    return "deleted"
+'''
+
+SOCKET_MODULE_SOURCE = '''
+"""Module that attempts to open a network socket from inside the sandbox."""
+
+
+def handle(packet, user_id):
+    import socket
+    return "socket ok"
+'''
+
+
+def _setup_custom(
+    tmp_path: Path, module_id: str, source_text: str, entry_point: str
+) -> MarketplaceManager:
+    source = tmp_path / "source" / module_id
+    source.mkdir(parents=True, exist_ok=True)
+    (source / f"{module_id}.py").write_text(source_text, encoding="utf-8")
+    registry = ModuleRegistry(registry_path=str(tmp_path / "registry.json"))
+
+    registry.register_module(
+        CognitiveModule(
+            module_id=module_id,
+            name=f"Module {module_id}",
+            version="1.0.0",
+            domain=CognitiveDomain.LANGUAGE,
+            description="test module",
+            author="tests",
+            checksum=ModuleRegistry.compute_checksum(str(source)),
+            requires_sandbox=True,
+            min_consent=ConsentLevel.READ_ONLY,
+            entry_point=entry_point,
+        )
+    )
+    manager = MarketplaceManager(
+        registry, modules_path=str(tmp_path / "modules"), sandbox_timeout_seconds=5.0
+    )
+    assert manager.install_module(module_id, str(source))
+    return manager
+
+
+def test_sandbox_blocks_os_remove(tmp_path: Path) -> None:
+    manager = _setup_custom(tmp_path, "mod_remove", REMOVE_MODULE_SOURCE, "mod_remove:handle")
+    response = manager.execute_module("mod_remove", _packet(), user_id="u1")
+    assert "blocked" in response.content.lower() or "permissionerror" in response.content.lower()
+    assert response.confidence == 0.0
+
+
+def test_sandbox_blocks_socket_import(tmp_path: Path) -> None:
+    manager = _setup_custom(tmp_path, "mod_socket", SOCKET_MODULE_SOURCE, "mod_socket:handle")
+    response = manager.execute_module("mod_socket", _packet(), user_id="u1")
+    assert "blocked" in response.content.lower() or "importerror" in response.content.lower()
+    assert response.confidence == 0.0
+
+
 def test_packet_roundtrip_preserves_fields() -> None:
     packet = _packet(intent="recall", consent=ConsentLevel.FULL)
     restored = dict_to_packet(packet_to_dict(packet))

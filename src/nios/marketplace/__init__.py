@@ -16,7 +16,11 @@ from nios.marketplace.builtin_apps import (
 )
 from nios.marketplace.manager import MarketplaceManager
 from nios.marketplace.registry import ModuleRegistry
-from nios.marketplace.sandbox import SandboxResult, SubprocessSandbox
+from nios.marketplace.sandbox import (
+    SandboxedExecutor,
+    SandboxResult,
+    SubprocessSandbox,
+)
 from nios.marketplace.sdk import (
     ModuleManifest,
     ModuleValidation,
@@ -39,6 +43,7 @@ __all__ = [
     "ModuleValidation",
     "NeuralApp",
     "SandboxResult",
+    "SandboxedExecutor",
     "SubprocessSandbox",
     "builtin_app_manifest",
     "builtin_app_manifests",

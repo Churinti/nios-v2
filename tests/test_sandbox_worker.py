@@ -124,3 +124,50 @@ def test_main_handles_empty_stdin(
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is False
     assert "KeyError" in payload["error"]
+
+
+def test_main_restrictions_block_os_remove(
+    module_file: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # reuse a module that calls os.remove
+    path = Path(module_file)
+    path.write_text(
+        'def handle(packet, user_id):\n'
+        '    import os\n'
+        '    os.remove("nope")\n'
+        '    return "deleted"\n',
+        encoding="utf-8",
+    )
+    request = _request(str(path), "handle")
+    request["restricted"] = True
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
+    worker.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert "blocked" in payload["error"].lower()
+
+
+def test_main_restrictions_block_open_outside_cwd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    src = tmp_path / "m.py"
+    src.write_text(
+        'def handle(packet, user_id):\n'
+        '    open(r"C:\\Windows\\win.ini")\n'
+        '    return "ok"\n',
+        encoding="utf-8",
+    )
+    request = {
+        "module_file": str(src),
+        "module_name": "m",
+        "function": "handle",
+        "packet": {"intent": "test"},
+        "user_id": "u1",
+        "restricted": True,
+        "limits": {},
+    }
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
+    worker.main()
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["ok"] is False
+    assert "blocked" in payload["error"].lower()

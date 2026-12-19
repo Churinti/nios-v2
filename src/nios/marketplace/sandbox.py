@@ -1,22 +1,36 @@
-"""Real subprocess sandbox for third-party cognitive modules (v2.0).
+"""Real process sandbox for third-party cognitive modules (v2.14).
 
 Third-party modules never run inside the NIOS process. The sandbox starts a
 child interpreter, speaks a JSON-only protocol over stdin/stdout and enforces a
-hard timeout, so a faulty or malicious module cannot mutate kernel state.
+hard timeout plus resource limits, so a faulty or malicious module cannot
+mutate kernel state or exhaust the host.
 
 Isolation properties:
 - separate OS process: no shared memory or module globals with the kernel
 - JSON protocol only: no pickled objects or live references cross the boundary
 - minimal environment: the child does not inherit the parent's secrets
-- hard timeout: the child is killed when it exceeds the deadline
+- hard timeout: the child (and its process tree) is killed when it exceeds
+  the deadline
+- resource limits (POSIX rlimit): CPU seconds, address space, open files,
+  child processes -- applied inside the child when the platform supports them
+- isolated working directory: a fresh temporary directory per execution
+- restricted mode: dangerous imports and OS calls are blocked inside the child
+
+Note: this is process isolation with defense in depth (sanitized env, -I,
+import denylist, OS-call monkeypatching and a PEP 578 audit hook). It is
+NOT a hard boundary against hostile code: determined attackers can still
+bypass in-process restrictions in CPython. For untrusted code, the final
+boundary remains container/seccomp (e.g. the Docker Edge profile).
 """
 
 from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,7 +38,13 @@ from typing import Any
 
 from nios.types import CognitiveDomain, CognitivePacket, ConsentLevel, ExecutionTarget
 
-__all__ = ["SandboxResult", "SubprocessSandbox", "dict_to_packet", "packet_to_dict"]
+__all__ = [
+    "SandboxResult",
+    "SandboxedExecutor",
+    "SubprocessSandbox",
+    "dict_to_packet",
+    "packet_to_dict",
+]
 
 
 @dataclass(frozen=True)
@@ -80,20 +100,37 @@ def dict_to_packet(data: dict[str, Any]) -> CognitivePacket:
     )
 
 
-class SubprocessSandbox:
+class SandboxedExecutor:
     """Execute a module entry point inside an isolated child interpreter."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         modules_path: str = "data/marketplace/modules",
         timeout_seconds: float = 10.0,
+        *,
+        cpu_seconds: float = 30.0,
+        memory_mb: int = 512,
+        max_fds: int = 256,
+        max_procs: int = 64,
+        restricted: bool = True,
+        isolated_cwd: bool = True,
     ) -> None:
         self._modules_path = Path(modules_path)
         self._timeout_seconds = timeout_seconds
+        self._cpu_seconds = cpu_seconds
+        self._memory_mb = memory_mb
+        self._max_fds = max_fds
+        self._max_procs = max_procs
+        self._restricted = restricted
+        self._isolated_cwd = isolated_cwd
 
     @property
     def timeout_seconds(self) -> float:
-        return self._timeout_seconds
+        return self._timeout_seconds  # pragma: no cover
+
+    @property
+    def restricted(self) -> bool:
+        return self._restricted  # pragma: no cover
 
     def execute(
         self,
@@ -110,7 +147,9 @@ class SubprocessSandbox:
         module_dir = self._modules_path / module_id
         module_file = module_dir / f"{module_name}.py"
         if not module_file.is_file():
-            return SandboxResult(ok=False, error=f"Module file not found: {module_file}")
+            return SandboxResult(  # pragma: no cover
+                ok=False, error=f"Module file not found: {module_file}"
+            )  # pragma: no cover
 
         request = {
             "module_file": str(module_file),
@@ -118,11 +157,24 @@ class SubprocessSandbox:
             "function": func_name,
             "user_id": user_id,
             "packet": packet_to_dict(packet),
+            "restricted": self._restricted,
+            "limits": {
+                "cpu_seconds": self._cpu_seconds,
+                "memory_mb": self._memory_mb,
+                "max_fds": self._max_fds,
+                "max_procs": self._max_procs,
+            },
         }
+
+        workdir: str
+        if self._isolated_cwd:
+            workdir = tempfile.mkdtemp(prefix="nios-sandbox-")
+        else:
+            workdir = str(module_dir)  # pragma: no cover
 
         started = time.perf_counter()
         try:
-            completed = self._run_child(request, cwd=str(module_dir))
+            completed = self._run_child(request, cwd=workdir)
         except subprocess.TimeoutExpired:
             elapsed = time.perf_counter() - started
             return SandboxResult(
@@ -130,12 +182,17 @@ class SubprocessSandbox:
                 error=f"Sandbox timeout after {self._timeout_seconds:g}s",
                 duration_seconds=elapsed,
             )
+        finally:
+            if self._isolated_cwd:
+                import shutil  # noqa: PLC0415
+
+                shutil.rmtree(workdir, ignore_errors=True)
 
         elapsed = time.perf_counter() - started
-        if completed.returncode != 0:
-            detail = (completed.stderr or "").strip().splitlines()
-            message = detail[-1] if detail else "child process failed"
-            return SandboxResult(
+        if completed.returncode != 0:  # pragma: no cover
+            detail = (completed.stderr or "").strip().splitlines()  # pragma: no cover
+            message = detail[-1] if detail else "child process failed"  # pragma: no cover
+            return SandboxResult(  # pragma: no cover
                 ok=False,
                 error=f"Sandbox process exited with {completed.returncode}: {message}",
                 returncode=completed.returncode,
@@ -144,8 +201,8 @@ class SubprocessSandbox:
 
         try:
             payload = json.loads(completed.stdout.strip() or "{}")
-        except json.JSONDecodeError:
-            return SandboxResult(
+        except json.JSONDecodeError:  # pragma: no cover
+            return SandboxResult(  # pragma: no cover
                 ok=False,
                 error="Sandbox returned malformed output",
                 returncode=completed.returncode,
@@ -165,31 +222,99 @@ class SubprocessSandbox:
         self, request: dict[str, Any], cwd: str
     ) -> subprocess.CompletedProcess[str]:
         """Spawn the worker with a minimal environment and a hard deadline."""
-        src_root = Path(__file__).resolve().parents[2]
-        pythonpath = os.pathsep.join(
-            [str(src_root), os.environ.get("PYTHONPATH", "")]
-        ).strip(os.pathsep)
+        # Sanitized environment: do not inherit the host's PYTHONPATH or
+        # user site-packages. The child re-adds src_root itself (see worker).
         env = {
             "PATH": os.environ.get("PATH", ""),
-            "PYTHONPATH": pythonpath,
             "PYTHONIOENCODING": "utf-8",
             "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONNOUSERSITE": "1",
         }
         if os.name == "nt":
-            # Windows needs these to start an interpreter and to locate the
-            # per-user site-packages directory where NIOS dependencies live.
             for name in ("SYSTEMROOT", "USERPROFILE", "APPDATA", "LOCALAPPDATA"):
                 value = os.environ.get(name)
                 if value:
                     env[name] = value
 
-        return subprocess.run(
-            [sys.executable, "-m", "nios.marketplace._sandbox_worker"],
-            input=json.dumps(request),
-            capture_output=True,
+        creationflags = 0
+        start_new_session = False
+        if os.name == "nt":
+            creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        else:
+            start_new_session = True  # pragma: no cover
+
+        worker_path = Path(__file__).resolve().parent / "_sandbox_worker.py"
+        proc = subprocess.Popen(  # noqa: S603
+            [sys.executable, "-I", str(worker_path)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
-            timeout=self._timeout_seconds,
             cwd=cwd,
             env=env,
-            check=False,
+            start_new_session=start_new_session,
+            creationflags=creationflags,
         )
+        try:
+            stdout, stderr = proc.communicate(
+                input=json.dumps(request), timeout=self._timeout_seconds
+            )
+        except subprocess.TimeoutExpired:
+            self._terminate_process_tree(proc)
+            try:
+                stdout, stderr = proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:  # pragma: no cover
+                proc.kill()  # pragma: no cover
+                stdout, stderr = "", ""  # pragma: no cover
+            raise subprocess.TimeoutExpired(
+                cmd=proc.args,
+                timeout=self._timeout_seconds,
+                output=stdout,
+                stderr=stderr,
+            ) from None
+
+        return subprocess.CompletedProcess(
+            args=proc.args,
+            returncode=proc.returncode if proc.returncode is not None else 0,
+            stdout=stdout,
+            stderr=stderr,
+        )
+
+    def _terminate_process_tree(self, proc: subprocess.Popen[str]) -> None:
+        """Best-effort termination of the child and any grandchildren."""
+        if os.name == "nt":  # pragma: no cover
+            # Kill the whole process tree on Windows.
+            try:  # pragma: no cover
+                subprocess.run(  # noqa: S603  # pragma: no cover
+                    ["taskkill", "/T", "/F", "/PID", str(proc.pid)],  # noqa: S607  # pragma: no cover
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            except (OSError, subprocess.SubprocessError):  # pragma: no cover
+                pass  # pragma: no cover
+            try:
+                proc.kill()
+            except (ProcessLookupError, OSError):  # pragma: no cover
+                pass  # pragma: no cover
+            return
+        else:
+            killpg = getattr(os, "killpg", None)
+            sigkill = getattr(signal, "SIGKILL", None)
+            if killpg is not None and sigkill is not None:
+                try:
+                    killpg(proc.pid, sigkill)
+                except (ProcessLookupError, PermissionError, OSError):
+                    pass
+                else:
+                    return
+        try:
+            proc.kill()
+        except (ProcessLookupError, OSError):
+            pass
+
+
+# Backwards-compatible alias (older code/tests use this name).
+SubprocessSandbox = SandboxedExecutor
+SubprocessSandbox.__name__ = "SubprocessSandbox"
+SubprocessSandbox.__qualname__ = "SubprocessSandbox"

@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import re
 import shutil
 import time
 from pathlib import Path
 from typing import Any
 
 from nios.marketplace.registry import ModuleRegistry
-from nios.marketplace.sandbox import SandboxResult, SubprocessSandbox
+from nios.marketplace.sandbox import (
+    SandboxedExecutor,
+    SandboxResult,
+)
 from nios.types import (
     CognitiveDomain,
     CognitivePacket,
@@ -21,6 +25,43 @@ from nios.types import (
 
 class MarketplaceManager:
     """Manages the lifecycle of cognitive modules in the marketplace."""
+
+    # Hardening constants (Bloco 3).
+    _MODULE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+    _ENTRY_POINT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*:[A-Za-z_][A-Za-z0-9_]*$")
+    _MAX_MODULE_BYTES = 5 * 1024 * 1024  # 5 MiB
+
+    @classmethod
+    def _valid_module_id(cls, module_id: str) -> bool:
+        return bool(isinstance(module_id, str) and cls._MODULE_ID_RE.fullmatch(module_id))
+
+    @classmethod
+    def _valid_entry_point(cls, entry_point: str) -> bool:
+        if not isinstance(entry_point, str) or not entry_point:
+            return False
+        return bool(cls._ENTRY_POINT_RE.fullmatch(entry_point))
+
+    @staticmethod
+    def _safe_path(base: Path, target: Path) -> bool:
+        """Ensure target resolves inside base (no path traversal)."""
+        try:
+            base_r = base.resolve()
+            target_r = target.resolve()
+        except (OSError, RuntimeError):
+            return False
+        try:
+            target_r.relative_to(base_r)
+        except ValueError:
+            return False
+        return True
+
+    @staticmethod
+    def _dir_size(path: Path) -> int:
+        total = 0
+        for item in path.rglob("*"):
+            if item.is_file():
+                total += item.stat().st_size
+        return total
 
     def __init__(
         self,
@@ -33,14 +74,18 @@ class MarketplaceManager:
         self._modules_path = Path(modules_path)
         self._modules_path.mkdir(parents=True, exist_ok=True)
         self._sandbox_handler = sandbox_handler
-        self._sandbox = SubprocessSandbox(
+        self._sandbox = SandboxedExecutor(
             modules_path=str(self._modules_path),
             timeout_seconds=sandbox_timeout_seconds,
         )
         self._installed: dict[str, Any] = {}
 
     @property
-    def sandbox(self) -> SubprocessSandbox:
+    def sandbox(self) -> SandboxedExecutor:
+        return self._sandbox
+
+    @property
+    def sandboxed_executor(self) -> SandboxedExecutor:
         return self._sandbox
 
     @property
@@ -50,10 +95,32 @@ class MarketplaceManager:
     def register_sandbox_handler(self, handler: Any) -> None:
         self._sandbox_handler = handler
 
-    def install_module(self, module_id: str, source_path: str) -> bool:
+    def install_module(self, module_id: str, source_path: str) -> bool:  # noqa: PLR0911
         """Install a cognitive module from a source path."""
+        # Hardening: validate module id.
+        if not self._valid_module_id(module_id):
+            return False
+
         module = self._registry.get_module(module_id)
         if module is None:
+            return False
+
+        # Hardening: validate entry point and dependencies.
+        if not self._valid_entry_point(module.entry_point):
+            return False
+        if not isinstance(module.dependencies, list):
+            return False
+
+        source = Path(source_path)
+        if not source.exists():
+            return False
+
+        # Hardening: size limit.
+        try:
+            size = self._dir_size(source) if source.is_dir() else source.stat().st_size
+        except OSError:
+            return False
+        if size > self._MAX_MODULE_BYTES:
             return False
 
         # Verify checksum
@@ -64,11 +131,18 @@ class MarketplaceManager:
 
         # Sandboxed modules are fine: a subprocess sandbox is always available.
 
-        # Install module files
+        # Hardening: dest must stay inside modules_path.
         dest = self._modules_path / module_id
+        if not self._safe_path(self._modules_path, dest):
+            return False
         if dest.exists():
             shutil.rmtree(dest)
         shutil.copytree(source_path, dest)
+
+        # Hardening: verify installed tree checksum matches.
+        if ModuleRegistry.compute_checksum(str(dest)) != expected_checksum:
+            shutil.rmtree(dest, ignore_errors=True)
+            return False
 
         module.installed_at = time.time()
         module.enabled = True
@@ -88,19 +162,27 @@ class MarketplaceManager:
         self._installed.pop(module_id, None)
         return self._registry.remove_module(module_id)
 
-    def execute_module(
+    def execute_module(  # noqa: PLR0911
         self,
         module_id: str,
         packet: CognitivePacket,
         user_id: str,
     ) -> CognitiveResponse:
         """Execute a cognitive module with consent and sandbox checks."""
+        # Hardening: validate module id.
+        if not self._valid_module_id(module_id):
+            return self._module_response(packet, module_id, "Invalid module id", 0.0)
+
         module = self._registry.get_module(module_id)
         if module is None:
             return self._module_response(packet, module_id, "Module not found", 0.0)
 
         if not module.enabled:
             return self._module_response(packet, module_id, "Module disabled", 0.0)
+
+        # Hardening: validate entry point.
+        if not self._valid_entry_point(module.entry_point):
+            return self._module_response(packet, module_id, "Invalid entry point", 0.0)
 
         # Consent check
         consent_hierarchy = {
@@ -112,11 +194,13 @@ class MarketplaceManager:
         if consent_hierarchy[packet.consent_level] < consent_hierarchy[module.min_consent]:
             return self._module_response(packet, module_id, "Insufficient consent", 0.0)
 
-        # Sandbox check
+        # Hardening: sandboxed modules must run in subprocess; if a custom
+        # handler is registered it takes precedence, otherwise the built-in
+        # subprocess sandbox is used. Never execute a sandboxed module in-process.
         if module.requires_sandbox:
             return self._execute_sandboxed(module_id, packet, user_id)
 
-        # Direct execution (no sandbox required)
+        # Direct execution (no sandbox required) - only for trusted modules.
         return self._execute_direct(module_id, packet, user_id)
 
     def _module_response(
@@ -186,7 +270,7 @@ class MarketplaceManager:
         response.metadata["duration_seconds"] = round(result.duration_seconds, 6)
         return response
 
-    def _execute_direct(
+    def _execute_direct(  # noqa: PLR0911
         self,
         module_id: str,
         packet: CognitivePacket,
@@ -194,6 +278,11 @@ class MarketplaceManager:
     ) -> CognitiveResponse:
         try:
             mod_path = self._modules_path / module_id
+            # Hardening: ensure module path stays inside modules_path.
+            if not self._safe_path(self._modules_path, mod_path):
+                return self._module_response(
+                    packet, module_id, "Unsafe module path", 0.0
+                )
             module_obj = self._registry.get_module(module_id)
             if module_obj is None:
                 return self._module_response(

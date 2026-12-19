@@ -55,7 +55,13 @@ BACKEND_AESGCM = "aes-256-gcm"
 BACKEND_HMAC = "hmac-sha256"
 BACKENDS = (BACKEND_AESGCM, BACKEND_HMAC)
 
-_HAS_AESGCM = importlib.util.find_spec("cryptography.hazmat.primitives.ciphers.aead") is not None
+try:
+    _HAS_AESGCM = (
+        importlib.util.find_spec("cryptography.hazmat.primitives.ciphers.aead")
+        is not None
+    )
+except (ImportError, ModuleNotFoundError, ValueError):  # pragma: no cover
+    _HAS_AESGCM = False  # pragma: no cover
 
 
 class VaultError(ValueError):
