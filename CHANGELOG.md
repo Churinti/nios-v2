@@ -7,13 +7,15 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [2.14.0] — 2026-12-19
+
 ### Adicionado
 - Bloco 3 (Expansão): `ConsentManager` em `nios.security.consent` — concessão/revogação explícita de consentimento por usuário/escopo, registro em audit log encadeado, minimização de dados, direito ao esquecimento (crypto shred).
 - Bloco 3 (Expansão): hardening do marketplace — validação de `module_id` (sem travessia de caminho), validação de `entry_point`, limite de tamanho (5 MiB), verificação de checksum pós-instalação e contenção de caminho na execução direta.
 - Bloco 3 (Expansão): `scripts/demo_assistive_speller.py` — demo assistiva de soletração (mind_speller) com métricas (selecionados, acertos, taxa de acerto, ITR).
 - `ConsentManager` e `ConsentRecord` agora também são exportados em `nios` (top-level), além de `nios.security`, uniformizando a API pública (ex.: `from nios import ConsentManager`).
 - Sandbox de processo real: `SandboxedExecutor` (alias `SubprocessSandbox`) agora aplica limites de recursos (CPU, memória, descritores, processos via rlimit em POSIX), diretório de trabalho isolado por execução, encerramento da árvore de processos em timeout e modo restrito no filho que bloqueia importações perigosas (`socket`, `subprocess`, `ctypes`, ...) e chamadas de SO (`os.remove`, `os.system`, ...). `MarketplaceManager` roteia módulos com `requires_sandbox=True` para o executor.
-- (reservado para a próxima versão)
+- Coprocessador de linguagem (SLM v2): dataset curado de intenções (938 registros, adversariais Type A/B, split por `paraphrase_group`); vetorizador Tfidf(word, ngram 1–2) + LogisticRegression exportado para ONNX via skl2onnx (39,9 KB); paridade ONNX↔sklearn 1,0; threshold calibrado no metadata (0,234); `LanguageModule` com três camadas (v2 → v1 → regras) e fallback; contexto repetido ×3 no input para peso de feature. Guardas de regressão em `tests/test_language_slm_v2_guard.py`.
 
 ## [2.13.0] — 2026-12-18
 
