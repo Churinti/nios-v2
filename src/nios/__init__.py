@@ -99,7 +99,11 @@ from nios.marketplace.manager import MarketplaceManager
 from nios.marketplace.registry import ModuleRegistry
 from nios.memory.smfs import SiliconMemoryFS
 from nios.modules.language import LanguageModule
-from nios.neural_api import NeuralAPI, StimulationConfirmation
+from nios.neural_api import (
+    STIMULATION_SAFETY_LOCK,
+    NeuralAPI,
+    StimulationConfirmation,
+)
 from nios.profiling import LatencyProfiler, LatencySummary
 from nios.protocols import (
     NeurofeedbackProtocol,
@@ -139,6 +143,7 @@ from nios.types import (
 __all__ = [
     "HEADSET_PROFILES",
     "PRESET_RULES",
+    "STIMULATION_SAFETY_LOCK",
     "AdvancedNeuralSimulator",
     "ArbitrationPolicy",
     "ArbitrationResult",

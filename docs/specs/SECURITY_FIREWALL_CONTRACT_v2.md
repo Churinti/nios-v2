@@ -74,9 +74,18 @@ Cada tentativa de autorização gera uma entrada no log de auditoria:
 
 ## Sandbox
 
-- Módulos com política SANDBOX executam em subprocess isolado
+- Módulos com política SANDBOX executam em subprocess isolado (`SubprocessSandbox`)
+- Isolamento de processo com defesa em profundidade: protocolo JSON, ambiente mínimo, timeout, rlimits POSIX, diretório temporário, denylist de imports, monkeypatch de chamadas de SO e audit hook PEP 578
+- Não é container/VM: não isola filesystem nem rede; código não confiável em produção deve rodar em micro-container (ex.: perfil Docker edge)
 - `register_sandbox_handler()` permite handlers customizados
 - Sem handler registrado → execução bloqueada com erro claro
+- Threat Model completo: [docs/THREAT_MODEL.md](../THREAT_MODEL.md)
+
+## Vault (fail-closed)
+
+- `NeuralVault` usa apenas AES-256-GCM via `cryptography`
+- Sem `cryptography`: levanta `ImportError` e recusa iniciar (fail-closed)
+- Envelopes legados `hmac-sha256` (fallback removido) são rejeitados com `VaultFormatError` e mensagem de migração
 
 ## Critérios de Aceitação
 

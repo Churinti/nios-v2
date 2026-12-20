@@ -229,9 +229,9 @@ NeuralAPI.encode() (opcional, requer ConsentLevel.FULL)
 | **Silicon Memory FS** | Persistência em JSON; criptografia AES-256 por usuário; isolamento por `user_id`; busca por texto e domínio; recuperação na inicialização |
 | **Identity Manager** | Registro de usuários; rastreamento de fonte de memória (biológica/importada/inferida/simulada/compartilhada); consulta por fonte |
 | **Neural Firewall** | Políticas dinâmicas (ALLOW/BLOCK/SANDBOX); verificação de expiração antes de políticas; rate limiting (60 req/min); audit log à prova de adulteração com hash encadeado SHA-256 |
-| **Marketplace** | Registro de módulos com metadados; verificação de checksum SHA-256 (arquivo ou diretório); instalação/desinstalação; execução em **sandbox por subprocesso** (PID separado, protocolo JSON, timeout de 5 s; isolamento só de processo — não isola filesystem nem rede); busca por nome/domínio/tags |
+| **Marketplace** | Registro de módulos com metadados; verificação de checksum SHA-256 (arquivo ou diretório); instalação/desinstalação; execução em **sandbox por subprocesso** (PID separado, protocolo JSON, timeout de 5 s; isolamento só de processo — não isola filesystem nem rede); veja o [Threat Model](docs/THREAT_MODEL.md); busca por nome/domínio/tags |
 | **Decodificadores Tri-Modais** | SSVEP zero-shot via CCA (referências f, 2f, 3f); P300/ERP via xDAWN + LDA ou Riemann; fusão híbrida ponderada de Imaginação Motora, SSVEP e ERP |
-| **Cofre & Auditoria** | `NeuralVault` (PBKDF2 + AES-256-GCM/HMAC), crypto shred, trilha de auditoria encadeada por SHA-256 e Neural Flight Recorder com replay determinístico |
+| **Cofre & Auditoria** | `NeuralVault` (PBKDF2/Argon2id + AES-256-GCM, fail-closed), crypto shred, trilha de auditoria encadeada por SHA-256 e Neural Flight Recorder com replay determinístico |
 | **Drivers BCI** | Base abstrata; simulado para desenvolvimento; OpenBCI (33-byte packets, 8 canais EEG; testado com serial sintética, não em hardware); Neuralink (só placeholder — sem API pública) |
 | **Neural Dataset Provider** | Integração com PhysioNet (`wfdb`), MNE-Python (EDF/FIF/BDF/GDF), MOABB; geração sintética de sinais com ritmos neurais; checksum SHA-256 para integridade; exportação JSON |
 | **Scientific Benchmark** | Validação com `GroupKFold` por participante ou sessão (sem vazamento), normalização dentro do fold, acaso reportado, acurácia por grupo, relatório JSON reprodutível com versões e checksum; rodado em EEG real do PhysionetMI (V2) |
@@ -349,7 +349,7 @@ reproduzida.
 
 | Componente | Classe | O que faz |
 |-----------|--------|------------|
-| **Cofre** | `NeuralVault` | PBKDF2-HMAC-SHA256 (salt aleatório, iterações configuráveis) + **AES-256-GCM**; o fallback autenticado XOR + **HMAC-SHA256** só é usado quando `cryptography` não está disponível e é verificado com `hmac.compare_digest` antes de descriptografar — prefira AES-256-GCM. Criptografa bytes, JSON e perfis de calibração (`save_encrypted_calibration` / `load_encrypted_calibration`) |
+| **Cofre** | `NeuralVault` | PBKDF2-HMAC-SHA256 (salt aleatório, iterações configuráveis; Argon2id quando `argon2-cffi` está instalado) + **AES-256-GCM**. Fail-closed: sem `cryptography` levanta `ImportError` e recusa iniciar; envelopes legados `hmac-sha256` são rejeitados com mensagem de migração. Criptografa bytes, JSON e perfis de calibração (`save_encrypted_calibration` / `load_encrypted_calibration`) |
 | **Esquecimento** | `crypto_shred` | Sobrescreve com bytes aleatórios (3 passes), renomeia e remove arquivos ou árvores inteiras. Apenas best-effort: em SSD e filesystems com journaling a sobrescrita não garante apagamento. Crypto-shredding de verdade destrói a chave de criptografia |
 | **Auditoria** | `TamperEvidentAuditLog` | Detecta adulteração (não impede). Cada evento (consentimento, calibração, app no sandbox, acesso ao cofre) guarda `prev_hash` e `entry_hash` SHA-256; `verify_chain()` devolve validade e o índice do primeiro elo adulterado |
 | **Flight Recorder** | `SessionRecorder` / `SessionReplayer` | Grava frames de EEG, timestamps, Artifact Gate, intenção e metadados em JSON aberto ou criptografado; `step()`, `replay_all()` e `verify_determinism(decoder_fn)` provam que o replay do sinal bruto reproduz as decisões originais |
@@ -528,7 +528,7 @@ corresponde ao acerto e proteger o perfil do sujeito.
 | **CI com gate** | `.github/workflows/ci.yml` | O CI roda `scripts/quality_gate.py` (testes/cobertura, ruff, mypy e pisos dos relatórios) |
 | **Orçamento de latência** | `latency_budget_ms` / `enforce_latency_budget` | Descarta frames acima do budget de processamento (`dropped_deadline`), deixa o tempo de aquisição fora do budget, reporta taxa de miss e jitter, e degrada progressivamente (congela a atualização do EA após 3 misses mantendo o whitener em cache, heurístico após 7, com cooldown de recuperação) |
 | **Defaults do artefato** | `default_abstention_threshold` no ONNX | Exportado por `threshold_for_error_rate`; aplicado no carregamento só quando o limiar do config está em 0 (config explícito vence) |
-| **Handshake de estimulação** | `request_stimulation_confirmation()` + `confirmation_token` | Token explícito de uso único com TTL ligado ao intent do pacote antes do `encode()`; consentimento FULL continua obrigatório nas duas etapas |
+| **Handshake de estimulação** | `request_stimulation_confirmation()` + `confirmation_token` + `hardware_safety_interlock` | Token explícito de uso único com TTL ligado ao intent do pacote antes do `encode()`; consentimento FULL continua obrigatório. `STIMULATION_SAFETY_LOCK` fica ligado por padrão: `encode()` também exige `hardware_safety_interlock=True` e, sem ele, falha com aviso ético em caixa alta |
 | **Adaptação online** | `online_adaptation_enabled` / `adapt_centroid()` | Camada A (não supervisionada): EMA lento da covariância do EA por janela; o gate de qualidade vale antes de tudo, inclusive da re-semeadura (ignora qualidade baixa e picos de deriva; re-semeia deriva persistente). Camada B (métrica afim-invariante de Riemann): caminho principal é o feedback supervisionado `adapt_centroid()`; o modo passivo (margem ≥ 0,25, guarda de polarização, freio anti-colapso) é válvula de emergência e raramente abre em dados reais |
 
 ```python
@@ -768,7 +768,7 @@ pytest tests/test_basic.py -v
 | Unidade | `tests/test_erp.py` | P300/xDAWN: filtros ortogonais em `C_x`, LDA e Riemann fora da amostra, probabilidades e validações |
 | Unidade | `tests/test_hybrid_bci.py` | Fusão híbrida: pesos, renormalização, modalidades desativadas, MPI/SSVEP/ERP reais e fallback sem `predict_proba` |
 | Unidade | `tests/test_synthetic_bci.py` | Geradores V1: ruído rosa, harmônicos SSVEP, pulso P300 em 300 ms, determinismo e validações |
-| Unidade | `tests/test_vault.py` | Cofre: roundtrip AES-GCM/HMAC, senha errada, ciphertext/tag/nonce adulterados, envelopes inválidos, calibração da NeuralAPI e crypto shred |
+| Unidade | `tests/test_vault.py` | Cofre: roundtrip AES-GCM, fail-closed sem `cryptography`, rejeição de envelope HMAC legado, senha errada, ciphertext/tag/nonce adulterados, envelopes inválidos, calibração da NeuralAPI e crypto shred |
 | Unidade | `tests/test_audit_chain.py` | Auditoria: encadeamento, detecção de payload/hash/timestamp adulterado, remoção de elo e persistência JSONL |
 | Unidade | `tests/test_flight_recorder.py` | Flight Recorder: gravação, save aberto/criptografado, step/replay e prova de determinismo com divergências |
 | Unidade | `tests/test_bridge.py` | Bridge: validação de pacotes, portas efêmeras, rotas HTTP, token/Bearer, stream NDJSON, auditoria e cliente |
@@ -807,7 +807,7 @@ pytest tests/ --cov=src --cov-fail-under=92 -q
 | Método | Parâmetros | Retorno | Descrição |
 |--------|-----------|---------|-----------|
 | `decode()` | `signal: NeuralSignal, consent: ConsentLevel` | `CognitivePacket` | Converte sinal neural em pacote cognitivo |
-| `encode()` | `packet: CognitivePacket, consent: ConsentLevel` | `NeuralSignal` | Converte pacote em sinal neural (requer FULL consent) |
+| `encode()` | `packet: CognitivePacket, consent: ConsentLevel, confirmation_token=None, *, hardware_safety_interlock=False` | `NeuralSignal` | Converte pacote em sinal neural (requer FULL consent, o token de uso único e `hardware_safety_interlock=True`; `STIMULATION_SAFETY_LOCK` vem ligado por padrão) |
 | `calibrate()` | `signal: NeuralSignal, intended_label: str` | `CalibrationResult` | Ajusta mapeamento sinal→intenção |
 | `learn()` | `packet: CognitivePacket, success: bool` | `PlasticityUpdate` | Atualiza plasticidade baseado no resultado |
 

@@ -2,6 +2,10 @@
 
 Teste o NIOS em 2 minutos, sem instalar Python.
 
+![Arena Center-Out 2D no Neural Research Lab do dashboard do NIOS](assets/quickstart.gif)
+
+*Arena Center-Out 2D em SVG no Neural Research Lab (dashboard, BCI simulado): o cursor segue a intenção decodificada, acerta dois alvos e fecha com hit rate 100% e path efficiency 1,000.*
+
 ## Caminho rápido (Docker)
 
 ```bash

@@ -437,6 +437,80 @@ def render_inference_tab() -> None:
         )
 
 
+def _arena_svg(
+    status: dict[str, Any], *, arena: float = 1.0, target_radius: float = 0.25, size: int = 400
+) -> str:
+    """Render the Center-Out 2D arena as inline SVG from ``task.status()``."""
+    import html as _html  # noqa: PLC0415
+
+    pad = 64.0
+    centre = size / 2.0
+    scale = (size - 2.0 * pad) / (2.0 * arena)
+
+    def _px(point: Any) -> tuple[float, float]:
+        x = float(point[0])
+        y = float(point[1])
+        return pad + (x + arena) * scale, pad + (arena - y) * scale
+
+    cursor = status.get("cursor", (0.0, 0.0))
+    target = status.get("target", (0.0, 0.0))
+    target_label = str(status.get("target_label") or "—")
+    trail = list(status.get("trail") or [(0.0, 0.0)])
+    hit = bool(status.get("hit"))
+    frozen = bool(status.get("frozen"))
+    timed_out = bool(status.get("timed_out"))
+    state = "HIT" if hit else "TIMEOUT" if timed_out else "FROZEN" if frozen else ""
+    target_color = "#22c55e" if hit else "#ef4444" if timed_out else "#f97316"
+    cursor_color = "#94a3b8" if frozen else "#38bdf8"
+    radius = max(float(target_radius) * scale, 6.0)
+    tx, ty = _px(target)
+    cx, cy = _px(cursor)
+    points = " ".join(f"{px:.1f},{py:.1f}" for px, py in (_px(point) for point in trail))
+    state_svg = (
+        f'<text x="{size - 16}" y="24" text-anchor="end" fill="{cursor_color}" '
+        f'font-family="monospace" font-size="14" font-weight="700">{state}</text>'
+        if state
+        else ""
+    )
+    edge = size - pad
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" '
+        f'viewBox="0 0 {size} {size}" role="img" '
+        f'aria-label="Arena Center-Out 2D: cursor ({float(cursor[0]):+.2f}, '
+        f'{float(cursor[1]):+.2f}), alvo {_html.escape(target_label)}">'
+        f'<rect x="1" y="1" width="{size - 2}" height="{size - 2}" rx="14" '
+        'fill="#0b0f17" stroke="#30363d" stroke-width="2"/>'
+        f'<circle cx="{centre:.1f}" cy="{centre:.1f}" r="{scale:.1f}" fill="none" '
+        'stroke="#1f2633" stroke-width="1" stroke-dasharray="4 6"/>'
+        f'<circle cx="{centre:.1f}" cy="{centre:.1f}" r="{scale / 2:.1f}" fill="none" '
+        'stroke="#1f2633" stroke-width="1" stroke-dasharray="4 6"/>'
+        f'<line x1="{pad:.1f}" y1="{centre:.1f}" x2="{edge:.1f}" y2="{centre:.1f}" '
+        'stroke="#1f2633" stroke-width="1"/>'
+        f'<line x1="{centre:.1f}" y1="{pad:.1f}" x2="{centre:.1f}" y2="{edge:.1f}" '
+        'stroke="#1f2633" stroke-width="1"/>'
+        f'<text x="18" y="24" fill="#8b949e" font-family="monospace" font-size="13">'
+        f'CURSOR ({float(cursor[0]):+.2f}, {float(cursor[1]):+.2f}) · ALVO '
+        f'{_html.escape(target_label)}</text>'
+        f'{state_svg}'
+        f'<text x="{pad / 2:.1f}" y="{centre + 4:.1f}" fill="#8b949e" '
+        'font-family="monospace" font-size="12">L</text>'
+        f'<text x="{edge + 8:.1f}" y="{centre + 4:.1f}" fill="#8b949e" '
+        'font-family="monospace" font-size="12">R</text>'
+        f'<text x="{centre:.1f}" y="{pad - 14:.1f}" text-anchor="middle" fill="#8b949e" '
+        'font-family="monospace" font-size="12">FEET</text>'
+        f'<text x="{centre:.1f}" y="{edge + 22:.1f}" text-anchor="middle" fill="#8b949e" '
+        'font-family="monospace" font-size="12">TONGUE</text>'
+        f'<polyline points="{points}" fill="none" stroke="#38bdf8" stroke-opacity="0.55" '
+        'stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+        f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="{radius:.1f}" fill="{target_color}" '
+        f'fill-opacity="0.16" stroke="{target_color}" stroke-width="2.5"/>'
+        f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="4" fill="{target_color}"/>'
+        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="9" fill="{cursor_color}" '
+        'stroke="#e6edf3" stroke-width="2"/>'
+        "</svg>"
+    )
+
+
 def render_realtime_tab() -> None:  # noqa: PLR0912, PLR0915
     """Closed-loop real-time decoder + Center-Out neurofeedback (v2.3)."""
     st.subheader("Loop fechado (tempo real)")
@@ -569,6 +643,8 @@ def render_realtime_tab() -> None:  # noqa: PLR0912, PLR0915
     if st.button("▶️ Passo", key="lab_co_step"):
         task.update(intent=intent, artifact=artifact_toggle)
     status = task.status()
+    arena_html = _arena_svg(status, arena=task.arena, target_radius=task.target_radius)
+    st.markdown(arena_html, unsafe_allow_html=True)
     st.caption(
         f"Cursor: {status['cursor']} · Alvo: {status['target']} ({status['target_label']}) · "
         f"Acerto: {status['hit']} · Timeout: {status['timed_out']} · "
@@ -663,7 +739,7 @@ def render_vault_tab() -> None:  # noqa: PLR0912, PLR0915 - painel de demonstra�
 
     st.subheader("Cofre Criptográfico & Auditoria Imutável")
     st.caption(
-        "PBKDF2-HMAC-SHA256 + AES-256-GCM (ou HMAC autenticado), criptografia "
+        "PBKDF2-HMAC-SHA256 + AES-256-GCM (fail-closed sem cryptography), criptografia "
         "de perfis, crypto shred e cadeia de auditoria encadeada por SHA-256."
     )
 
@@ -671,7 +747,7 @@ def render_vault_tab() -> None:  # noqa: PLR0912, PLR0915 - painel de demonstra�
     col_a, col_b = st.columns(2)
     backend = col_a.selectbox(
         "Backend do cofre",
-        ["auto", "aes-256-gcm", "hmac-sha256"],
+        ["auto", "aes-256-gcm"],
         key="lab_vault_backend",
     )
     password = col_b.text_input(

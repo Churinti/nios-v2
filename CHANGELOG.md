@@ -7,6 +7,15 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Segurança
+- `NeuralVault` fail-closed: removido o fallback customizado XOR + HMAC-SHA256. Sem `cryptography` o cofre levanta `ImportError` e recusa iniciar; envelopes legados `hmac-sha256` são rejeitados com mensagem de migração. `BACKENDS` passa a ser só `aes-256-gcm`.
+- `STIMULATION_SAFETY_LOCK = True` por padrão e `NeuralAPI.encode(..., hardware_safety_interlock=False)`: a estimulação exige o handshake de software (token de uso único), consentimento FULL e a liberação explícita do interlock de hardware, com aviso ético em caixa alta. O bloqueio não consome o token.
+- Documentado o Threat Model do sandbox do Marketplace em `docs/THREAT_MODEL.md` (o que o `SubprocessSandbox` garante e o que não garante; micro-containers para código não confiável em produção).
+
+### Adicionado
+- Arena Center-Out 2D renderizada em SVG inline no Neural Research Lab (alvo, cursor, trilha, estados HIT/TIMEOUT/FROZEN e rótulos das direções).
+- `STIMULATION_SAFETY_LOCK` exportado em `nios`.
+
 ## [2.14.0] — 2026-12-19
 
 ### Adicionado

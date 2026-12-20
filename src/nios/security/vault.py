@@ -1,15 +1,18 @@
 """NeuralVault: encrypted storage for neural profiles (v2.6).
 
-The vault derives a 256-bit key from a password with PBKDF2-HMAC-SHA256 and a
-random salt, then seals data with authenticated encryption:
+The vault derives a 256-bit key from a password with PBKDF2-HMAC-SHA256 (or
+Argon2id when ``argon2-cffi`` is installed) and a random salt, then seals data
+with **AES-256-GCM** from the ``cryptography`` package.
 
-* **AES-256-GCM** when ``cryptography`` is installed (the default here);
-* an authenticated XOR stream + **HMAC-SHA256** fallback otherwise, checking the
-  MAC with :func:`hmac.compare_digest` *before* decrypting anything.
+The vault is fail-closed: without ``cryptography`` it refuses to start with an
+``ImportError``. The old custom XOR + HMAC-SHA256 fallback was removed on
+purpose (never roll your own crypto). Envelopes written with that removed
+backend are rejected with :class:`VaultFormatError`; re-encrypt them with a
+previous NIOS version before upgrading.
 
-Both backends are authenticated, so a wrong password or a modified ciphertext
-raises :class:`VaultAuthenticationError` instead of returning garbage. The
-on-disk envelope is versioned JSON, which keeps the format open and auditable.
+A wrong password or a modified ciphertext raises
+:class:`VaultAuthenticationError` instead of returning garbage. The on-disk
+envelope is versioned JSON, which keeps the format open and auditable.
 
 ``crypto_shred`` implements the neural right to be forgotten: the file is
 overwritten with random bytes, renamed and unlinked.
@@ -20,7 +23,6 @@ from __future__ import annotations
 import base64
 import binascii
 import hashlib
-import hmac
 import importlib.util
 import json
 import os
@@ -47,13 +49,13 @@ SALT_BYTES = 16
 NONCE_BYTES = 12
 KEY_BYTES = 32
 GCM_TAG_BYTES = 16
-HMAC_TAG_BYTES = 32
 SHRED_PASSES = 3
 SHRED_CHUNK = 65536
 
 BACKEND_AESGCM = "aes-256-gcm"
-BACKEND_HMAC = "hmac-sha256"
-BACKENDS = (BACKEND_AESGCM, BACKEND_HMAC)
+# Removed custom fallback. Kept only to reject legacy envelopes with a clear error.
+LEGACY_BACKEND_HMAC = "hmac-sha256"
+BACKENDS = (BACKEND_AESGCM,)
 
 try:
     _HAS_AESGCM = (
@@ -91,16 +93,6 @@ def _b64decode(value: Any, field: str) -> bytes:
         raise VaultFormatError(msg) from exc
 
 
-def _keystream_xor(data: bytes, key: bytes, nonce: bytes) -> bytes:
-    stream = bytearray()
-    counter = 0
-    while len(stream) < len(data):
-        block = hashlib.sha256(key + b"|" + nonce + counter.to_bytes(8, "big")).digest()
-        stream.extend(block)
-        counter += 1
-    return bytes(left ^ right for left, right in zip(data, stream, strict=False))
-
-
 class NeuralVault:
     """Password-based authenticated encryption for neural data."""
 
@@ -112,17 +104,20 @@ class NeuralVault:
         salt_bytes: int = SALT_BYTES,
         kdf: str = "pbkdf2",
     ) -> None:
+        if not _HAS_AESGCM:
+            msg = (
+                "NeuralVault requires the 'cryptography' package for AES-256-GCM; "
+                "refusing to start without authenticated encryption (fail-closed)."
+            )
+            raise ImportError(msg)
         if not isinstance(iterations, int) or not MIN_ITERATIONS <= iterations <= MAX_ITERATIONS:
             msg = (
                 f"iterations must be an integer in [{MIN_ITERATIONS}, {MAX_ITERATIONS}], "
                 f"got {iterations}"
             )
             raise VaultError(msg)
-        if backend not in ("auto", *BACKENDS):
-            msg = f"unknown backend {backend!r}; expected 'auto' or one of {BACKENDS}"
-            raise VaultError(msg)
-        if backend == BACKEND_AESGCM and not _HAS_AESGCM:
-            msg = "AES-256-GCM backend requires the 'cryptography' package"
+        if backend not in ("auto", BACKEND_AESGCM):
+            msg = f"unknown backend {backend!r}; expected 'auto' or {BACKEND_AESGCM!r}"
             raise VaultError(msg)
         if salt_bytes < SALT_BYTES:
             msg = f"salt_bytes must be >= {SALT_BYTES}, got {salt_bytes}"
@@ -130,21 +125,12 @@ class NeuralVault:
         if kdf not in ("pbkdf2", "argon2id", *SUPPORTED_KDFS):
             msg = f"unknown kdf {kdf!r}; expected 'pbkdf2' or 'argon2id'"
             raise VaultError(msg)
-        if kdf == "argon2id" and not _HAS_ARGON2:  # pragma: no cover
-            # fallback to pbkdf2  # pragma: no cover
-            kdf = "pbkdf2"  # pragma: no cover
 
         self.iterations = iterations
         self.salt_bytes = salt_bytes
-        self.kdf = "argon2id" if kdf == "argon2id" else KDF_NAME
-        self.backend = BACKEND_AESGCM if backend == "auto" and _HAS_AESGCM else backend
-        if self.backend == "auto":
-            self.backend = BACKEND_HMAC
-        self.available_backends = tuple(
-            name
-            for name in BACKENDS
-            if name != BACKEND_AESGCM or _HAS_AESGCM
-        )
+        self.kdf = "argon2id" if kdf == "argon2id" and _HAS_ARGON2 else KDF_NAME
+        self.backend = BACKEND_AESGCM
+        self.available_backends = (BACKEND_AESGCM,)
 
     # --- key derivation -------------------------------------------------
 
@@ -185,16 +171,12 @@ class NeuralVault:
         nonce = os.urandom(NONCE_BYTES)
         key = self._derive_key(password, salt)
 
-        if self.backend == BACKEND_AESGCM:
-            from cryptography.hazmat.primitives.ciphers.aead import (  # noqa: PLC0415
-                AESGCM,
-            )
+        from cryptography.hazmat.primitives.ciphers.aead import (  # noqa: PLC0415
+            AESGCM,
+        )
 
-            sealed = AESGCM(key).encrypt(nonce, data, None)
-            ciphertext, tag = sealed[:-GCM_TAG_BYTES], sealed[-GCM_TAG_BYTES:]
-        else:
-            ciphertext = _keystream_xor(data, key, nonce)
-            tag = hmac.new(key, nonce + ciphertext, hashlib.sha256).digest()
+        sealed = AESGCM(key).encrypt(nonce, data, None)
+        ciphertext, tag = sealed[:-GCM_TAG_BYTES], sealed[-GCM_TAG_BYTES:]
 
         envelope = {
             "version": FORMAT_VERSION,
@@ -232,6 +214,12 @@ class NeuralVault:
             msg = f"invalid PBKDF2 iteration count {iterations!r}"
             raise VaultFormatError(msg)
         backend = payload.get("backend")
+        if backend == LEGACY_BACKEND_HMAC:
+            msg = (
+                "legacy 'hmac-sha256' vault envelope is no longer supported; "
+                "re-encrypt it with a previous NIOS version using AES-256-GCM"
+            )
+            raise VaultFormatError(msg)
         if backend not in BACKENDS:
             msg = f"unsupported vault backend {backend!r}"
             raise VaultFormatError(msg)
@@ -239,12 +227,14 @@ class NeuralVault:
 
     def decrypt(self, blob: bytes, password: str) -> bytes:
         """Verify and open a vault envelope produced by :meth:`encrypt`."""
+        if not _HAS_AESGCM:
+            msg = (
+                "NeuralVault requires the 'cryptography' package for AES-256-GCM; "
+                "refusing to decrypt without authenticated encryption (fail-closed)."
+            )
+            raise ImportError(msg)
         self._password(password)
         payload = self._parse_envelope(blob)
-        backend = str(payload["backend"])
-        if backend == BACKEND_AESGCM and not _HAS_AESGCM:
-            msg = "AES-256-GCM envelope requires the 'cryptography' package"
-            raise VaultError(msg)
 
         salt = _b64decode(payload.get("salt"), "salt")
         nonce = _b64decode(payload.get("nonce"), "nonce")
@@ -275,29 +265,19 @@ class NeuralVault:
                 "sha256", password.encode("utf-8"), salt, iterations, dklen=KEY_BYTES
             )
 
-        if backend == BACKEND_AESGCM:
-            from cryptography.exceptions import InvalidTag  # noqa: PLC0415
-            from cryptography.hazmat.primitives.ciphers.aead import (  # noqa: PLC0415
-                AESGCM,
-            )
+        from cryptography.exceptions import InvalidTag  # noqa: PLC0415
+        from cryptography.hazmat.primitives.ciphers.aead import (  # noqa: PLC0415
+            AESGCM,
+        )
 
-            if len(tag) != GCM_TAG_BYTES:
-                msg = "AES-GCM tag has an invalid length"
-                raise VaultFormatError(msg)
-            try:
-                return AESGCM(key).decrypt(nonce, ciphertext + tag, None)
-            except InvalidTag as exc:
-                msg = "vault authentication failed (wrong password or tampered data)"
-                raise VaultAuthenticationError(msg) from exc
-
-        if len(tag) != HMAC_TAG_BYTES:
-            msg = "HMAC tag has an invalid length"
+        if len(tag) != GCM_TAG_BYTES:
+            msg = "AES-GCM tag has an invalid length"
             raise VaultFormatError(msg)
-        expected = hmac.new(key, nonce + ciphertext, hashlib.sha256).digest()
-        if not hmac.compare_digest(expected, tag):
+        try:
+            return AESGCM(key).decrypt(nonce, ciphertext + tag, None)
+        except InvalidTag as exc:
             msg = "vault authentication failed (wrong password or tampered data)"
-            raise VaultAuthenticationError(msg)
-        return _keystream_xor(ciphertext, key, nonce)
+            raise VaultAuthenticationError(msg) from exc
 
     # --- JSON -----------------------------------------------------------
 

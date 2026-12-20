@@ -177,6 +177,17 @@ class StimulationConfirmation:
     expires_at: float
 
 
+# Trava de segurança da estimulação neural (v2.14.1). Ligada por padrão:
+# encode() também exige hardware_safety_interlock=True explícito do operador.
+STIMULATION_SAFETY_LOCK: bool = True
+STIMULATION_SAFETY_WARNING: str = (
+    "NEURAL STIMULATION BLOCKED: STIMULATION SAFETY LOCK IS ACTIVE. "
+    "RELEASE THE HARDWARE SAFETY INTERLOCK EXPLICITLY (hardware_safety_interlock=True) "
+    "ONLY AFTER VERIFYING ELECTRODE CONTACT, CURRENT LIMITS AND MEDICAL SUPERVISION. "
+    "NEURAL STIMULATION CAN CAUSE HARM."
+)
+
+
 class NeuralAPI:
     """Camada de tradução neural com ML + fallback heurístico."""
 
@@ -1395,8 +1406,19 @@ class NeuralAPI:
         packet: CognitivePacket,
         consent: ConsentLevel = ConsentLevel.FULL,
         confirmation_token: StimulationConfirmation | str | None = None,
+        *,
+        hardware_safety_interlock: bool = False,
     ) -> NeuralSignal:
-        """Converte CognitivePacket de volta em sinal neural (estimulação)."""
+        """Converte CognitivePacket de volta em sinal neural (estimulação).
+
+        Camadas de defesa:
+        1. ``STIMULATION_SAFETY_LOCK`` (fail-closed): exige
+           ``hardware_safety_interlock=True`` explícito do operador.
+        2. ``ConsentLevel.FULL``.
+        3. Token de uso único quando ``require_stimulation_confirmation`` está ligado.
+        """
+        if STIMULATION_SAFETY_LOCK and not hardware_safety_interlock:
+            raise PermissionError(STIMULATION_SAFETY_WARNING)
         if consent != ConsentLevel.FULL:
             msg = "Estimulação neural requer ConsentLevel.FULL."
             raise PermissionError(msg)

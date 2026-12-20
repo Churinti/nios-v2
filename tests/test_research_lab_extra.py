@@ -103,3 +103,35 @@ def test_render_tabs_with_buttons(monkeypatch) -> None:
         rl.render_realtime_tab()
     except Exception:
         pass
+
+
+def test_arena_svg_renders_states() -> None:
+    from nios.neurofeedback import CenterOutTask
+
+    task = CenterOutTask(seed=42)
+    task.start_trial()
+    for _ in range(6):
+        task.update(intent=task.target_label)
+        if task.status()["hit"]:
+            break
+    hit_svg = rl._arena_svg(task.status(), arena=task.arena, target_radius=task.target_radius)
+    assert hit_svg.startswith("<svg")
+    assert "<polyline" in hit_svg
+    assert ">HIT<" in hit_svg
+
+    base = {
+        "cursor": (0.0, 0.0),
+        "target": (1.0, 0.0),
+        "target_label": "right_hand",
+        "trail": [(0.0, 0.0)],
+        "hit": False,
+        "timed_out": False,
+        "frozen": False,
+    }
+    frozen = rl._arena_svg({**base, "frozen": True})
+    assert ">FROZEN<" in frozen
+    timed_out = rl._arena_svg({**base, "timed_out": True})
+    assert ">TIMEOUT<" in timed_out
+    escaped = rl._arena_svg({**base, "target_label": "<alvo>"})
+    assert "&lt;alvo&gt;" in escaped
+    assert "<alvo>" not in escaped.split("aria-label")[1].split("\"")[1]

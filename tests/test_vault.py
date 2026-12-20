@@ -14,8 +14,8 @@ from nios.neural_api import NeuralAPI
 from nios.security import vault as vault_module
 from nios.security.vault import (
     BACKEND_AESGCM,
-    BACKEND_HMAC,
     BACKENDS,
+    LEGACY_BACKEND_HMAC,
     NeuralVault,
     VaultAuthenticationError,
     VaultError,
@@ -28,15 +28,14 @@ ITERATIONS = 1000
 PLAINTEXT = b"neural calibration payload"
 CALIBRATION_BYTES = b"PROFILE-DATA" * 8
 CALIBRATION_CHANNELS = 4
-BACKEND_CASES = [BACKEND_AESGCM, BACKEND_HMAC]
 
 
-def _vault(backend: str = BACKEND_HMAC) -> NeuralVault:
+def _vault(backend: str = BACKEND_AESGCM) -> NeuralVault:
     return NeuralVault(iterations=ITERATIONS, backend=backend)
 
 
-def _envelope(backend: str = BACKEND_HMAC, plaintext: bytes = PLAINTEXT) -> dict[str, Any]:
-    blob = _vault(backend).encrypt(plaintext, PASSWORD)
+def _envelope(plaintext: bytes = PLAINTEXT) -> dict[str, Any]:
+    blob = _vault().encrypt(plaintext, PASSWORD)
     return json.loads(blob)
 
 
@@ -49,15 +48,14 @@ def _assert_format_error(envelope: dict[str, Any]) -> None:
         NeuralVault(iterations=ITERATIONS).decrypt(_seal(envelope), PASSWORD)
 
 
-@pytest.mark.parametrize("backend", BACKEND_CASES)
-def test_bytes_roundtrip_for_every_backend(backend: str) -> None:
-    vault = _vault(backend)
+def test_bytes_roundtrip_aes_gcm() -> None:
+    vault = _vault()
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
 
     assert PLAINTEXT not in blob
     assert vault.decrypt(blob, PASSWORD) == PLAINTEXT
     envelope = json.loads(blob)
-    assert envelope["backend"] == backend
+    assert envelope["backend"] == BACKEND_AESGCM
     assert envelope["kdf"] == "pbkdf2-hmac-sha256"
     assert envelope["iterations"] == ITERATIONS
     assert envelope["version"] == 1
@@ -65,61 +63,71 @@ def test_bytes_roundtrip_for_every_backend(backend: str) -> None:
 
 def test_constructor_resolves_auto_backend() -> None:
     vault = NeuralVault(iterations=ITERATIONS)
-    expected = BACKEND_AESGCM if vault_module._HAS_AESGCM else BACKEND_HMAC
-    assert vault.backend == expected
-    assert set(vault.available_backends) <= set(BACKENDS)
+    assert vault.backend == BACKEND_AESGCM
+    assert vault.available_backends == (BACKEND_AESGCM,)
+    assert BACKENDS == (BACKEND_AESGCM,)
 
 
-def test_auto_backend_falls_back_to_hmac(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(vault_module, "_HAS_AESGCM", False)
-    vault = NeuralVault(iterations=ITERATIONS)
-    assert vault.backend == BACKEND_HMAC
-    assert vault.available_backends == (BACKEND_HMAC,)
-    with pytest.raises(VaultError, match="cryptography"):
-        NeuralVault(iterations=ITERATIONS, backend=BACKEND_AESGCM)
-
-
-def test_gcm_envelope_is_rejected_without_cryptography(
+def test_vault_is_fail_closed_without_cryptography(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    sealed = _vault(BACKEND_AESGCM).encrypt(PLAINTEXT, PASSWORD)
     monkeypatch.setattr(vault_module, "_HAS_AESGCM", False)
-    with pytest.raises(VaultError, match="cryptography"):
-        NeuralVault(iterations=ITERATIONS, backend=BACKEND_HMAC).decrypt(sealed, PASSWORD)
+    for backend in ("auto", BACKEND_AESGCM):
+        with pytest.raises(ImportError, match="cryptography"):
+            NeuralVault(iterations=ITERATIONS, backend=backend)
 
 
-@pytest.mark.parametrize("backend", BACKEND_CASES)
-def test_wrong_password_is_rejected(backend: str) -> None:
-    blob = _vault(backend).encrypt(PLAINTEXT, PASSWORD)
+def test_decrypt_is_fail_closed_without_cryptography(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    vault = _vault()
+    sealed = vault.encrypt(PLAINTEXT, PASSWORD)
+    monkeypatch.setattr(vault_module, "_HAS_AESGCM", False)
+    with pytest.raises(ImportError, match="cryptography"):
+        vault.decrypt(sealed, PASSWORD)
+
+
+def test_hmac_backend_is_no_longer_accepted() -> None:
+    with pytest.raises(VaultError, match="backend"):
+        NeuralVault(iterations=ITERATIONS, backend=LEGACY_BACKEND_HMAC)
+
+
+def test_legacy_hmac_envelope_is_rejected_with_migration_message() -> None:
+    envelope = _envelope()
+    envelope["backend"] = LEGACY_BACKEND_HMAC
+    with pytest.raises(VaultFormatError, match="re-encrypt"):
+        NeuralVault(iterations=ITERATIONS).decrypt(_seal(envelope), PASSWORD)
+
+
+def test_wrong_password_is_rejected() -> None:
+    blob = _vault().encrypt(PLAINTEXT, PASSWORD)
     with pytest.raises(VaultAuthenticationError):
-        _vault(backend).decrypt(blob, "wrong-password")
+        _vault().decrypt(blob, "wrong-password")
 
 
-@pytest.mark.parametrize("backend", BACKEND_CASES)
-def test_tampered_ciphertext_is_rejected_before_decryption(backend: str) -> None:
-    envelope = _envelope(backend)
+def test_tampered_ciphertext_is_rejected_before_decryption() -> None:
+    envelope = _envelope()
     raw = bytearray(base64.b64decode(envelope["ciphertext"]))
     raw[0] ^= 0xFF
     envelope["ciphertext"] = base64.b64encode(bytes(raw)).decode("ascii")
     with pytest.raises(VaultAuthenticationError):
-        _vault(backend).decrypt(_seal(envelope), PASSWORD)
+        _vault().decrypt(_seal(envelope), PASSWORD)
 
 
-@pytest.mark.parametrize("backend", BACKEND_CASES)
-def test_tampered_tag_and_nonce_are_rejected(backend: str) -> None:
-    tag_envelope = _envelope(backend)
+def test_tampered_tag_and_nonce_are_rejected() -> None:
+    tag_envelope = _envelope()
     tag = bytearray(base64.b64decode(tag_envelope["tag"]))
     tag[0] ^= 0xFF
     tag_envelope["tag"] = base64.b64encode(bytes(tag)).decode("ascii")
     with pytest.raises(VaultAuthenticationError):
-        _vault(backend).decrypt(_seal(tag_envelope), PASSWORD)
+        _vault().decrypt(_seal(tag_envelope), PASSWORD)
 
-    nonce_envelope = _envelope(backend)
+    nonce_envelope = _envelope()
     nonce = bytearray(base64.b64decode(nonce_envelope["nonce"]))
     nonce[0] ^= 0xFF
     nonce_envelope["nonce"] = base64.b64encode(bytes(nonce)).decode("ascii")
     with pytest.raises(VaultAuthenticationError):
-        _vault(backend).decrypt(_seal(nonce_envelope), PASSWORD)
+        _vault().decrypt(_seal(nonce_envelope), PASSWORD)
 
 
 @pytest.mark.parametrize(
@@ -151,9 +159,8 @@ def test_envelope_must_be_a_json_object() -> None:
         _vault().decrypt(b"not json", PASSWORD)
 
 
-@pytest.mark.parametrize("backend", BACKEND_CASES)
-def test_empty_password_is_rejected(backend: str) -> None:
-    vault = _vault(backend)
+def test_empty_password_is_rejected() -> None:
+    vault = _vault()
     with pytest.raises(VaultError, match="password"):
         vault.encrypt(PLAINTEXT, "")
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
@@ -279,14 +286,14 @@ def test_crypto_shred_validates_passes(tmp_path: Path) -> None:
 
 
 def test_kdf_version_field_present() -> None:
-    vault = _vault(BACKEND_HMAC)
+    vault = _vault()
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     envelope = json.loads(blob)
     assert envelope["kdf_version"] == "pbkdf2"
 
 
 def test_argon2_kdf_roundtrip_or_fallback() -> None:
-    vault = NeuralVault(iterations=ITERATIONS, backend=BACKEND_HMAC, kdf="argon2id")
+    vault = NeuralVault(iterations=ITERATIONS, kdf="argon2id")
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     envelope = json.loads(blob)
     assert vault.decrypt(blob, PASSWORD) == PLAINTEXT
@@ -294,7 +301,7 @@ def test_argon2_kdf_roundtrip_or_fallback() -> None:
 
 
 def test_pbkdf2_kdf_explicit() -> None:
-    vault = NeuralVault(iterations=ITERATIONS, backend=BACKEND_HMAC, kdf="pbkdf2")
+    vault = NeuralVault(iterations=ITERATIONS, kdf="pbkdf2")
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     envelope = json.loads(blob)
     assert envelope["kdf"] == "pbkdf2-hmac-sha256"
@@ -302,14 +309,14 @@ def test_pbkdf2_kdf_explicit() -> None:
 
 
 def test_wrong_password_rejected_argon2() -> None:
-    vault = NeuralVault(iterations=ITERATIONS, backend=BACKEND_HMAC, kdf="argon2id")
+    vault = NeuralVault(iterations=ITERATIONS, kdf="argon2id")
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     with pytest.raises(VaultAuthenticationError):
         vault.decrypt(blob, "wrong-password")
 
 
 def test_rotate_key_bytes() -> None:
-    vault = NeuralVault(iterations=ITERATIONS, backend=BACKEND_HMAC, kdf="pbkdf2")
+    vault = NeuralVault(iterations=ITERATIONS, kdf="pbkdf2")
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     new_blob = vault.rotate_key(blob, PASSWORD, "new-secret")
     assert new_blob is not None
@@ -319,14 +326,14 @@ def test_rotate_key_bytes() -> None:
 
 
 def test_rotate_key_wrong_old_password() -> None:
-    vault = NeuralVault(iterations=ITERATIONS, backend=BACKEND_HMAC, kdf="pbkdf2")
+    vault = NeuralVault(iterations=ITERATIONS, kdf="pbkdf2")
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     with pytest.raises(VaultAuthenticationError):
         vault.rotate_key(blob, "wrong", "new-secret")
 
 
 def test_rotate_key_file(tmp_path: Path) -> None:
-    vault = NeuralVault(iterations=ITERATIONS, backend=BACKEND_HMAC, kdf="pbkdf2")
+    vault = NeuralVault(iterations=ITERATIONS, kdf="pbkdf2")
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     path = tmp_path / "vault.json"
     path.write_bytes(blob)
@@ -338,7 +345,7 @@ def test_rotate_key_file(tmp_path: Path) -> None:
 
 def test_legacy_envelope_without_kdf_version() -> None:
     # kdf_version is optional in parse? Ensure old envelopes still decrypt
-    vault = _vault(BACKEND_HMAC)
+    vault = _vault()
     blob = vault.encrypt(PLAINTEXT, PASSWORD)
     envelope = json.loads(blob)
     envelope.pop("kdf_version", None)

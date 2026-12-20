@@ -18,6 +18,14 @@
 
 ---
 
+<p align="center">
+  <img src="docs/assets/quickstart.gif" alt="NIOS Quickstart — Center-Out 2D arena in the Neural Research Lab dashboard" width="420">
+</p>
+
+<p align="center"><sub>Quickstart — Center-Out 2D arena in the Neural Research Lab, with the simulated BCI (no hardware)</sub></p>
+
+---
+
 > **NIOS (Neural Interface Operating System)** is a conceptual operating system for brain–computer symbiosis. v2.0 implements a software layer that mediates communication between the human nervous system and artificial intelligence modules, working as a **cognitive coprocessor**: the biological side keeps consciousness, intuition, perception and values; the AI side keeps logical reasoning, digital memory, computation and knowledge retrieval.
 > By Paul Gonçalves
 ---
@@ -230,9 +238,9 @@ NeuralAPI.encode() (optional, requires ConsentLevel.FULL)
 | **Silicon Memory FS** | JSON persistence; AES-256 encryption per user; isolation by `user_id`; text and domain search; recovery on startup |
 | **Identity Manager** | User registration; memory source tracking (biological/imported/inferred/simulated/shared); query by source |
 | **Neural Firewall** | Dynamic policies (ALLOW/BLOCK/SANDBOX); expiry check before policies; rate limiting (60 req/min); tamper-evident audit log with chained SHA-256 hash |
-| **Marketplace** | Module catalog with metadata; SHA-256 checksum verification (file or directory); install/uninstall; execution in **subprocess sandbox** (separate PID, JSON protocol, 5 s timeout; process isolation only — not filesystem or network isolation); search by name/domain/tags |
+| **Marketplace** | Module catalog with metadata; SHA-256 checksum verification (file or directory); install/uninstall; execution in **subprocess sandbox** (separate PID, JSON protocol, 5 s timeout; process isolation only — not filesystem or network isolation); see the [Threat Model](docs/THREAT_MODEL.md); search by name/domain/tags |
 | **Tri-modal decoders** | SSVEP zero-shot via CCA (references f, 2f, 3f); P300/ERP via xDAWN + LDA or Riemann; weighted hybrid fusion of Motor Imagery, SSVEP and ERP |
-| **Vault & audit** | `NeuralVault` (PBKDF2 + AES-256-GCM/HMAC), crypto shred, SHA-256 chained audit trail and Neural Flight Recorder with deterministic replay |
+| **Vault & audit** | `NeuralVault` (PBKDF2/Argon2id + AES-256-GCM, fail-closed), crypto shred, SHA-256 chained audit trail and Neural Flight Recorder with deterministic replay |
 | **BCI drivers** | Abstract base; synthetic for development; OpenBCI (33-byte packets, 8 EEG channels; tested with synthetic serial, not on hardware); Neuralink (placeholder only — no public API) |
 | **Neural Dataset Provider** | Integration with PhysioNet (`wfdb`), MNE-Python (EDF/FIF/BDF/GDF), MOABB; synthetic signal generation with neural rhythms; SHA-256 checksum for integrity; JSON export |
 | **Scientific benchmark** | Validation with `GroupKFold` by participant or session (no leakage), normalization inside the fold, reported chance level, per-group accuracy, reproducible JSON report with versions and checksum; run on real PhysionetMI EEG (V2) |
@@ -352,7 +360,7 @@ reproduced.
 
 | Component | Class | What it does |
 |-----------|-------|--------------|
-| **Vault** | `NeuralVault` | PBKDF2-HMAC-SHA256 (random salt, configurable iterations) + **AES-256-GCM**; an authenticated XOR + **HMAC-SHA256** fallback is used only when `cryptography` is unavailable and is verified with `hmac.compare_digest` before decryption — prefer AES-256-GCM. Encrypts bytes, JSON and calibration profiles (`save_encrypted_calibration` / `load_encrypted_calibration`) |
+| **Vault** | `NeuralVault` | PBKDF2-HMAC-SHA256 (random salt, configurable iterations; Argon2id when `argon2-cffi` is installed) + **AES-256-GCM**. Fail-closed: without `cryptography` it raises `ImportError` and refuses to start; legacy `hmac-sha256` envelopes are rejected with a migration message. Encrypts bytes, JSON and calibration profiles (`save_encrypted_calibration` / `load_encrypted_calibration`) |
 | **Forgetting** | `crypto_shred` | Overwrites with random bytes (3 passes), renames and removes files or whole trees. Best-effort only: on SSDs and journaling filesystems overwrite does not guarantee erasure. Real crypto-shredding destroys the encryption key |
 | **Audit** | `TamperEvidentAuditLog` | Detects tampering (does not prevent it). Each event (consent, calibration, sandboxed app, vault access) stores `prev_hash` and `entry_hash` SHA-256; `verify_chain()` returns validity and the index of the first tampered link |
 | **Flight Recorder** | `SessionRecorder` / `SessionReplayer` | Records EEG frames, timestamps, Artifact Gate, intent and metadata in open or encrypted JSON; `step()`, `replay_all()` and `verify_determinism(decoder_fn)` prove that replaying the raw signal reproduces the original decisions |
@@ -534,7 +542,7 @@ confidence matches accuracy and protecting the subject profile.
 | **CI with gate** | `.github/workflows/ci.yml` | CI runs `scripts/quality_gate.py` (tests/coverage, ruff, mypy and report floors) |
 | **Latency budget** | `latency_budget_ms` / `enforce_latency_budget` | Drops frames over the processing budget (`dropped_deadline`), keeps acquisition time outside the budget, reports miss rate and jitter, and degrades progressively (freezes the EA update after 3 misses while still applying the cached whitener, heuristic after 7, with recovery cooldown) |
 | **Artifact defaults** | ONNX `default_abstention_threshold` | Exported from `threshold_for_error_rate`; applied on load only when the config threshold is 0 (explicit config wins) |
-| **Stimulation handshake** | `request_stimulation_confirmation()` + `confirmation_token` | Explicit single-use token with TTL bound to the packet intent before `encode()`; FULL consent still required on both steps |
+| **Stimulation handshake** | `request_stimulation_confirmation()` + `confirmation_token` + `hardware_safety_interlock` | Explicit single-use token with TTL bound to the packet intent before `encode()`; FULL consent is still required. `STIMULATION_SAFETY_LOCK` is on by default: `encode()` also needs `hardware_safety_interlock=True` and otherwise fails with an uppercase ethical warning |
 | **Online adaptation** | `online_adaptation_enabled` / `adapt_centroid()` | Layer A (unsupervised): slow per-window EMA of the EA covariance; the quality gate applies before any action, including re-seeding (skips low quality and drift spikes; re-seeds persistent drift). Layer B (affine-invariant Riemannian metric): the main path is supervised feedback via `adapt_centroid()`; the passive mode (margin ≥ 0.25, polarization guard, anti-collapse brake) is an emergency valve and rarely opens on real data |
 
 ```python
@@ -592,7 +600,7 @@ stays still, with an explicit warning.
 - AES-256 encryption for silicon memory
 - Per-user data isolation
 - Tamper-evident audit log with hash chain (detects edits; does not prevent them)
-- Subprocess sandbox (separate process, timeout and blinded stdout; does not isolate filesystem or network)
+- Subprocess sandbox (separate process, timeout and blinded stdout; does not isolate filesystem or network — see the [Threat Model](docs/THREAT_MODEL.md))
 - OpenBCI driver (synthetic-serial tested; no hardware test yet) and Neuralink placeholder (no public API)
 - Scientific dataset integration (PhysioNet, MNE-Python, MOABB)
 - Scientific benchmark with grouped validation and chance control on real EEG (V2)
@@ -777,7 +785,7 @@ pytest tests/test_basic.py -v
 | Unit | `tests/test_erp.py` | P300/xDAWN: orthogonal filters in `C_x`, LDA and Riemann out of sample, probabilities and validations |
 | Unit | `tests/test_hybrid_bci.py` | Hybrid fusion: weights, renormalization, disabled modalities, real MPI/SSVEP/ERP and fallback without `predict_proba` |
 | Unit | `tests/test_synthetic_bci.py` | V1 generators: pink noise, SSVEP harmonics, P300 pulse at 300 ms, determinism and validations |
-| Unit | `tests/test_vault.py` | Vault: AES-GCM/HMAC roundtrip, wrong password, tampered ciphertext/tag/nonce, invalid envelopes, NeuralAPI calibration and crypto shred |
+| Unit | `tests/test_vault.py` | Vault: AES-GCM roundtrip, fail-closed without `cryptography`, legacy HMAC envelope rejection, wrong password, tampered ciphertext/tag/nonce, invalid envelopes, NeuralAPI calibration and crypto shred |
 | Unit | `tests/test_audit_chain.py` | Audit: chaining, detection of tampered payload/hash/timestamp, link removal and JSONL persistence |
 | Unit | `tests/test_flight_recorder.py` | Flight Recorder: recording, open/encrypted save, step/replay and determinism proof with divergences |
 | Unit | `tests/test_bridge.py` | Bridge: packet validation, ephemeral ports, HTTP routes, token/Bearer, NDJSON stream, audit and client |
@@ -816,7 +824,7 @@ pytest tests/ --cov=src --cov-fail-under=92 -q
 | Method | Parameters | Return | Description |
 |--------|-----------|--------|-------------|
 | `decode()` | `signal: NeuralSignal, consent: ConsentLevel` | `CognitivePacket` | Converts a neural signal into a cognitive packet |
-| `encode()` | `packet: CognitivePacket, consent: ConsentLevel` | `NeuralSignal` | Converts a packet into a neural signal (requires FULL consent) |
+| `encode()` | `packet: CognitivePacket, consent: ConsentLevel, confirmation_token=None, *, hardware_safety_interlock=False` | `NeuralSignal` | Converts a packet into a neural signal (requires FULL consent, the single-use confirmation token and `hardware_safety_interlock=True`; `STIMULATION_SAFETY_LOCK` is on by default) |
 | `calibrate()` | `signal: NeuralSignal, intended_label: str` | `CalibrationResult` | Adjusts the signal->intent mapping |
 | `learn()` | `packet: CognitivePacket, success: bool` | `PlasticityUpdate` | Updates plasticity based on the result |
 

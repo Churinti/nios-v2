@@ -121,7 +121,7 @@ def test_recorder_save_uses_open_format_by_default(tmp_path: Path) -> None:
 
 def test_encrypted_roundtrip_requires_password(tmp_path: Path) -> None:
     recording = _recording()
-    vault = NeuralVault(iterations=ITERATIONS, backend="hmac-sha256")
+    vault = NeuralVault(iterations=ITERATIONS)
     path = tmp_path / "session.enc"
     recording.save(path, password=PASSWORD, vault=vault)
 

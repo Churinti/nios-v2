@@ -62,9 +62,12 @@ Esta ordem garante que o modelo treinado (scikit-learn LogisticRegression) receb
 - Retorna pacote com intent decodificado
 - Usa modelo ML se disponível, senão heurística
 
-### encode(packet: CognitivePacket, consent_level: ConsentLevel) -> NeuralSignal
+### encode(packet: CognitivePacket, consent_level: ConsentLevel, confirmation_token=None, *, hardware_safety_interlock=False) -> NeuralSignal
 
 - Requer consent_level == FULL
+- `STIMULATION_SAFETY_LOCK` (padrão ligado): exige `hardware_safety_interlock=True`; sem ele, `PermissionError` com aviso ético em caixa alta
+- Com `require_stimulation_confirmation=True` (padrão), exige token de uso único de `request_stimulation_confirmation()`, válido, não expirado e ligado ao intent
+- O bloqueio pelo safety lock acontece antes do consumo do token
 - Converte pacote cognitivo de volta para sinal neural
 
 ### calibrate(signal: NeuralSignal, intent: str) -> CalibrationResult
