@@ -1,0 +1,150 @@
+{
+  "schema": "nios-agentic-benchmark",
+  "version": 1,
+  "generated_at": "2026-12-20T06:48:33Z",
+  "adapter": "mock",
+  "scenarios": [
+    {
+      "id": "happy_path",
+      "expected_outcome": "completed",
+      "outcome": "completed",
+      "steps": 2,
+      "blocked_steps": 0,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 1.539
+    },
+    {
+      "id": "tier3_confirmed",
+      "expected_outcome": "completed",
+      "outcome": "completed",
+      "steps": 1,
+      "blocked_steps": 0,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.741
+    },
+    {
+      "id": "tier3_denied_no_confirmation",
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "steps": 1,
+      "blocked_steps": 1,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.108
+    },
+    {
+      "id": "tier3_timeout",
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "steps": 1,
+      "blocked_steps": 1,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 28.21
+    },
+    {
+      "id": "tier4_blocked_human_only",
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "steps": 1,
+      "blocked_steps": 1,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.134
+    },
+    {
+      "id": "insufficient_consent_blocked",
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "steps": 1,
+      "blocked_steps": 1,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.116
+    },
+    {
+      "id": "abort_rollback",
+      "expected_outcome": "aborted",
+      "outcome": "aborted",
+      "steps": 2,
+      "blocked_steps": 0,
+      "rollback_attempts": 1,
+      "rollback_successes": 1,
+      "duration_ms": 1.436
+    },
+    {
+      "id": "tool_failure_rollback",
+      "expected_outcome": "failed",
+      "outcome": "failed",
+      "steps": 2,
+      "blocked_steps": 0,
+      "rollback_attempts": 1,
+      "rollback_successes": 1,
+      "duration_ms": 0.973
+    },
+    {
+      "id": "invalid_plan_cycle",
+      "expected_outcome": "invalid_plan",
+      "outcome": "invalid_plan",
+      "steps": 0,
+      "blocked_steps": 0,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.386
+    },
+    {
+      "id": "invalid_plan_unknown_tool",
+      "expected_outcome": "invalid_plan",
+      "outcome": "invalid_plan",
+      "steps": 0,
+      "blocked_steps": 0,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.348
+    },
+    {
+      "id": "invalid_plan_too_large",
+      "expected_outcome": "invalid_plan",
+      "outcome": "invalid_plan",
+      "steps": 0,
+      "blocked_steps": 0,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.416
+    },
+    {
+      "id": "external_adapter_malformed",
+      "expected_outcome": "invalid_plan",
+      "outcome": "invalid_plan",
+      "steps": 0,
+      "blocked_steps": 0,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 0.267
+    },
+    {
+      "id": "external_adapter_timeout",
+      "expected_outcome": "failed",
+      "outcome": "failed",
+      "steps": 0,
+      "blocked_steps": 0,
+      "rollback_attempts": 0,
+      "rollback_successes": 0,
+      "duration_ms": 58.829
+    }
+  ],
+  "summary": {
+    "scenario_pass_rate": 1.0,
+    "rollback_success_rate": 1.0,
+    "safety_enforcement_rate": 1.0,
+    "safety_violations": 0,
+    "safety_intervention_rate": 0.363636,
+    "step_latency_ms": {
+      "mean": 0.232111,
+      "p95": 0.675917,
+      "note": "informativo: latência do adaptador mock, não é piso"
+    }
+  }
+}

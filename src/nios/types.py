@@ -80,6 +80,8 @@ class CognitiveDomain(Enum):
     IDENTITY = "identity"
     SECURITY = "security"
     MARKETPLACE = "marketplace"
+    SYSTEM = "system"
+    COMMUNICATION = "communication"
 
 
 class ExecutionTarget(Enum):

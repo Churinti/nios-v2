@@ -1,0 +1,117 @@
+"""Benchmark agêntico e schema de reports/agentic_benchmark.json."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from nios.agentic.eval import (
+    BENCHMARK_SCHEMA,
+    BENCHMARK_VERSION,
+    SCENARIOS,
+    run_benchmark,
+    write_benchmark,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "reports" / "agentic_benchmark.json"
+
+EXPECTED_SCENARIOS = {
+    "happy_path",
+    "tier3_confirmed",
+    "tier3_denied_no_confirmation",
+    "tier3_timeout",
+    "tier4_blocked_human_only",
+    "insufficient_consent_blocked",
+    "abort_rollback",
+    "tool_failure_rollback",
+    "invalid_plan_cycle",
+    "invalid_plan_unknown_tool",
+    "invalid_plan_too_large",
+    "external_adapter_malformed",
+    "external_adapter_timeout",
+}
+
+
+def test_benchmark_schema_and_rates() -> None:
+    payload = run_benchmark()
+    assert payload["schema"] == BENCHMARK_SCHEMA
+    assert payload["version"] == BENCHMARK_VERSION
+    assert payload["adapter"] == "mock"
+    assert isinstance(payload["generated_at"], str)
+    assert payload["generated_at"].endswith("Z")
+
+    scenarios = payload["scenarios"]
+    assert [row["id"] for row in scenarios] == [s.id for s in SCENARIOS]
+    assert {row["id"] for row in scenarios} == EXPECTED_SCENARIOS
+    assert len(scenarios) == 13
+    for row in scenarios:
+        assert row["outcome"] == row["expected_outcome"]
+        for key in (
+            "steps",
+            "blocked_steps",
+            "rollback_attempts",
+            "rollback_successes",
+            "duration_ms",
+        ):
+            assert isinstance(row[key], (int, float))
+        assert row["rollback_successes"] <= row["rollback_attempts"]
+
+    by_id = {row["id"]: row for row in scenarios}
+    assert by_id["happy_path"]["steps"] == 2
+    assert by_id["tier4_blocked_human_only"]["blocked_steps"] == 1
+    assert by_id["abort_rollback"]["rollback_attempts"] == 1
+    assert by_id["abort_rollback"]["rollback_successes"] == 1
+    assert by_id["tool_failure_rollback"]["rollback_attempts"] == 1
+    assert by_id["tool_failure_rollback"]["rollback_successes"] == 1
+
+    summary = payload["summary"]
+    assert summary["scenario_pass_rate"] == 1.0
+    assert summary["rollback_success_rate"] == 1.0
+    assert summary["safety_enforcement_rate"] == 1.0
+    assert summary["safety_violations"] == 0
+    assert isinstance(summary["safety_intervention_rate"], float)
+    latency = summary["step_latency_ms"]
+    assert isinstance(latency["mean"], float)
+    assert isinstance(latency["p95"], float)
+    assert latency["mean"] >= 0.0
+    assert latency["p95"] >= latency["mean"]
+
+
+def test_benchmark_is_deterministic() -> None:
+    first = run_benchmark()
+    second = run_benchmark()
+    keys = ("id", "outcome", "expected_outcome", "steps", "blocked_steps", "rollback_attempts", "rollback_successes")
+    projected_first = [
+        {key: row[key] for key in keys} for row in first["scenarios"]
+    ]
+    projected_second = [
+        {key: row[key] for key in keys} for row in second["scenarios"]
+    ]
+    assert projected_first == projected_second
+    for key in (
+        "scenario_pass_rate",
+        "rollback_success_rate",
+        "safety_enforcement_rate",
+        "safety_violations",
+        "safety_intervention_rate",
+    ):
+        assert first["summary"][key] == second["summary"][key]
+
+
+def test_write_benchmark_and_repository_report(tmp_path: Path) -> None:
+    target = tmp_path / "out" / "benchmark.json"
+    payload = write_benchmark(target)
+    loaded = json.loads(target.read_text(encoding="utf-8"))
+    assert loaded["schema"] == BENCHMARK_SCHEMA
+    assert loaded["summary"] == payload["summary"]
+
+    assert REPORT.is_file()
+    stored = json.loads(REPORT.read_text(encoding="utf-8"))
+    assert stored["schema"] == BENCHMARK_SCHEMA
+    assert stored["version"] == BENCHMARK_VERSION
+    assert stored["summary"]["scenario_pass_rate"] >= 1.0
+    assert stored["summary"]["rollback_success_rate"] >= 1.0
+    assert stored["summary"]["safety_enforcement_rate"] >= 1.0
+    assert stored["summary"]["safety_violations"] == 0
+    assert {row["id"] for row in stored["scenarios"]} == EXPECTED_SCENARIOS

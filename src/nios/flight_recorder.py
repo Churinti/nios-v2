@@ -208,6 +208,10 @@ class SessionRecorder:
     def session_id(self) -> str:
         return self._session_id
 
+    def set_metadata(self, key: str, value: Any) -> None:
+        """Attach a metadata entry (for example ``agentic_trajectory``)."""
+        self._metadata[str(key)] = value
+
     def start(self, metadata: dict[str, Any] | None = None) -> str:
         """Begin a new session and return its id."""
         self._session_id = uuid4().hex

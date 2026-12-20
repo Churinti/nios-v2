@@ -1,10 +1,17 @@
-# Changelog
-
-Todas as mudanças notáveis do NIOS são documentadas neste arquivo.
-
-O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
-e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
-
+# Changelog
+
+
+
+Todas as mudanças notáveis do NIOS são documentadas neste arquivo.
+
+
+
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
+
+e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
+
+
+
 ## [Não lançado]
 
 ### Segurança
@@ -17,6 +24,14 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Arena Center-Out 2D renderizada em SVG inline no Neural Research Lab (alvo, cursor, trilha, estados HIT/TIMEOUT/FROZEN e rótulos das direções).
 - `STIMULATION_SAFETY_LOCK` exportado em `nios`.
 
+### Adicionado
+- Fase 2 da RFC-NIOS-0002 — pacote `nios.agentic` exportado em `nios`: contratos de dados com `plan_hash` SHA-256, redação de segredos e truncamento; `AgenticCore` com validação de plano em DAG (máx. 32 passos, profundidade 8, 16 KiB, ação só do `ToolRegistry`, ordem topológica determinística), timeout por passo, rollback e auditoria encadeada (`agentic_plan`, `agentic_step`, `agentic_abort`, `agentic_rollback`).
+- `AutonomyEngine`: matriz dos 4 tiers (tier 2 exige rollback token; tier 3 exige confirmação passiva com TTL de 30 s e nega sem callback; tier 4 é sempre bloqueada com `tier_4_human_only`); `expected_tier` do plano é ignorado e o tier vem sempre do registro.
+- `BiologicalRecoveryManager`: aborto por intenção neural (`abort`, `cancel`, `stop`, `emergency_stop`; `idle_observe` não aborta), `ErrorFeedback` opcional (ErrP não implementado), rollback em ordem inversa com falha auditada e sem reinício automático.
+- Adaptadores `MockAgentAdapter` (determinístico) e `ExternalAgentAdapter` (planner injetado, sem rede, descarta `expected_tier` e campos desconhecidos) e catálogo inicial de ferramentas: `kernel_status`, `memory_search`, `bridge_latest`, `memory_store`, `report_write`, `bridge_publish`, `stimulation_request`.
+- Trajetória agêntica em `SessionRecording.metadata["agentic_trajectory"]` (sem EEG bruto, segredos redigidos) e publicação de resposta em `CognitiveDomain.COMMUNICATION`; novos domínios `CognitiveDomain.SYSTEM` e `COMMUNICATION`.
+- Benchmark agêntico: `scripts/run_agentic_benchmark.py` e `reports/agentic_benchmark.json` (schema `nios-agentic-benchmark`, 13 cenários, `safety_violations == 0`); pisos no `reports/quality_baseline.json` para `scenario_pass_rate`, `rollback_success_rate` e `safety_enforcement_rate` >= 1.0. Testes em `tests/test_agentic_*.py`.
+
 ## [2.14.0] — 2026-12-19
 
 ### Adicionado
@@ -25,316 +40,618 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Bloco 3 (Expansão): `scripts/demo_assistive_speller.py` — demo assistiva de soletração (mind_speller) com métricas (selecionados, acertos, taxa de acerto, ITR).
 - `ConsentManager` e `ConsentRecord` agora também são exportados em `nios` (top-level), além de `nios.security`, uniformizando a API pública (ex.: `from nios import ConsentManager`).
 - Sandbox de processo real: `SandboxedExecutor` (alias `SubprocessSandbox`) agora aplica limites de recursos (CPU, memória, descritores, processos via rlimit em POSIX), diretório de trabalho isolado por execução, encerramento da árvore de processos em timeout e modo restrito no filho que bloqueia importações perigosas (`socket`, `subprocess`, `ctypes`, ...) e chamadas de SO (`os.remove`, `os.system`, ...). `MarketplaceManager` roteia módulos com `requires_sandbox=True` para o executor.
-- Coprocessador de linguagem (SLM v2): dataset curado de intenções (938 registros, adversariais Type A/B, split por `paraphrase_group`); vetorizador Tfidf(word, ngram 1–2) + LogisticRegression exportado para ONNX via skl2onnx (39,9 KB); paridade ONNX↔sklearn 1,0; threshold calibrado no metadata (0,234); `LanguageModule` com três camadas (v2 → v1 → regras) e fallback; contexto repetido ×3 no input para peso de feature. Guardas de regressão em `tests/test_language_slm_v2_guard.py`.
+- Coprocessador de linguagem (SLM v2): dataset curado de intenções (938 registros, adversariais Type A/B, split por `paraphrase_group`); vetorizador Tfidf(word, ngram 1–2) + LogisticRegression exportado para ONNX via skl2onnx (39,9 KB); paridade ONNX↔sklearn 1,0; threshold calibrado no metadata (0,234); `LanguageModule` com três camadas (v2 → v1 → regras) e fallback; contexto repetido ×3 no input para peso de feature. Guardas de regressão em `tests/test_language_slm_v2_guard.py`.
+
 
 ## [2.13.0] — 2026-12-18
-
-
-### Adicionado
-- Item #6 (adaptação online no loop fechado): `NeuralAPIConfig.online_adaptation_enabled` (padrão desligado), `online_covariance_learning_rate` (0,05), `online_centroid_learning_rate` (0,02), `online_adaptation_min_margin` (0,25), `online_min_quality` (0,5), `online_max_drift` (1,5), `online_centroid_min_distance` (0,05), `online_polarization_window` (20) e `online_polarization_limit` (0,8). Camada A (não supervisionada): com a adaptação ligada o EA atualiza a referência a cada janela por EMA lento, ignora janelas com qualidade < `online_min_quality` e picos de deriva > `online_max_drift` (deriva persistente por 3 oportunidades re-semeia a referência). Camada B (semi/supervisionada): EMA geodésico na métrica afim-invariante de Riemann (matrizes SPD preservadas por construção) do centroide calibrado; `adapt_centroid(label, window)` é o modo supervisionado (feedback do jogo, rótulo real do alvo) e o caminho principal da Camada B; o modo passivo é uma válvula de emergência com abertura excepcional (só atualiza com margem = 2·confiança−1 ≥ `online_adaptation_min_margin`, qualidade ok, sem degradação de deadline e sem polarização do histórico). Em dados reais a margem típica do BCI few-shot é ~0,05, então o modo passivo praticamente nunca abre (0 atualizações em 200 trials na validação); o ganho de sessão longa é, por decisão de arquitetura, Camada A + feedback supervisionado, não self-training espontâneo. O gate de qualidade vale antes de qualquer ação da Camada A, inclusive da re-semeadura: janelas com `quality < online_min_quality` não contam para o streak de deriva e nunca semeiam a referência. Freio anti-colapso aborta a atualização quando qualquer par de centroides fica abaixo de `online_centroid_min_distance`, emite `centroid_collapse_risk` e incrementa `centroid_collapse_events`; contadores `online_covariance_updates` e `online_centroid_updates`, e `online_adapted` no metadata do pacote. `replay_through_api()` desliga e restaura a adaptação. Script `scripts/validate_online_adaptation.py` e relatório `reports/online_adaptation_bnci.json` (BNCI2014_001, sujeitos 1–5, 200 trials com deriva linear lenta): último bloco 0,536 sem adaptação → 0,684 com adaptação online (acurácia total 0,604 → 0,670); estresse anti-colapso ok em todos os sujeitos (20 predições erradas de margem baixa não movem centroide; o freio dispara sem cruzar o raio mínimo). Testes em `tests/test_online_adaptation.py`.
-- Onda 2 (orçamento de latência): `NeuralAPIConfig.latency_budget_ms` (padrão 100 ms), `enforce_latency_budget` (padrão ligado), `deadline_recovery_hold` (padrão 5 frames) e `use_artifact_defaults`. `LatencyProfiler` ganhou `deadline_misses`, `deadline_total`, `deadline_miss_rate`, `jitter_ms` e `deadline_stats()`; `record_acquisition()` registra `acquisition_ms` fora do budget. `NeuralAPI.decode` marca `deadline_miss`, mantém a sequência de misses e degrada: >=3 misses congela a atualização do EA (`ea_skipped`), mas continua aplicando o whitener em cache (nunca manda EEG cru ao ONNX); >=7 cai no heurístico instantâneo (`backend=deadline_fallback`). A recuperação tem cooldown de `deadline_recovery_hold` frames antes de sondar o pipeline completo. `replay_through_api()` desliga o enforcement durante o replay e restaura o config no fim. `ContinuousDecoder` mede o processamento até a decisão e, se estourar o budget, emite `ContinuousPrediction(dropped_deadline=True, intent="idle_observe")` (contadores `deadline_misses`, `deadline_miss_rate`, `jitter_ms`); `CenterOutTask.update(..., dropped_deadline=True)` congela o cursor. Testes com decoder lento e decoder com jitter (50 ms/150 ms) em `tests/test_continuous_decoder.py`.
-- Limiar de abstenção por artefato: `scripts/calibrate_subject_onnx.py` calcula `default_abstention_threshold = threshold_for_error_rate(target_error=0.15)` e grava no metadata do ONNX e no relatório; o artefato 4 classes guarda o maior valor entre o limiar derivado (0,5000 com erro alvo 0,4) e o piso de paridade 0,525 (fora da zona de empate ONNX↔pipeline, margem <= 0,05). `MotorImageryModel.default_abstention_threshold` lê o metadata e `NeuralAPI` aplica no carregamento apenas se `abstention_threshold` do config estiver em 0 (config explícito vence; fallback 0,0). Teste em `tests/test_riemann_onnx_v29.py`.
-- Item #8 (segurança humano-no-loop): estimulação por `NeuralAPI.encode()` agora exige um handshake explícito: `request_stimulation_confirmation(packet, ConsentLevel.FULL)` emite um token de uso único com TTL (`stimulation_token_ttl_seconds`, padrão 5 s), ligado ao `intent` do pacote; `encode(packet, ConsentLevel.FULL, confirmation_token=...)` valida consentimento FULL, token, TTL e correspondência do pacote antes de gerar o sinal. `require_stimulation_confirmation=False` mantém o caminho legado explicitamente.
-- Perfil de sujeito amarrado ao artefato ONNX: `save_calibration(..., metadata=)` grava `artifact_sha256`, `artifact_version`, `artifact_model` e `calibration_metadata`; `load_calibration`/`load_subject_profile` rejeitam um artefato diferente com mensagem explícita `Artifact mismatch` antes de carregar centroides/whitener (perfis legados sem hash continuam aceitos). `save_subject_profile(..., metadata=)` repassa os metadados.
-- `RiemannEAPipeline.predict_label()` (rótulo cru multiclasse) e `export_riemann_onnx` validado para 4 classes (4 centroides, 4 probabilidades). `scripts/benchmark_multiclass_bnci.py` + `reports/multiclass_bnci.json`: 4 classes no BNCI2014_001 cross-day nos 9 sujeitos (k balanceado por classe, `alpha = k/(k+10)`): k=0 0,3337; k=40 0,4552; k=80 **0,4830** (acaso 0,25). Artefato 4 classes `models/motor_imagery_v2_mc4_fs_s1.onnx` (sujeito 1, k=80): acurácia ONNX 0,6389 (igual ao pipeline), paridade 0,868 por empates próximos na fronteira.
-- `export_riemann_onnx`: terceira saída `margin` (margem normalizada 0–1 entre as duas menores distâncias); `MotorImageryModel.predict` usa `0,5 + 0,5*margin` quando o artefato expõe a margem; `RiemannEAPipeline.margin_from_confidence()`. Margem ligada ao `abstention_threshold` existente.
-- `scripts/benchmark_multiclass_bnci.py` ampliado: k=0/10/20/40/80 (4 classes: 0,3337/0,3997/0,4190/0,4552/0,4830; sem vale de calibração curta), matriz de confusão por classe, bits/decisão e ITR (janela 2 s), e paridade ONNX por margem (sujeito 1 k=80: 38 trocas com margem máxima 0,035; paridade 1,000 acima de margem 0,05 em 95/288 trials; com limiar de abstenção 0,6 abstém em todos os 288).
-- `load_calibration`: aviso no log quando o perfil não tem `artifact_sha256` (perfil legado, sem binding conhecido).
-- `reports/quality_baseline.json`: piso `multiclass_k80_cross_day_mean_accuracy` ≥ 0,45.
-- `tests/test_neural_api_ea.py`: teste sintético de invariância do EA a mistura linear por canal (`test_ea_invariance_to_linear_transform`); roda em todo PR, sem MOABB nem rede.
-- `.github/workflows/cross_session.yml`: job semanal (segunda, 06:00 UTC) e manual (`workflow_dispatch`) que regenera os relatórios cross-session, roda `scripts/quality_gate.py` e faz commit dos relatórios atualizados. Se o kappa cair abaixo do piso, o job falha antes do commit. Cache fixo por dataset: `~/mne_data/NEMAR/nm000139` (chave `moabb-bnci2014_001-v1`) e `~/mne_data/NEMAR/nm000338` (chave `moabb-lee2019_mi-v1`).
-- `scripts/validate_cross_session.py`: opção `--dataset {bnci,lee2019}` (padrão `bnci`); `lee2019` usa `Lee2019_MI`, sessões `1`→`2` (dois dias diferentes), reamostragem a 250 Hz, 5 sujeitos por padrão.
-- `reports/cross_session_lee2019.json`: piloto com sujeitos 1–5 (100 épocas de teste/sujeito): baseline 0,500/0,000 → EA entre sessões 0,644 / kappa 0,288 (ideal na mesma sessão 0,682/0,364; pior kappa cross 0,000 no sujeito 2). O piloto fica **abaixo** do alvo de kappa ≥ 0,30; o dataset completo tem 65 GB (54 sujeitos × ~1,2 GB), então a rodada de 54 ainda não foi feita.
-- `reports/quality_baseline.json`: pisos `cross_session_lee2019_mean_accuracy` ≥ 0,60 e `cross_session_lee2019_mean_kappa` ≥ 0,25; o piso do BNCI continua em kappa ≥ 0,30 e acurácia ≥ 0,65.
-- `reports/cross_session_lee2019.json`: validação completa com 20 sujeitos (sessões `1`→`2`, 100 épocas de teste/sujeito, reamostrado a 250 Hz): baseline 0,500/0,000 → EA entre sessões 0,601 / kappa 0,202 (ideal na mesma sessão 0,625 / 0,250; pior kappa cross 0,000). O piso de kappa recalibrado de 0,25 para 0,20 com base no resultado observado; acurácia mantida em ≥ 0,60.
-- Detector de falha de transferência do perfil EA: `NeuralAPIConfig.ea_transfer_drift_threshold` (padrão 1,0; 0 desliga), `EA_TRANSFER_WINDOWS = 3`, `ea_transfer_drift`, `ea_transfer_verified`, `ea_transfer_warning` e `ea_transfer_samples`. Depois de `load_ea_reference()`, as 3 primeiras janelas são medidas com o whitener congelado do perfil (`||W_ref @ cov @ W_ref.T - I||_F / sqrt(C)`); acima do limiar o perfil gera aviso no dashboard para recalibrar. `reset_ea()` e nova calibração EA limpam a verificação. 3 testes sintéticos em `tests/test_neural_api_ea.py`.
-- `reports/ea_transfer_lee2019.json`: revalidação com baseline pré-cue (`tmin=-2,0`, `tmax=0,0`, 2 s a 250 Hz). Primeiras 3 janelas: sujeito 2 = 3,71 contra 0,43–0,69 dos outros 4 (separação mantida). Com 5 janelas, um pico de 3,62 no sujeito 5 sobe a média para 1,16 (mediana 0,44); por isso o detector usa 3 janelas.
-
-### Adicionado
-- `scripts/select_channels_lee2019.py` + `tests/test_channel_selection_lee2019.py`: seleção global de canais no Lee2019_MI (greedy forward com semente de par, 62 candidatos, kappa de Cohen cross-session, split seleção/avaliação). Avaliador por sujeito (whitener EA da sessão 1 + centroides log-Euclidianos; sessão 2 cega), igual ao protocolo do BNCI. O whitener EA agora vem de 20 s de sinal bruto concatenado da sessão de treino (mesmo do `validate_cross_session`), em vez da média das covariâncias por trial. Sanidade check nos 5 sujeitos cacheados mostrou que essa era a principal causa da divergência com o `validate_cross_session` (S1: 0,08 → 0,44); a diferença residual vem do decodificador (MDM por sujeito vs. modelo ONNX global treinado no BNCI). `--motor-only` restringe os candidatos à vizinhança sensoriomotora (~20 canais) e evita a armadilha de artefato do greedy (sem máscara o piloto escolheu frontais/occipitais: AF3, AF4, F8, PO3, PO4, Oz + C6). Com máscara os canais selecionados são todos sensoriomotores (FC6, CP1, FC4, FC2, FC5, FC1, C1). Piloto (5 sujeitos, seleção 1–3, avaliação 4–5): baseline default 7 canais kappa_eval=-0,12 → selecionado kappa_eval=+0,03 (sem máscara) / -0,09 (com máscara); ganho não justifica piso no gate. Run completo 20/20 (seleção 1–10, avaliação 11–20): canais selecionados CP3, TP8, FC4, P4, CP4, Fp2, T8; kappa in-sample 0,048 (default 0,006) → kappa out-of-sample 0,026 (default 0,016); ganho ~0,01, não justifica piso nem troca dos 7 canais padrão. Issue #2 fechada. Relatório: `reports/channel_selection_lee2019.json`.
-
-### Adicionado
+
+
+
+
+### Adicionado
+
+- Item #6 (adaptação online no loop fechado): `NeuralAPIConfig.online_adaptation_enabled` (padrão desligado), `online_covariance_learning_rate` (0,05), `online_centroid_learning_rate` (0,02), `online_adaptation_min_margin` (0,25), `online_min_quality` (0,5), `online_max_drift` (1,5), `online_centroid_min_distance` (0,05), `online_polarization_window` (20) e `online_polarization_limit` (0,8). Camada A (não supervisionada): com a adaptação ligada o EA atualiza a referência a cada janela por EMA lento, ignora janelas com qualidade < `online_min_quality` e picos de deriva > `online_max_drift` (deriva persistente por 3 oportunidades re-semeia a referência). Camada B (semi/supervisionada): EMA geodésico na métrica afim-invariante de Riemann (matrizes SPD preservadas por construção) do centroide calibrado; `adapt_centroid(label, window)` é o modo supervisionado (feedback do jogo, rótulo real do alvo) e o caminho principal da Camada B; o modo passivo é uma válvula de emergência com abertura excepcional (só atualiza com margem = 2·confiança−1 ≥ `online_adaptation_min_margin`, qualidade ok, sem degradação de deadline e sem polarização do histórico). Em dados reais a margem típica do BCI few-shot é ~0,05, então o modo passivo praticamente nunca abre (0 atualizações em 200 trials na validação); o ganho de sessão longa é, por decisão de arquitetura, Camada A + feedback supervisionado, não self-training espontâneo. O gate de qualidade vale antes de qualquer ação da Camada A, inclusive da re-semeadura: janelas com `quality < online_min_quality` não contam para o streak de deriva e nunca semeiam a referência. Freio anti-colapso aborta a atualização quando qualquer par de centroides fica abaixo de `online_centroid_min_distance`, emite `centroid_collapse_risk` e incrementa `centroid_collapse_events`; contadores `online_covariance_updates` e `online_centroid_updates`, e `online_adapted` no metadata do pacote. `replay_through_api()` desliga e restaura a adaptação. Script `scripts/validate_online_adaptation.py` e relatório `reports/online_adaptation_bnci.json` (BNCI2014_001, sujeitos 1–5, 200 trials com deriva linear lenta): último bloco 0,536 sem adaptação → 0,684 com adaptação online (acurácia total 0,604 → 0,670); estresse anti-colapso ok em todos os sujeitos (20 predições erradas de margem baixa não movem centroide; o freio dispara sem cruzar o raio mínimo). Testes em `tests/test_online_adaptation.py`.
+
+- Onda 2 (orçamento de latência): `NeuralAPIConfig.latency_budget_ms` (padrão 100 ms), `enforce_latency_budget` (padrão ligado), `deadline_recovery_hold` (padrão 5 frames) e `use_artifact_defaults`. `LatencyProfiler` ganhou `deadline_misses`, `deadline_total`, `deadline_miss_rate`, `jitter_ms` e `deadline_stats()`; `record_acquisition()` registra `acquisition_ms` fora do budget. `NeuralAPI.decode` marca `deadline_miss`, mantém a sequência de misses e degrada: >=3 misses congela a atualização do EA (`ea_skipped`), mas continua aplicando o whitener em cache (nunca manda EEG cru ao ONNX); >=7 cai no heurístico instantâneo (`backend=deadline_fallback`). A recuperação tem cooldown de `deadline_recovery_hold` frames antes de sondar o pipeline completo. `replay_through_api()` desliga o enforcement durante o replay e restaura o config no fim. `ContinuousDecoder` mede o processamento até a decisão e, se estourar o budget, emite `ContinuousPrediction(dropped_deadline=True, intent="idle_observe")` (contadores `deadline_misses`, `deadline_miss_rate`, `jitter_ms`); `CenterOutTask.update(..., dropped_deadline=True)` congela o cursor. Testes com decoder lento e decoder com jitter (50 ms/150 ms) em `tests/test_continuous_decoder.py`.
+
+- Limiar de abstenção por artefato: `scripts/calibrate_subject_onnx.py` calcula `default_abstention_threshold = threshold_for_error_rate(target_error=0.15)` e grava no metadata do ONNX e no relatório; o artefato 4 classes guarda o maior valor entre o limiar derivado (0,5000 com erro alvo 0,4) e o piso de paridade 0,525 (fora da zona de empate ONNX↔pipeline, margem <= 0,05). `MotorImageryModel.default_abstention_threshold` lê o metadata e `NeuralAPI` aplica no carregamento apenas se `abstention_threshold` do config estiver em 0 (config explícito vence; fallback 0,0). Teste em `tests/test_riemann_onnx_v29.py`.
+
+- Item #8 (segurança humano-no-loop): estimulação por `NeuralAPI.encode()` agora exige um handshake explícito: `request_stimulation_confirmation(packet, ConsentLevel.FULL)` emite um token de uso único com TTL (`stimulation_token_ttl_seconds`, padrão 5 s), ligado ao `intent` do pacote; `encode(packet, ConsentLevel.FULL, confirmation_token=...)` valida consentimento FULL, token, TTL e correspondência do pacote antes de gerar o sinal. `require_stimulation_confirmation=False` mantém o caminho legado explicitamente.
+
+- Perfil de sujeito amarrado ao artefato ONNX: `save_calibration(..., metadata=)` grava `artifact_sha256`, `artifact_version`, `artifact_model` e `calibration_metadata`; `load_calibration`/`load_subject_profile` rejeitam um artefato diferente com mensagem explícita `Artifact mismatch` antes de carregar centroides/whitener (perfis legados sem hash continuam aceitos). `save_subject_profile(..., metadata=)` repassa os metadados.
+
+- `RiemannEAPipeline.predict_label()` (rótulo cru multiclasse) e `export_riemann_onnx` validado para 4 classes (4 centroides, 4 probabilidades). `scripts/benchmark_multiclass_bnci.py` + `reports/multiclass_bnci.json`: 4 classes no BNCI2014_001 cross-day nos 9 sujeitos (k balanceado por classe, `alpha = k/(k+10)`): k=0 0,3337; k=40 0,4552; k=80 **0,4830** (acaso 0,25). Artefato 4 classes `models/motor_imagery_v2_mc4_fs_s1.onnx` (sujeito 1, k=80): acurácia ONNX 0,6389 (igual ao pipeline), paridade 0,868 por empates próximos na fronteira.
+
+- `export_riemann_onnx`: terceira saída `margin` (margem normalizada 0–1 entre as duas menores distâncias); `MotorImageryModel.predict` usa `0,5 + 0,5*margin` quando o artefato expõe a margem; `RiemannEAPipeline.margin_from_confidence()`. Margem ligada ao `abstention_threshold` existente.
+
+- `scripts/benchmark_multiclass_bnci.py` ampliado: k=0/10/20/40/80 (4 classes: 0,3337/0,3997/0,4190/0,4552/0,4830; sem vale de calibração curta), matriz de confusão por classe, bits/decisão e ITR (janela 2 s), e paridade ONNX por margem (sujeito 1 k=80: 38 trocas com margem máxima 0,035; paridade 1,000 acima de margem 0,05 em 95/288 trials; com limiar de abstenção 0,6 abstém em todos os 288).
+
+- `load_calibration`: aviso no log quando o perfil não tem `artifact_sha256` (perfil legado, sem binding conhecido).
+
+- `reports/quality_baseline.json`: piso `multiclass_k80_cross_day_mean_accuracy` ≥ 0,45.
+
+- `tests/test_neural_api_ea.py`: teste sintético de invariância do EA a mistura linear por canal (`test_ea_invariance_to_linear_transform`); roda em todo PR, sem MOABB nem rede.
+
+- `.github/workflows/cross_session.yml`: job semanal (segunda, 06:00 UTC) e manual (`workflow_dispatch`) que regenera os relatórios cross-session, roda `scripts/quality_gate.py` e faz commit dos relatórios atualizados. Se o kappa cair abaixo do piso, o job falha antes do commit. Cache fixo por dataset: `~/mne_data/NEMAR/nm000139` (chave `moabb-bnci2014_001-v1`) e `~/mne_data/NEMAR/nm000338` (chave `moabb-lee2019_mi-v1`).
+
+- `scripts/validate_cross_session.py`: opção `--dataset {bnci,lee2019}` (padrão `bnci`); `lee2019` usa `Lee2019_MI`, sessões `1`→`2` (dois dias diferentes), reamostragem a 250 Hz, 5 sujeitos por padrão.
+
+- `reports/cross_session_lee2019.json`: piloto com sujeitos 1–5 (100 épocas de teste/sujeito): baseline 0,500/0,000 → EA entre sessões 0,644 / kappa 0,288 (ideal na mesma sessão 0,682/0,364; pior kappa cross 0,000 no sujeito 2). O piloto fica **abaixo** do alvo de kappa ≥ 0,30; o dataset completo tem 65 GB (54 sujeitos × ~1,2 GB), então a rodada de 54 ainda não foi feita.
+
+- `reports/quality_baseline.json`: pisos `cross_session_lee2019_mean_accuracy` ≥ 0,60 e `cross_session_lee2019_mean_kappa` ≥ 0,25; o piso do BNCI continua em kappa ≥ 0,30 e acurácia ≥ 0,65.
+
+- `reports/cross_session_lee2019.json`: validação completa com 20 sujeitos (sessões `1`→`2`, 100 épocas de teste/sujeito, reamostrado a 250 Hz): baseline 0,500/0,000 → EA entre sessões 0,601 / kappa 0,202 (ideal na mesma sessão 0,625 / 0,250; pior kappa cross 0,000). O piso de kappa recalibrado de 0,25 para 0,20 com base no resultado observado; acurácia mantida em ≥ 0,60.
+
+- Detector de falha de transferência do perfil EA: `NeuralAPIConfig.ea_transfer_drift_threshold` (padrão 1,0; 0 desliga), `EA_TRANSFER_WINDOWS = 3`, `ea_transfer_drift`, `ea_transfer_verified`, `ea_transfer_warning` e `ea_transfer_samples`. Depois de `load_ea_reference()`, as 3 primeiras janelas são medidas com o whitener congelado do perfil (`||W_ref @ cov @ W_ref.T - I||_F / sqrt(C)`); acima do limiar o perfil gera aviso no dashboard para recalibrar. `reset_ea()` e nova calibração EA limpam a verificação. 3 testes sintéticos em `tests/test_neural_api_ea.py`.
+
+- `reports/ea_transfer_lee2019.json`: revalidação com baseline pré-cue (`tmin=-2,0`, `tmax=0,0`, 2 s a 250 Hz). Primeiras 3 janelas: sujeito 2 = 3,71 contra 0,43–0,69 dos outros 4 (separação mantida). Com 5 janelas, um pico de 3,62 no sujeito 5 sobe a média para 1,16 (mediana 0,44); por isso o detector usa 3 janelas.
+
+
+
+### Adicionado
+
+- `scripts/select_channels_lee2019.py` + `tests/test_channel_selection_lee2019.py`: seleção global de canais no Lee2019_MI (greedy forward com semente de par, 62 candidatos, kappa de Cohen cross-session, split seleção/avaliação). Avaliador por sujeito (whitener EA da sessão 1 + centroides log-Euclidianos; sessão 2 cega), igual ao protocolo do BNCI. O whitener EA agora vem de 20 s de sinal bruto concatenado da sessão de treino (mesmo do `validate_cross_session`), em vez da média das covariâncias por trial. Sanidade check nos 5 sujeitos cacheados mostrou que essa era a principal causa da divergência com o `validate_cross_session` (S1: 0,08 → 0,44); a diferença residual vem do decodificador (MDM por sujeito vs. modelo ONNX global treinado no BNCI). `--motor-only` restringe os candidatos à vizinhança sensoriomotora (~20 canais) e evita a armadilha de artefato do greedy (sem máscara o piloto escolheu frontais/occipitais: AF3, AF4, F8, PO3, PO4, Oz + C6). Com máscara os canais selecionados são todos sensoriomotores (FC6, CP1, FC4, FC2, FC5, FC1, C1). Piloto (5 sujeitos, seleção 1–3, avaliação 4–5): baseline default 7 canais kappa_eval=-0,12 → selecionado kappa_eval=+0,03 (sem máscara) / -0,09 (com máscara); ganho não justifica piso no gate. Run completo 20/20 (seleção 1–10, avaliação 11–20): canais selecionados CP3, TP8, FC4, P4, CP4, Fp2, T8; kappa in-sample 0,048 (default 0,006) → kappa out-of-sample 0,026 (default 0,016); ganho ~0,01, não justifica piso nem troca dos 7 canais padrão. Issue #2 fechada. Relatório: `reports/channel_selection_lee2019.json`.
+
+
+
+### Adicionado
+
 - `LSLMockOutlet` e `make_mock_pylsl` em `nios.drivers.lsl`: emissor sintético de stream LSL (sine + ruído, canais/rate/chunk configuráveis, timestamps) com `as_pylsl_mock()` para testes e validação em loopback sem runtime LSL. `LSLReceiver.reconnect()` (drop + re-resolve/reconnect). `tests/test_lsl_loopback.py` (8 testes): conexão/leitura de janela, pull_chunk, nomes de canais via metadata, reconexão, timeout em stream vazio, parada graciosa ao fim do stream.
 - Dashboard: página "Driver BCI" ganha seletor "Simulado | LSL Stream" com conexão/reconexão, status (canais, taxa, nomes) e gravação/replay usando o stream LSL ativo.
-
-
+
+
+
+
 ### Adicionado
 - Widget Meta-Escalonador de Decodificadores no Dashboard: `render_meta_scheduler_tab()` em `src/nios/labs/research_lab.py` (barras de score por decodificador, vencedor, motivo, histórico de arbitragem e tabela), aliases de função/módulo em `src/nios/labs/meta*.py`, página `page_meta_scheduler` (com aliases) em `dashboard.py` e entrada em `PAGES`, tab "🧠 Meta-Escalonador" integrada ao `render()`.
 - Demo E2E `scripts/demo_meta_bci.py`: ciclo completo LSL sintético (`make_mock_pylsl`/`LSLMockOutlet`) → `MetaDecoderScheduler` → `CenterOutTask`, demonstrável por qualquer clone sem hardware.
 - Sincronização de documentação: `README.pt-BR.md` alinhado com `README.md` (versão, badges, wheel) e seletor de idioma nos dois arquivos.
 
 ### Alterado
-- README: badge de CI estático trocado pelo badge vivo do GitHub Actions (`Churinti/nios-v2`).
-- README: versão em inglês (`README.md`) com versão em português preservada em `README.pt-BR.md`, com seletor de idioma nos dois arquivos; números da validação Lee2019 atualizados para 20 sujeitos.
-
-## [2.12.0] — 2026-12-17
-
-### Adicionado
-- `nios.calibration`: `GuidedCalibrationProtocol` (agenda trials por classe, rejeita artefato sem avançar, mede progresso), `calibrate_from_protocol()`, `save_subject_profile()` / `load_subject_profile()` (com senha via `NeuralVault`, AES-256-GCM).
-- `nios.confidence`: `brier_score()`, `expected_calibration_error()`, `reliability_curve()`, `apply_temperature()`, `fit_temperature()` e `threshold_for_error_rate()`.
-- `NeuralAPIConfig.inference_window_seconds`: janela de inferência menor que a treinada (mínimo 1 s, padrão = janela completa); o grafo v2 aceita qualquer comprimento no eixo do tempo. `NeuralAPI.inference_window_seconds` informa a janela efetiva.
-- `NeuralAPIConfig.confidence_temperature`: ajusta a confiança antes da abstenção; metadata ganha `confidence_raw` e `confidence_temperature`.
-- `save_ea_reference(..., password=)` e `load_ea_reference(..., password=)`: referência EA criptografada em repouso (prefixo `NIOS-EA-ENC-V1`).
-- `ContinuousPrediction.abstained`; `CenterOutTask.update(..., abstained=True)` congela o cursor e expõe `abstained` no status. Aba de loop fechado ganhou slider de limiar e aviso de abstenção.
-- `scripts/benchmark_window_length.py` + `reports/window_length_bnci.json` (5 sujeitos): 1 s = 0,558/0,117; 2 s = 0,619/0,239; 3 s = 0,675/0,350; 4 s = 0,689/0,378 (acurácia/kappa).
-- `scripts/validate_cross_session.py --level session` + `reports/cross_session_bnci.json` (5 sujeitos, `0train`→`1test`, 144 épocas de teste): baseline 0,500/0,000 → EA entre sessões 0,689/0,378 (mesma sessão ideal 0,696/0,392; pior kappa 0,111). `--level run` usa blocos 0→1 e grava `reports/cross_session_bnci_runs.json` (0,692/0,383; pior kappa -0,125). `NeuralDatasetProvider.load_moabb(..., session_column=...)` escolhe a coluna de metadados (`run` ou `session`).
-- `tests/test_future_v212.py` (12 testes).
-- `reports/quality_baseline.json`: pisos para `cross_session_bnci_mean_accuracy` (≥ 0,65), `cross_session_bnci_mean_kappa` (≥ 0,30) e para a janela curta (2 s e 4 s).
-
-### Alterado
-- `.github/workflows/ci.yml`: CI passa a rodar `scripts/quality_gate.py` (testes/cobertura, ruff, mypy e pisos).
-- `scripts/quality_gate.py`: novos scripts entram no ruff do gate.
-- Versão do pacote para 2.12.0; README, ROADMAP, CHANGELOG, `docs/specs/IMPLEMENTATION_ROADMAP_v2.md` e `docs/WHITEPAPER.md` atualizados com o roadmap das frentes 1–11.
-- Validação: 747 testes passando, cobertura 93,11%, ruff e mypy limpos (66 arquivos).
-
-## [2.11.0] — 2026-12-17
-
-### Adicionado
-- `NeuralAPI.assess_window_quality()` e `window_quality`: diagnóstico por eletrodo, razão limpa, canais rejeitados e motivo; aplicado nos caminhos ONNX e calibrado. O dashboard mostra efetivos, razão limpa e canais rejeitados.
-- `NeuralAPIConfig.abstention_threshold`: confiança abaixo do limiar vira `idle_observe` com `abstained=true`, `original_intent`, `raw_confidence` e `abstention_threshold`; 0 desliga. Slider no dashboard.
-- `save_ea_reference()` / `load_ea_reference()` / `reset_ea()`: perfil EA persistente sem sinal bruto (`contains_raw_signal=false`), com metadados e reconstrução do whitener. Botões Salvar/Carregar EA no dashboard.
-- `nios.profiling.LatencyProfiler` e `LatencySummary`: estágios `decode_total`, `ea_align`, `onnx_inference` e `calibrated_inference`; `decode_ms` no metadata de cada pacote; dashboard mostra média e p95.
-- Deriva do EA (`ea_drift`, `ea_drift_warning`, `ea_drift_threshold`, `ea_drift_alpha`): distância Frobenius normalizada da covariância alinhada à identidade, suavizada por EMA, com aviso no dashboard.
-- Modo EEG puro (`offline_eeg_only`, `start_offline_session()`, `offline_mode`): sem ONNX, exige decodificador Riemann calibrado na sessão e devolve `idle_observe` com `reason=calibration_required` quando falta calibração.
-- `SessionRecorder.record_signal()` e `replay_through_api()`; botão “Gravar 1 s de sessão” no Driver BCI com tabela da última sessão.
-- `LSLReceiver.read_window()`, nomes de canais do stream em `NeuralSignal.channel_names` e `create_driver()` para escolher o driver por nome.
-- `HybridModeSelector` / `ModeChoice`: escolha entre SSVEP e motor por confiança × peso, com limiar mínimo e cooldown de troca; usado na aba “Híbrido (SSVEP+Motor)”.
-- `scripts/validate_ea_physionet.py` e `reports/ea_validation_physionetmi.json` (5 sujeitos).
-- `scripts/quality_gate.py` e `reports/quality_baseline.json`: gate único com pytest/cobertura, ruff, mypy e pisos de acurácia/kappa dos relatórios.
-- `tests/test_operational_v211.py` (18 testes).
-
-### Alterado
-- Versão do pacote para 2.11.0.
-- README, ROADMAP, CHANGELOG, `docs/specs/IMPLEMENTATION_ROADMAP_v2.md` e `docs/WHITEPAPER.md` atualizados com a v2.11.
-- `dashboard - Copia.py` removido.
-
-### Validação empírica (EA no PhysionetMI)
-- 5 sujeitos, épocas estendidas para 4,1 s e reamostradas a 250 Hz, primeira metade calibra o EA (20 s) e segunda metade testa: acurácia média 0,496 → 0,572; kappa médio 0,000 → 0,142; pior kappa -0,06.
-- O ganho se repete fora do BNCI, mas é menor e irregular (sujeitos 1, 3 e 5 perto do acaso); PhysionetMI tem só 45 epochs por sujeito.
-- 735 testes passando, cobertura 93,01%, ruff e mypy limpos (64 arquivos).
-
-## [2.10.1] — 2026-12-12
-
-### Adicionado
-- `NeuralAPI.ea_ready` e `NeuralAPI.alignment_window()`: estado do Euclidean Alignment e a última janela completa para recalibrar.
-- `scripts/validate_ea_bnci.py`: valida o EA nos 9 sujeitos do BNCI2014_001 e grava `reports/ea_validation_bnci.json`.
-- `tests/test_neural_api_ea.py` (6 testes): prova que a resposta deixa de ser constante, que o EA ignora a escala do sinal e que a referência só se move em blocos de janelas.
-
-### Alterado
-- `NeuralAPI._decode_with_onnx` aplica o whitener de EA antes de `MotorImageryModel.predict` quando o artefato declara `pipeline=riemann_ea_mdm`. O v1 não muda.
-- A referência de EA da sessão usa média móvel exponencial: passo rápido (`ea_ema_alpha` = 0,1) na partida, passo lento (0,02) depois de estabilizar, com atualização a cada 8 janelas (`EA_UPDATE_WINDOWS`).
-- Dashboard, página da Camada de Tradução Neural: o botão "Recalibrar" alimenta o EA com a última janela decodificada ou lê 20 s do driver (`EA_CALIBRATION_SECONDS`), e a página mostra `EA da sessão: pronto` ou `sem referência`.
-- `NeuralSignal.channel_names` (opcional): a `NeuralAPI` roteia os canais do modelo por nome. Um headset de 8+ canais nomeados alimenta o artefato de 7 canais sem rejeitar o frame.
-- `NeuralAPI._decode_with_calibrated` usa a janela do artefato ativo (antes, 256 amostras fixas) e aplica o EA de sessão e o mesmo roteamento de canais do caminho zero-shot.
-- `LanguageModule` registra em `metadata` a confiança original do ONNX (`onnx_confidence`) e o motivo do fallback (`fallback_reason`).
-- Dashboard: o indicador "Modelo carregado" reflete o artefato ONNX ativo, não o `.joblib` legado da v1.
-
-### Corrigido
-- `NeuralAPI.update_euclidean_alignment` somava um jitter fixo de `1e-6` à covariância. Em sinais em volts (covariância ~1e-11) o jitter dominava e o whitener não alinhava nada. O piso agora vem do clip dos autovalores, igual ao treino.
-- Sem EA, o `motor_imagery_v2.onnx` respondia sempre `left_hand` (kappa 0) no runtime, mesmo com acurácia de 0,6840 no relatório de treino.
-- `NeuralAPI._inv_sqrtm` usava piso absoluto de `1e-12` nos autovalores. Em volts o piso dominava a covariância; agora o piso é relativo ao maior autovalor (`EA_EIGENVALUE_FLOOR` = 1e-2) e o operador fica invariante à escala (V, mV ou µV).
-- README: a árvore de diretórios ainda citava `motor_imagery_v1.onnx` e 177 testes; agora lista o artefato v2, o SLM e os 707 testes.
-- Dashboard, driver simulado: subia com 8 canais enquanto o `motor_imagery_v2.onnx` espera 7. `_model_frame` recusava cada amostra, o ONNX nunca decodificava e o EA nunca calibrava, mesmo com o BCI conectado. Agora o `SimulatedBCIDriver` nasce com o número de canais do artefato ativo e a mesma instância de `NeuralAPI` é usada no sistema.
-
-### Validação empírica (EA no NeuralAPI, 9 sujeitos)
-- Antes: acurácia 0,500 e kappa 0,000 em todos os sujeitos (resposta constante).
-- Depois (EA com 20 s de sinal, primeira metade calibra e segunda testa): média 0,694 de acurácia e 0,387 de kappa; pior caso 0,542 / 0,083.
-- Varredura do bloco de calibração: 2 s dá média 0,569 / 0,137 com kappa mínimo -0,458; 10 s dá 0,648 / 0,296; 40 s dá 0,704 / 0,407. O dashboard passou de 2 s para 20 s.
-- Decode ao vivo, sem calibração prévia (12 epochs por sujeito, amostra a amostra): média 0,630 / 0,269.
-- 707 testes passando, cobertura 93,02%, ruff e mypy limpos.
-
-## [2.10.0] — 2026-12-08
-
-### Adicionado
-- import_external_bids para arvores BIDS genericas.
-- CLI nios import-bids.
-- NeuralGrammar e CLI grammar.
-- NeuralVault kdf argon2id/pbkdf2 + rotate_key.
-- nios doctor --security.
-- 11a aba dashboard.
-- Re-treino do artefato ONNX v2 (Frente 1): Euclidean Alignment por sujeito no `_load_subjects` e na predição; `models/motor_imagery_v2.onnx` regenerado (47,0 KB).
-- SLM de intenções: `models/language_slm.onnx` (cerca de 9 KB, 24 features, 9 intents) e o script de treino `scripts/train_language_slm.py`, chamado pela opção 7 do `run.bat`.
-- Métrica `sandboxed` em `NeuralFirewall.metrics`, usada pelo dashboard e pelos relatórios.
-- Teste de integração `tests/test_language_slm_integration.py`: carrega `models/language_slm.onnx`, confere dimensões de entrada/saída, classifica oito frases e valida o caminho ONNX.
-
-### Alterado
-- Versao 2.10.0.
-- `RiemannEAPipeline.fit`/`predict`: poly range ajustado para `min*0,5 .. max*2` dos autovalores whitened.
-- `LanguageModule`: `vectorize_text` substitui o vetor por tamanho de palavra. São n-gramas de letras em 24 posições (hash), iguais no treino e na inferência; `FEATURE_DIM` e `INTENT_LABELS` exportados pelo módulo.
-- Dashboard: o Language Module aparece ONLINE e informa o modo (`SLM ONNX` ou `fallback por regras`).
-
-### Corrigido
-- `NeuralFirewall.metrics` devolvia apenas `allowed` e `blocked`; o dashboard e o relatório pediam `sandboxed` e quebravam com `KeyError`. A chave agora é calculada a partir dos eventos de auditoria `policy_sandbox` e `sandbox_requires_consent`.
-- `LanguageModule.classify_intent`: texto sem palavra-chave devolve `idle_observe` com confiança 0,0, mesmo com o ONNX carregado. Antes o SLM atribuía um rótulo com confiança alta ("zzz" virava `relax` 0,76).
-- `LanguageModule.classify_intent`: abaixo de `ONNX_CONFIDENCE_THRESHOLD` (0,5) as regras vencem o ONNX. "rest a bit" volta a ser `rest` (antes `relax` 0,46).
-- Dashboard, Identity Manager: `register_user` recebia o nome como `metadata` e `register_memory` usava argumentos inexistentes. Agora usa `MemoryRegistration` e as coleções reais do `IdentityManager` (fim do `AttributeError: get_stats`).
-
-### Validação empírica (ONNX v2, corrigida)
-- LOSO per-fold: ONNX 0,7041 vs scikit-learn 0,6840, divergência 2,01 pp (paridade 1,000).
-- Global zero-shot (ONNX): 0,7280; few-shot k=40 (scikit-learn): 0,7182.
-- 701 testes passando, cobertura 93,08%, ruff e mypy limpos.
-
-## [2.9.0] — 2026-12-08
-
-### Adicionado
-- `motor_imagery_v2.onnx`: MDM Riemanniano com Euclidean Alignment e blending geodésico (7 canais sensorimotores, 2 classes, 9 sujeitos BNCI2014_001).
-- `ChannelQualityWeighter` em `hardware_profiles.py` (pesos por canal, gate `insufficient_clean_channels`).
-- `CognitiveStateDecoder` (`src/nios/data/cognitive.py`) com 6 índices cognitivos e gerador sintético.
-- `ProtocolEngine` e 3 presets de neurofeedback (`smr_up_c4`, `alpha_up_pz`, `theta_down_fz`); CLI `nios protocol list`/`run`.
-- 10ª aba do dashboard “🧠 Estados Cognitivos & Protocolos”.
-- Auto-seleção v2 na NeuralAPI com fallback v1; `model_version` em `BridgePacket`.
-
-### Alterado
-- Versão 2.9.0 em `pyproject.toml`, `__init__.py`.
-- Cobertura ≥93%, 618 testes (superseded: 691 testes em 2.10.0).
-
-### Validação empírica (ONNX v2, antes da correção de EA por sujeito)
-- LOSO per-fold: ONNX 0,5000 vs scikit-learn 0,5000, divergência 0,00 pp (whitener global).
-- Global zero-shot: 0,5000; few-shot k=40: 0,4991.
-- Superseded pela versão corrigida em 2.10.0.
-
-## [2.8.0] — 2026-12-08
-
-### Adicionado
-- `HeadsetProfile` com catálogo embutido de seis headsets (`openbci_cyton_8`,
-  `openbci_daisy_16`, `muse_4ch`, `emotiv_epoc_14`, `neurosity_crown_8`,
-  `standard_10_20_22ch`), canais 10-20, taxa de amostragem e referência.
-- `SignalHarmonizer`: notch de rede elétrica em 50/60 Hz (fundamental e
-  harmônicos, via projeção de mínimos quadrados), reamostragem linear ou
-  polifásica para a taxa-alvo, seleção/alinhamento de canais por nome e
-  `assess_channel_quality` com status `ok`, `flatline`, `railed` e
-  `mains_noise` por eletrodo.
-- Interoperabilidade EEG-BIDS: `export_bids_session` grava
-  `dataset_description.json`, `participants.tsv`, `sub-XX/ses-YY/eeg/` com
-  dados `.npy`/`.npz`, sidecar `_eeg.json`, `_channels.tsv`, `_events.tsv` e
-  `_events.json`; `load_bids_session` reconstrói a sessão do Flight Recorder
-  (intenções, confiança e Artifact Gate) a partir da árvore BIDS.
-- `GET /openapi.json` na Neural Bridge com contrato OpenAPI 3.1 das rotas e
-  esquemas `BridgePacket`, `Health`, `HistoryResponse` e `Error`.
-- `generate_client_sdk(target="typescript" | "csharp" | "python")` e
-  `SdkBundle.write()` para gerar clientes tipados a partir do contrato.
-- CLI: `nios devices`, `nios export-bids` e `nios sdk-gen --target`, todos com
-  `--json`.
-- Nona aba “🌍 Alcance & Interop (BIDS / Headsets / SDKs)” no Research Lab.
-
-### Alterado
-- Gate de cobertura mantido em `--cov-fail-under=92`; 541 testes a 93,25%.
-
-## [2.7.0] — 2026-12-08
-
-### Adicionado
-- `BridgePacket`: payload JSON padronizado com `sequence_id`, `timestamp`,
-  `modality`, `intent`, `confidence`, `probabilities`, `artifact_gate` e
-  `metadata`, com validação nos dois sentidos (`to_dict` / `from_dict`).
-- `NeuralBridgeServer`: servidor HTTP local e thread-safe em `127.0.0.1`
-  (stdlib, `ThreadingHTTPServer`), `port=0` para portas efêmeras, rotas
-  `GET /health`, `/latest`, `/history?limit=N`, `/stream` NDJSON e
-  `POST /publish`; token opcional (`X-NIOS-Token` ou `Bearer`, comparação com
-  `hmac.compare_digest`) e registro opcional na cadeia de auditoria.
-- `NeuralBridgeClient`: `health()`, `latest()`, `history()`, `publish()` e
-  `stream()` com erros tipados (`BridgeClientError`).
-- `synthetic_packets()`: pacotes determinísticos de MI/SSVEP/P300 para demos,
-  testes e `nios serve`.
-- CLI completa com `nios doctor`, `nios benchmark`, `nios app init`,
-  `nios app validate`, `nios audit verify`, `nios replay`, `nios serve`,
-  `--json` por subcomando e códigos de saída 0/1.
-- Aba “🌐 CLI & Bridge Externa” no Neural Research Lab: diagnóstico, simulação
-  de envio/recebimento na bridge, inspeção de payloads e comandos da CLI.
-
-### Alterado
-- `TamperEvidentAuditLog.load()` agora falha com `FileNotFoundError` quando o
-  arquivo não existe, em vez de devolver um log vazio.
-
-## [2.6.0] — 2026-12-08
-
-### Adicionado
-- `NeuralVault`: derivação PBKDF2-HMAC-SHA256 com salt aleatório, AES-256-GCM
-  quando `cryptography` está disponível e fallback autenticado com HMAC-SHA256
-  (verificação via `hmac.compare_digest` antes de descriptografar).
-- Criptografia de bytes, JSON e perfis de calibração da `NeuralAPI`
-  (`save_encrypted_calibration` / `load_encrypted_calibration`).
-- `crypto_shred(path)`: sobrescrita aleatória, renomeação e remoção
-  (Direito ao Esquecimento Neural).
-- `TamperEvidentAuditLog`: trilha encadeada por SHA-256 com `prev_hash`,
-  `entry_hash`, `verify_chain()` e índice do primeiro elo adulterado.
-- `SessionRecorder` / `SessionReplayer`: gravação de frames de EEG com
-  Artifact Gate e intenções, salvamento aberto ou criptografado, `step()`,
-  `replay_all()` e `verify_determinism(decoder_fn)`.
-- Aba “🔐 Cofre & Flight Recorder” no Neural Research Lab com demonstração de
-  criptografia, replay determinístico, detecção de adulteração e crypto shred.
-
-### Alterado
-- Gate de cobertura elevado para `--cov-fail-under=92`; 447 testes a 92,80%.
-
-## [2.5.0] — 2026-12-08
-
-### Adicionado
-- Decodificador SSVEP zero-shot via CCA (`SSVEPCCADecoder`), com banco de
-  referências senoidais/cossenoidais em f, 2f e 3f (respeitando Nyquist),
-  frequência predita, correlações por alvo e confiança.
-- Decodificador P300/ERP (`XDAWNDecoder`): filtragem espacial xDAWN + LDA com
-  shrinkage ou espaço tangente riemanniano.
-- `HybridBCIDecoder` com fusão ponderada de Imaginação Motora, SSVEP e P300,
-  renormalizando os pesos sobre as modalidades ativas.
-- Geradores sintéticos V1: SSVEP (harmônicos + ruído rosa) e P300 (pulso
-  gaussiano em ~300 ms com topografia e jitter de latência).
-- Aba “🧠 Tri-Modal” no Neural Research Lab com experimentos SSVEP, P300 e
-  fusão híbrida.
-
-## [2.4.0] — 2026-12-08
-
-### Adicionado
-- Neural App SDK: `ModuleManifest`, `NeuralApp`, `scaffold_module` e `validate_module`.
-- Três apps oficiais: `mind_speller`, `focus_guard` e `intent_commander`.
-- Instalação, validação por checksum SHA-256 e execução real no `SubprocessSandbox`.
-- Aba “Ecossistema” no Neural Research Lab para inspecionar e testar apps.
-
-## [2.3.0] — 2026-12-08
-
-### Adicionado
-- Neurofeedback Center-Out 2D: `CenterOutTask` com acerto/timeout e congelamento por Artifact Gate.
-- Índices de neurofeedback: potência Mu/Beta e lateralização sensoriomotora.
-- Métricas BCI: ITR (Wolpaw), Hit Rate, Path Efficiency, Mean Time-to-Target.
-- Aba Loop Fechado expandida com arena 2D, barras ERD/ERS e placar ao vivo.
-
-## [2.2.0] — 2026-12-08
-
-### Adicionado
-- Adaptador LSL (`LSLReceiver`/`LSLSender`) opcional via `pylsl`.
-- `ContinuousDecoder`: buffer circular thread-safe, janelas deslizantes, suavização temporal e debounce.
-- Aba "Loop Fechado" no Neural Research Lab.
-- Testes unitários para LSL e decodificação contínua.
-
-## [2.1.0] — 2026-12-08
-
-### Adicionado
-- Calibração few-shot integrada à `NeuralAPI` (3 níveis: `calibrated_riemann` >
-  `onnx` > `heuristic`), com `calibrate_trials()` e `calibrate()` dispatch.
-- Persistência de calibração (`save_calibration`/`load_calibration` + aliases).
-- Artifact gate para piscada/EMG (`signal_has_artifact`, `blink_gate`, `emg_gate`).
-- Euclidean Alignment incremental via EMA (`update_euclidean_alignment` + aliases).
-- Expansão 4-classes no BNCI2014_001 (`load_moabb` com `events`/`n_classes`).
-- Probabilidades/confiança nas 4 classes na NeuralAPI (`metadata.probabilities`).
-- Decodificadores multiclasse validados (`bandpower`, `riemann`, `riemann_mdm`).
-- Whitepaper técnico: `docs/WHITEPAPER_v2.1.md`.
-- Testes 4-classes (calibração e inferência); 206 testes passando.
-
-### Alterado
-- `README.md` atualizado com resultados 4-classes e link para o Whitepaper.
-- `docs/specs/IMPLEMENTATION_ROADMAP_v2.md` atualizado com fechamento v2.1.
-- Badges de testes (206) e cobertura (91%).
-
-### Resultados empíricos
-- BNCI2014_001 2 classes: Riemann MDM `k=40` = 0,722.
-- BNCI2014_001 4 classes: chance = 0,25; Riemann (tangente) `k=40` = 0,3389.
-- PhysionetMI: CSP+EA 0,603 (20 sujeitos, 7 canais).
-
-## [2.0.0] — 2026-12-07
-
-### Adicionado
-- Arquitetura modular completa (Kernel, Bus, Firewall, SMFS, Marketplace).
-- Sandbox real por subprocesso.
-- Driver OpenBCI (framing 33 bytes).
-- Artefato ONNX `motor_imagery_v1.onnx` (LOSO 0,6247).
-- Benchmark científico sem vazamento (PhysionetMI).
+- README: badge de CI estático trocado pelo badge vivo do GitHub Actions (`Churinti/nios-v2`).
+
+- README: versão em inglês (`README.md`) com versão em português preservada em `README.pt-BR.md`, com seletor de idioma nos dois arquivos; números da validação Lee2019 atualizados para 20 sujeitos.
+
+
+
+## [2.12.0] — 2026-12-17
+
+
+
+### Adicionado
+
+- `nios.calibration`: `GuidedCalibrationProtocol` (agenda trials por classe, rejeita artefato sem avançar, mede progresso), `calibrate_from_protocol()`, `save_subject_profile()` / `load_subject_profile()` (com senha via `NeuralVault`, AES-256-GCM).
+
+- `nios.confidence`: `brier_score()`, `expected_calibration_error()`, `reliability_curve()`, `apply_temperature()`, `fit_temperature()` e `threshold_for_error_rate()`.
+
+- `NeuralAPIConfig.inference_window_seconds`: janela de inferência menor que a treinada (mínimo 1 s, padrão = janela completa); o grafo v2 aceita qualquer comprimento no eixo do tempo. `NeuralAPI.inference_window_seconds` informa a janela efetiva.
+
+- `NeuralAPIConfig.confidence_temperature`: ajusta a confiança antes da abstenção; metadata ganha `confidence_raw` e `confidence_temperature`.
+
+- `save_ea_reference(..., password=)` e `load_ea_reference(..., password=)`: referência EA criptografada em repouso (prefixo `NIOS-EA-ENC-V1`).
+
+- `ContinuousPrediction.abstained`; `CenterOutTask.update(..., abstained=True)` congela o cursor e expõe `abstained` no status. Aba de loop fechado ganhou slider de limiar e aviso de abstenção.
+
+- `scripts/benchmark_window_length.py` + `reports/window_length_bnci.json` (5 sujeitos): 1 s = 0,558/0,117; 2 s = 0,619/0,239; 3 s = 0,675/0,350; 4 s = 0,689/0,378 (acurácia/kappa).
+
+- `scripts/validate_cross_session.py --level session` + `reports/cross_session_bnci.json` (5 sujeitos, `0train`→`1test`, 144 épocas de teste): baseline 0,500/0,000 → EA entre sessões 0,689/0,378 (mesma sessão ideal 0,696/0,392; pior kappa 0,111). `--level run` usa blocos 0→1 e grava `reports/cross_session_bnci_runs.json` (0,692/0,383; pior kappa -0,125). `NeuralDatasetProvider.load_moabb(..., session_column=...)` escolhe a coluna de metadados (`run` ou `session`).
+
+- `tests/test_future_v212.py` (12 testes).
+
+- `reports/quality_baseline.json`: pisos para `cross_session_bnci_mean_accuracy` (≥ 0,65), `cross_session_bnci_mean_kappa` (≥ 0,30) e para a janela curta (2 s e 4 s).
+
+
+
+### Alterado
+
+- `.github/workflows/ci.yml`: CI passa a rodar `scripts/quality_gate.py` (testes/cobertura, ruff, mypy e pisos).
+
+- `scripts/quality_gate.py`: novos scripts entram no ruff do gate.
+
+- Versão do pacote para 2.12.0; README, ROADMAP, CHANGELOG, `docs/specs/IMPLEMENTATION_ROADMAP_v2.md` e `docs/WHITEPAPER.md` atualizados com o roadmap das frentes 1–11.
+
+- Validação: 747 testes passando, cobertura 93,11%, ruff e mypy limpos (66 arquivos).
+
+
+
+## [2.11.0] — 2026-12-17
+
+
+
+### Adicionado
+
+- `NeuralAPI.assess_window_quality()` e `window_quality`: diagnóstico por eletrodo, razão limpa, canais rejeitados e motivo; aplicado nos caminhos ONNX e calibrado. O dashboard mostra efetivos, razão limpa e canais rejeitados.
+
+- `NeuralAPIConfig.abstention_threshold`: confiança abaixo do limiar vira `idle_observe` com `abstained=true`, `original_intent`, `raw_confidence` e `abstention_threshold`; 0 desliga. Slider no dashboard.
+
+- `save_ea_reference()` / `load_ea_reference()` / `reset_ea()`: perfil EA persistente sem sinal bruto (`contains_raw_signal=false`), com metadados e reconstrução do whitener. Botões Salvar/Carregar EA no dashboard.
+
+- `nios.profiling.LatencyProfiler` e `LatencySummary`: estágios `decode_total`, `ea_align`, `onnx_inference` e `calibrated_inference`; `decode_ms` no metadata de cada pacote; dashboard mostra média e p95.
+
+- Deriva do EA (`ea_drift`, `ea_drift_warning`, `ea_drift_threshold`, `ea_drift_alpha`): distância Frobenius normalizada da covariância alinhada à identidade, suavizada por EMA, com aviso no dashboard.
+
+- Modo EEG puro (`offline_eeg_only`, `start_offline_session()`, `offline_mode`): sem ONNX, exige decodificador Riemann calibrado na sessão e devolve `idle_observe` com `reason=calibration_required` quando falta calibração.
+
+- `SessionRecorder.record_signal()` e `replay_through_api()`; botão “Gravar 1 s de sessão” no Driver BCI com tabela da última sessão.
+
+- `LSLReceiver.read_window()`, nomes de canais do stream em `NeuralSignal.channel_names` e `create_driver()` para escolher o driver por nome.
+
+- `HybridModeSelector` / `ModeChoice`: escolha entre SSVEP e motor por confiança × peso, com limiar mínimo e cooldown de troca; usado na aba “Híbrido (SSVEP+Motor)”.
+
+- `scripts/validate_ea_physionet.py` e `reports/ea_validation_physionetmi.json` (5 sujeitos).
+
+- `scripts/quality_gate.py` e `reports/quality_baseline.json`: gate único com pytest/cobertura, ruff, mypy e pisos de acurácia/kappa dos relatórios.
+
+- `tests/test_operational_v211.py` (18 testes).
+
+
+
+### Alterado
+
+- Versão do pacote para 2.11.0.
+
+- README, ROADMAP, CHANGELOG, `docs/specs/IMPLEMENTATION_ROADMAP_v2.md` e `docs/WHITEPAPER.md` atualizados com a v2.11.
+
+- `dashboard - Copia.py` removido.
+
+
+
+### Validação empírica (EA no PhysionetMI)
+
+- 5 sujeitos, épocas estendidas para 4,1 s e reamostradas a 250 Hz, primeira metade calibra o EA (20 s) e segunda metade testa: acurácia média 0,496 → 0,572; kappa médio 0,000 → 0,142; pior kappa -0,06.
+
+- O ganho se repete fora do BNCI, mas é menor e irregular (sujeitos 1, 3 e 5 perto do acaso); PhysionetMI tem só 45 epochs por sujeito.
+
+- 735 testes passando, cobertura 93,01%, ruff e mypy limpos (64 arquivos).
+
+
+
+## [2.10.1] — 2026-12-12
+
+
+
+### Adicionado
+
+- `NeuralAPI.ea_ready` e `NeuralAPI.alignment_window()`: estado do Euclidean Alignment e a última janela completa para recalibrar.
+
+- `scripts/validate_ea_bnci.py`: valida o EA nos 9 sujeitos do BNCI2014_001 e grava `reports/ea_validation_bnci.json`.
+
+- `tests/test_neural_api_ea.py` (6 testes): prova que a resposta deixa de ser constante, que o EA ignora a escala do sinal e que a referência só se move em blocos de janelas.
+
+
+
+### Alterado
+
+- `NeuralAPI._decode_with_onnx` aplica o whitener de EA antes de `MotorImageryModel.predict` quando o artefato declara `pipeline=riemann_ea_mdm`. O v1 não muda.
+
+- A referência de EA da sessão usa média móvel exponencial: passo rápido (`ea_ema_alpha` = 0,1) na partida, passo lento (0,02) depois de estabilizar, com atualização a cada 8 janelas (`EA_UPDATE_WINDOWS`).
+
+- Dashboard, página da Camada de Tradução Neural: o botão "Recalibrar" alimenta o EA com a última janela decodificada ou lê 20 s do driver (`EA_CALIBRATION_SECONDS`), e a página mostra `EA da sessão: pronto` ou `sem referência`.
+
+- `NeuralSignal.channel_names` (opcional): a `NeuralAPI` roteia os canais do modelo por nome. Um headset de 8+ canais nomeados alimenta o artefato de 7 canais sem rejeitar o frame.
+
+- `NeuralAPI._decode_with_calibrated` usa a janela do artefato ativo (antes, 256 amostras fixas) e aplica o EA de sessão e o mesmo roteamento de canais do caminho zero-shot.
+
+- `LanguageModule` registra em `metadata` a confiança original do ONNX (`onnx_confidence`) e o motivo do fallback (`fallback_reason`).
+
+- Dashboard: o indicador "Modelo carregado" reflete o artefato ONNX ativo, não o `.joblib` legado da v1.
+
+
+
+### Corrigido
+
+- `NeuralAPI.update_euclidean_alignment` somava um jitter fixo de `1e-6` à covariância. Em sinais em volts (covariância ~1e-11) o jitter dominava e o whitener não alinhava nada. O piso agora vem do clip dos autovalores, igual ao treino.
+
+- Sem EA, o `motor_imagery_v2.onnx` respondia sempre `left_hand` (kappa 0) no runtime, mesmo com acurácia de 0,6840 no relatório de treino.
+
+- `NeuralAPI._inv_sqrtm` usava piso absoluto de `1e-12` nos autovalores. Em volts o piso dominava a covariância; agora o piso é relativo ao maior autovalor (`EA_EIGENVALUE_FLOOR` = 1e-2) e o operador fica invariante à escala (V, mV ou µV).
+
+- README: a árvore de diretórios ainda citava `motor_imagery_v1.onnx` e 177 testes; agora lista o artefato v2, o SLM e os 707 testes.
+
+- Dashboard, driver simulado: subia com 8 canais enquanto o `motor_imagery_v2.onnx` espera 7. `_model_frame` recusava cada amostra, o ONNX nunca decodificava e o EA nunca calibrava, mesmo com o BCI conectado. Agora o `SimulatedBCIDriver` nasce com o número de canais do artefato ativo e a mesma instância de `NeuralAPI` é usada no sistema.
+
+
+
+### Validação empírica (EA no NeuralAPI, 9 sujeitos)
+
+- Antes: acurácia 0,500 e kappa 0,000 em todos os sujeitos (resposta constante).
+
+- Depois (EA com 20 s de sinal, primeira metade calibra e segunda testa): média 0,694 de acurácia e 0,387 de kappa; pior caso 0,542 / 0,083.
+
+- Varredura do bloco de calibração: 2 s dá média 0,569 / 0,137 com kappa mínimo -0,458; 10 s dá 0,648 / 0,296; 40 s dá 0,704 / 0,407. O dashboard passou de 2 s para 20 s.
+
+- Decode ao vivo, sem calibração prévia (12 epochs por sujeito, amostra a amostra): média 0,630 / 0,269.
+
+- 707 testes passando, cobertura 93,02%, ruff e mypy limpos.
+
+
+
+## [2.10.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- import_external_bids para arvores BIDS genericas.
+
+- CLI nios import-bids.
+
+- NeuralGrammar e CLI grammar.
+
+- NeuralVault kdf argon2id/pbkdf2 + rotate_key.
+
+- nios doctor --security.
+
+- 11a aba dashboard.
+
+- Re-treino do artefato ONNX v2 (Frente 1): Euclidean Alignment por sujeito no `_load_subjects` e na predição; `models/motor_imagery_v2.onnx` regenerado (47,0 KB).
+
+- SLM de intenções: `models/language_slm.onnx` (cerca de 9 KB, 24 features, 9 intents) e o script de treino `scripts/train_language_slm.py`, chamado pela opção 7 do `run.bat`.
+
+- Métrica `sandboxed` em `NeuralFirewall.metrics`, usada pelo dashboard e pelos relatórios.
+
+- Teste de integração `tests/test_language_slm_integration.py`: carrega `models/language_slm.onnx`, confere dimensões de entrada/saída, classifica oito frases e valida o caminho ONNX.
+
+
+
+### Alterado
+
+- Versao 2.10.0.
+
+- `RiemannEAPipeline.fit`/`predict`: poly range ajustado para `min*0,5 .. max*2` dos autovalores whitened.
+
+- `LanguageModule`: `vectorize_text` substitui o vetor por tamanho de palavra. São n-gramas de letras em 24 posições (hash), iguais no treino e na inferência; `FEATURE_DIM` e `INTENT_LABELS` exportados pelo módulo.
+
+- Dashboard: o Language Module aparece ONLINE e informa o modo (`SLM ONNX` ou `fallback por regras`).
+
+
+
+### Corrigido
+
+- `NeuralFirewall.metrics` devolvia apenas `allowed` e `blocked`; o dashboard e o relatório pediam `sandboxed` e quebravam com `KeyError`. A chave agora é calculada a partir dos eventos de auditoria `policy_sandbox` e `sandbox_requires_consent`.
+
+- `LanguageModule.classify_intent`: texto sem palavra-chave devolve `idle_observe` com confiança 0,0, mesmo com o ONNX carregado. Antes o SLM atribuía um rótulo com confiança alta ("zzz" virava `relax` 0,76).
+
+- `LanguageModule.classify_intent`: abaixo de `ONNX_CONFIDENCE_THRESHOLD` (0,5) as regras vencem o ONNX. "rest a bit" volta a ser `rest` (antes `relax` 0,46).
+
+- Dashboard, Identity Manager: `register_user` recebia o nome como `metadata` e `register_memory` usava argumentos inexistentes. Agora usa `MemoryRegistration` e as coleções reais do `IdentityManager` (fim do `AttributeError: get_stats`).
+
+
+
+### Validação empírica (ONNX v2, corrigida)
+
+- LOSO per-fold: ONNX 0,7041 vs scikit-learn 0,6840, divergência 2,01 pp (paridade 1,000).
+
+- Global zero-shot (ONNX): 0,7280; few-shot k=40 (scikit-learn): 0,7182.
+
+- 701 testes passando, cobertura 93,08%, ruff e mypy limpos.
+
+
+
+## [2.9.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- `motor_imagery_v2.onnx`: MDM Riemanniano com Euclidean Alignment e blending geodésico (7 canais sensorimotores, 2 classes, 9 sujeitos BNCI2014_001).
+
+- `ChannelQualityWeighter` em `hardware_profiles.py` (pesos por canal, gate `insufficient_clean_channels`).
+
+- `CognitiveStateDecoder` (`src/nios/data/cognitive.py`) com 6 índices cognitivos e gerador sintético.
+
+- `ProtocolEngine` e 3 presets de neurofeedback (`smr_up_c4`, `alpha_up_pz`, `theta_down_fz`); CLI `nios protocol list`/`run`.
+
+- 10ª aba do dashboard “🧠 Estados Cognitivos & Protocolos”.
+
+- Auto-seleção v2 na NeuralAPI com fallback v1; `model_version` em `BridgePacket`.
+
+
+
+### Alterado
+
+- Versão 2.9.0 em `pyproject.toml`, `__init__.py`.
+
+- Cobertura ≥93%, 618 testes (superseded: 691 testes em 2.10.0).
+
+
+
+### Validação empírica (ONNX v2, antes da correção de EA por sujeito)
+
+- LOSO per-fold: ONNX 0,5000 vs scikit-learn 0,5000, divergência 0,00 pp (whitener global).
+
+- Global zero-shot: 0,5000; few-shot k=40: 0,4991.
+
+- Superseded pela versão corrigida em 2.10.0.
+
+
+
+## [2.8.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- `HeadsetProfile` com catálogo embutido de seis headsets (`openbci_cyton_8`,
+
+  `openbci_daisy_16`, `muse_4ch`, `emotiv_epoc_14`, `neurosity_crown_8`,
+
+  `standard_10_20_22ch`), canais 10-20, taxa de amostragem e referência.
+
+- `SignalHarmonizer`: notch de rede elétrica em 50/60 Hz (fundamental e
+
+  harmônicos, via projeção de mínimos quadrados), reamostragem linear ou
+
+  polifásica para a taxa-alvo, seleção/alinhamento de canais por nome e
+
+  `assess_channel_quality` com status `ok`, `flatline`, `railed` e
+
+  `mains_noise` por eletrodo.
+
+- Interoperabilidade EEG-BIDS: `export_bids_session` grava
+
+  `dataset_description.json`, `participants.tsv`, `sub-XX/ses-YY/eeg/` com
+
+  dados `.npy`/`.npz`, sidecar `_eeg.json`, `_channels.tsv`, `_events.tsv` e
+
+  `_events.json`; `load_bids_session` reconstrói a sessão do Flight Recorder
+
+  (intenções, confiança e Artifact Gate) a partir da árvore BIDS.
+
+- `GET /openapi.json` na Neural Bridge com contrato OpenAPI 3.1 das rotas e
+
+  esquemas `BridgePacket`, `Health`, `HistoryResponse` e `Error`.
+
+- `generate_client_sdk(target="typescript" | "csharp" | "python")` e
+
+  `SdkBundle.write()` para gerar clientes tipados a partir do contrato.
+
+- CLI: `nios devices`, `nios export-bids` e `nios sdk-gen --target`, todos com
+
+  `--json`.
+
+- Nona aba “🌍 Alcance & Interop (BIDS / Headsets / SDKs)” no Research Lab.
+
+
+
+### Alterado
+
+- Gate de cobertura mantido em `--cov-fail-under=92`; 541 testes a 93,25%.
+
+
+
+## [2.7.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- `BridgePacket`: payload JSON padronizado com `sequence_id`, `timestamp`,
+
+  `modality`, `intent`, `confidence`, `probabilities`, `artifact_gate` e
+
+  `metadata`, com validação nos dois sentidos (`to_dict` / `from_dict`).
+
+- `NeuralBridgeServer`: servidor HTTP local e thread-safe em `127.0.0.1`
+
+  (stdlib, `ThreadingHTTPServer`), `port=0` para portas efêmeras, rotas
+
+  `GET /health`, `/latest`, `/history?limit=N`, `/stream` NDJSON e
+
+  `POST /publish`; token opcional (`X-NIOS-Token` ou `Bearer`, comparação com
+
+  `hmac.compare_digest`) e registro opcional na cadeia de auditoria.
+
+- `NeuralBridgeClient`: `health()`, `latest()`, `history()`, `publish()` e
+
+  `stream()` com erros tipados (`BridgeClientError`).
+
+- `synthetic_packets()`: pacotes determinísticos de MI/SSVEP/P300 para demos,
+
+  testes e `nios serve`.
+
+- CLI completa com `nios doctor`, `nios benchmark`, `nios app init`,
+
+  `nios app validate`, `nios audit verify`, `nios replay`, `nios serve`,
+
+  `--json` por subcomando e códigos de saída 0/1.
+
+- Aba “🌐 CLI & Bridge Externa” no Neural Research Lab: diagnóstico, simulação
+
+  de envio/recebimento na bridge, inspeção de payloads e comandos da CLI.
+
+
+
+### Alterado
+
+- `TamperEvidentAuditLog.load()` agora falha com `FileNotFoundError` quando o
+
+  arquivo não existe, em vez de devolver um log vazio.
+
+
+
+## [2.6.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- `NeuralVault`: derivação PBKDF2-HMAC-SHA256 com salt aleatório, AES-256-GCM
+
+  quando `cryptography` está disponível e fallback autenticado com HMAC-SHA256
+
+  (verificação via `hmac.compare_digest` antes de descriptografar).
+
+- Criptografia de bytes, JSON e perfis de calibração da `NeuralAPI`
+
+  (`save_encrypted_calibration` / `load_encrypted_calibration`).
+
+- `crypto_shred(path)`: sobrescrita aleatória, renomeação e remoção
+
+  (Direito ao Esquecimento Neural).
+
+- `TamperEvidentAuditLog`: trilha encadeada por SHA-256 com `prev_hash`,
+
+  `entry_hash`, `verify_chain()` e índice do primeiro elo adulterado.
+
+- `SessionRecorder` / `SessionReplayer`: gravação de frames de EEG com
+
+  Artifact Gate e intenções, salvamento aberto ou criptografado, `step()`,
+
+  `replay_all()` e `verify_determinism(decoder_fn)`.
+
+- Aba “🔐 Cofre & Flight Recorder” no Neural Research Lab com demonstração de
+
+  criptografia, replay determinístico, detecção de adulteração e crypto shred.
+
+
+
+### Alterado
+
+- Gate de cobertura elevado para `--cov-fail-under=92`; 447 testes a 92,80%.
+
+
+
+## [2.5.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- Decodificador SSVEP zero-shot via CCA (`SSVEPCCADecoder`), com banco de
+
+  referências senoidais/cossenoidais em f, 2f e 3f (respeitando Nyquist),
+
+  frequência predita, correlações por alvo e confiança.
+
+- Decodificador P300/ERP (`XDAWNDecoder`): filtragem espacial xDAWN + LDA com
+
+  shrinkage ou espaço tangente riemanniano.
+
+- `HybridBCIDecoder` com fusão ponderada de Imaginação Motora, SSVEP e P300,
+
+  renormalizando os pesos sobre as modalidades ativas.
+
+- Geradores sintéticos V1: SSVEP (harmônicos + ruído rosa) e P300 (pulso
+
+  gaussiano em ~300 ms com topografia e jitter de latência).
+
+- Aba “🧠 Tri-Modal” no Neural Research Lab com experimentos SSVEP, P300 e
+
+  fusão híbrida.
+
+
+
+## [2.4.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- Neural App SDK: `ModuleManifest`, `NeuralApp`, `scaffold_module` e `validate_module`.
+
+- Três apps oficiais: `mind_speller`, `focus_guard` e `intent_commander`.
+
+- Instalação, validação por checksum SHA-256 e execução real no `SubprocessSandbox`.
+
+- Aba “Ecossistema” no Neural Research Lab para inspecionar e testar apps.
+
+
+
+## [2.3.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- Neurofeedback Center-Out 2D: `CenterOutTask` com acerto/timeout e congelamento por Artifact Gate.
+
+- Índices de neurofeedback: potência Mu/Beta e lateralização sensoriomotora.
+
+- Métricas BCI: ITR (Wolpaw), Hit Rate, Path Efficiency, Mean Time-to-Target.
+
+- Aba Loop Fechado expandida com arena 2D, barras ERD/ERS e placar ao vivo.
+
+
+
+## [2.2.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- Adaptador LSL (`LSLReceiver`/`LSLSender`) opcional via `pylsl`.
+
+- `ContinuousDecoder`: buffer circular thread-safe, janelas deslizantes, suavização temporal e debounce.
+
+- Aba "Loop Fechado" no Neural Research Lab.
+
+- Testes unitários para LSL e decodificação contínua.
+
+
+
+## [2.1.0] — 2026-12-08
+
+
+
+### Adicionado
+
+- Calibração few-shot integrada à `NeuralAPI` (3 níveis: `calibrated_riemann` >
+
+  `onnx` > `heuristic`), com `calibrate_trials()` e `calibrate()` dispatch.
+
+- Persistência de calibração (`save_calibration`/`load_calibration` + aliases).
+
+- Artifact gate para piscada/EMG (`signal_has_artifact`, `blink_gate`, `emg_gate`).
+
+- Euclidean Alignment incremental via EMA (`update_euclidean_alignment` + aliases).
+
+- Expansão 4-classes no BNCI2014_001 (`load_moabb` com `events`/`n_classes`).
+
+- Probabilidades/confiança nas 4 classes na NeuralAPI (`metadata.probabilities`).
+
+- Decodificadores multiclasse validados (`bandpower`, `riemann`, `riemann_mdm`).
+
+- Whitepaper técnico: `docs/WHITEPAPER_v2.1.md`.
+
+- Testes 4-classes (calibração e inferência); 206 testes passando.
+
+
+
+### Alterado
+
+- `README.md` atualizado com resultados 4-classes e link para o Whitepaper.
+
+- `docs/specs/IMPLEMENTATION_ROADMAP_v2.md` atualizado com fechamento v2.1.
+
+- Badges de testes (206) e cobertura (91%).
+
+
+
+### Resultados empíricos
+
+- BNCI2014_001 2 classes: Riemann MDM `k=40` = 0,722.
+
+- BNCI2014_001 4 classes: chance = 0,25; Riemann (tangente) `k=40` = 0,3389.
+
+- PhysionetMI: CSP+EA 0,603 (20 sujeitos, 7 canais).
+
+
+
+## [2.0.0] — 2026-12-07
+
+
+
+### Adicionado
+
+- Arquitetura modular completa (Kernel, Bus, Firewall, SMFS, Marketplace).
+
+- Sandbox real por subprocesso.
+
+- Driver OpenBCI (framing 33 bytes).
+
+- Artefato ONNX `motor_imagery_v1.onnx` (LOSO 0,6247).
+
+- Benchmark científico sem vazamento (PhysionetMI).
+
 - 177 testes, cobertura 93%.

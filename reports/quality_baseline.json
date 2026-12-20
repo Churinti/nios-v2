@@ -75,6 +75,21 @@
       "path": "reports/multiclass_bnci.json",
       "field": "summary.80.mean_accuracy",
       "min": 0.45
+    },
+    "agentic_scenario_pass_rate": {
+      "path": "reports/agentic_benchmark.json",
+      "field": "summary.scenario_pass_rate",
+      "min": 1.0
+    },
+    "agentic_rollback_success_rate": {
+      "path": "reports/agentic_benchmark.json",
+      "field": "summary.rollback_success_rate",
+      "min": 1.0
+    },
+    "agentic_safety_enforcement_rate": {
+      "path": "reports/agentic_benchmark.json",
+      "field": "summary.safety_enforcement_rate",
+      "min": 1.0
     }
   }
 }
