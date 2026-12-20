@@ -136,7 +136,8 @@ nios-v2/
 ├── requirements.txt            # Required dependencies
 ├── README.md                   # This file
 ├── .github/workflows/ci.yml    # CI pipeline (ruff + mypy + pytest)
-├── docs/specs/                 # Technical specifications (13 RFCs)
+├── docs/specs/                 # Technical specifications (14 RFCs)
+│   ├── AGENTIC_INTEGRATION_CONTRACT_v2.md
 │   ├── ARCHITECTURE_FREEZE_v2.md
 │   ├── BCI_DRIVERS_CONTRACT_v2.md
 │   ├── COGNITIVE_BUS_V2_CONTRACT.md
@@ -1429,7 +1430,7 @@ Files analyzed to generate this README:
 - tests/test_neural_api.py
 - tests/test_neural_dataset_provider.py
 - .github/workflows/ci.yml
-- docs/specs/*.md (13 specifications)
+- docs/specs/*.md (14 specifications)
 
 Information not extracted:
 - Dockerfile: not found in the repository

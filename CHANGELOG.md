@@ -13,6 +13,7 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Documentado o Threat Model do sandbox do Marketplace em `docs/THREAT_MODEL.md` (o que o `SubprocessSandbox` garante e o que não garante; micro-containers para código não confiável em produção).
 
 ### Adicionado
+- RFC-NIOS-0002 — `docs/specs/AGENTIC_INTEGRATION_CONTRACT_v2.md`: contrato de integração agêntica para a v2.15 (Agentic Core, Adaptive Autonomy Engine, adaptadores, BiologicalRecoveryManager, trajetória no Flight Recorder e benchmark em `reports/agentic_benchmark.json`) com decisões de arquitetura, contratos de dados e critérios de aceitação executáveis da Fase 2.
 - Arena Center-Out 2D renderizada em SVG inline no Neural Research Lab (alvo, cursor, trilha, estados HIT/TIMEOUT/FROZEN e rótulos das direções).
 - `STIMULATION_SAFETY_LOCK` exportado em `nios`.
 
