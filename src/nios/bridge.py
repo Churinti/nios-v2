@@ -574,7 +574,7 @@ class NeuralBridgeClient:
             headers={**self._headers(), "Accept": "application/x-ndjson"},
         )
         try:
-            response = urlopen(request, timeout=None)  # noqa: S310
+            response = urlopen(request, timeout=self.timeout)  # noqa: S310
         except (HTTPError, URLError) as exc:
             error = f"stream failed: {exc}"
             raise BridgeClientError(error) from exc
@@ -588,6 +588,9 @@ class NeuralBridgeClient:
                 received += 1
                 if limit is not None and received >= limit:
                     break
+        except (TimeoutError, OSError) as exc:
+            error = f"stream timed out or disconnected: {exc}"
+            raise BridgeClientError(error) from exc
         finally:
             response.close()
 
@@ -1038,7 +1041,7 @@ class NiosBridgeClient:
 
     def stream(self, limit: int | None = None) -> Iterator[dict[str, Any]]:
         request = Request(self.base_url + "/stream", headers=self._headers())
-        response = urlopen(request, timeout=None)
+        response = urlopen(request, timeout=self.timeout)
         received = 0
         try:
             for line in response:
@@ -1047,6 +1050,8 @@ class NiosBridgeClient:
                     received += 1
                     if limit is not None and received >= limit:
                         break
+        except (TimeoutError, OSError) as exc:
+            raise RuntimeError(f"stream timed out or disconnected: {exc}") from exc
         finally:
             response.close()
 '''

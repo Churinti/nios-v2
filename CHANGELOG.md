@@ -32,6 +32,16 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Trajetória agêntica em `SessionRecording.metadata["agentic_trajectory"]` (sem EEG bruto, segredos redigidos) e publicação de resposta em `CognitiveDomain.COMMUNICATION`; novos domínios `CognitiveDomain.SYSTEM` e `COMMUNICATION`.
 - Benchmark agêntico: `scripts/run_agentic_benchmark.py` e `reports/agentic_benchmark.json` (schema `nios-agentic-benchmark`, 13 cenários, `safety_violations == 0`); pisos no `reports/quality_baseline.json` para `scenario_pass_rate`, `rollback_success_rate` e `safety_enforcement_rate` >= 1.0. Testes em `tests/test_agentic_*.py`.
 
+### Corrigido (auditoria de código 2026-12-20)
+- `scripts/benchmark_blended_lee2019.py`: removida a linha solta `EOF` no fim do arquivo (F821 / `NameError` ao executar) e o import `math` não usado.
+- `NeuralBridgeClient.stream()` e o template Python do SDK agora usam `timeout=self.timeout` (stream não fica preso indefinidamente) e convertem `TimeoutError`/`OSError` em erro de bridge/stream; resposta continua fechada em `finally`.
+- `run.bat`: menu corrigido para não apontar para arquivos inexistentes — opção 4 chama `scripts/demo_meta_bci.py` (demo sintética) e opção 6 chama `scripts/train_motor_imagery_v2_onnx.py`; validação de código inclui `scripts/` e `dashboard.py`.
+- `requirements.txt` alinhado ao `pyproject.toml` (adicionados `scipy`, `pyriemann`, `keyring` e faixas de versão do numpy/scikit-learn).
+- `nios doctor --security --json`: saída do `pip-audit` vai para `stderr` (não quebra o JSON) e o comando tem timeout de 60 s; no modo texto a saída continua no stdout.
+- `AutonomyPolicy.__post_init__` e `grammar._now`, `data/erp.py`, `security/vault.py`: invariantes de runtime sem `assert`, para não sumirem com `python -O`.
+- Qualidade: gate agora roda `ruff check src tests scripts dashboard.py` (antes cobria só 4 scripts e ignorava o dashboard); config ruff sem chaves duplicadas/depreciadas (`[tool.ruff.lint]`/`[tool.ruff.lint.isort]`). Lint dos scripts de benchmark/demo e do dashboard corrigido ou justificado em `per-file-ignores`.
+- README.md e README.pt-BR.md: contagens de testes atualizadas (893 testes); workflows do GitHub Actions fixados por SHA de commit e CI semanal instala `.[dev,science]` (MOABB com a faixa do `pyproject.toml`).
+
 ## [2.14.0] — 2026-12-19
 
 ### Adicionado

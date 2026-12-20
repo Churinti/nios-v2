@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-
-from nios.data.motor_imagery import RiemannEAPipeline, MotorImageryModel
-from nios.data.riemann_onnx import export_riemann_onnx
 import train_motor_imagery_v2_onnx as _tm
+
+from nios.data.motor_imagery import MotorImageryModel, RiemannEAPipeline
+from nios.data.riemann_onnx import export_riemann_onnx
 
 _load_subjects = _tm._load_subjects
 LABELS = _tm.LABELS
@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--k", type=int, default=K_CALIB)
     args = parser.parse_args(argv)
 
-    epoch_batches, label_batches, groups, meta = _load_subjects(args.subjects, args.channels)
+    epoch_batches, label_batches, _groups, meta = _load_subjects(args.subjects, args.channels)
     sr = float(meta["sampling_rate"])
     ws = float(meta["window_seconds"])
     n = len(epoch_batches)
@@ -111,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
                     "zero_shot_acc": zs_acc,
                     "few_shot_acc_k": k,
                     "few_shot_acc": cal_acc,
-                    "n_test": int(len(test_epochs)),
+                    "n_test": len(test_epochs),
                 }
             )
             print(

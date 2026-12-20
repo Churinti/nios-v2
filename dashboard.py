@@ -18,7 +18,7 @@ Os componentes são criados uma única vez por processo (``st.cache_resource``),
 portanto sobrevivem a recarregamentos do navegador.
 """
 
-# ruff: noqa: E402  (o sys.path precisa ser ajustado antes dos imports de `nios`)
+# ruff: noqa: E402, RUF001  (sys.path antes dos imports de `nios`; emojis da UI)
 from __future__ import annotations
 
 import csv
@@ -608,7 +608,9 @@ def page_firewall(s: System) -> None:
             left, right = st.columns(2)
             with left:
                 if confirm_button("🗑️ Limpar Log de Auditoria", key="fw_clear_audit"):
-                    if run_action("Limpar auditoria", s.firewall.clear_audit_log, "Auditoria limpa"):
+                    if run_action(
+                        "Limpar auditoria", s.firewall.clear_audit_log, "Auditoria limpa"
+                    ):
                         st.rerun()
             with right:
                 intact = s.firewall.verify_audit_integrity()
@@ -768,7 +770,10 @@ def page_memory(s: System) -> None:
                     results = [r for r in results if needle in str(r.content).lower()]
                 if results:
                     st.dataframe(
-                        [{"Domínio": r.domain, "Fonte": r.source, "Conteúdo": r.content} for r in results],
+                        [
+                            {"Domínio": r.domain, "Fonte": r.source, "Conteúdo": r.content}
+                            for r in results
+                        ],
                         hide_index=True,
                         **STRETCH,
                     )
@@ -1075,7 +1080,7 @@ def page_bci(s: System) -> None:
     _render_bci_lsl(s)
 
 
-def _render_bci_lsl(s: System) -> None:  # noqa: PLR0912, PLR0915
+def _render_bci_lsl(s: System) -> None:
     st.markdown("Receba sinal de qualquer stream LSL na rede local.")
 
     receiver: LSLReceiver | None = st.session_state.get("_lsl_receiver")
@@ -1227,7 +1232,7 @@ def _render_bci_lsl(s: System) -> None:  # noqa: PLR0912, PLR0915
             st.caption("Replay determinístico também via `nios replay <arquivo>`.")
 
 
-def _render_bci_simulated(s: System) -> None:  # noqa: PLR0912, PLR0915
+def _render_bci_simulated(s: System) -> None:
     pass
 
     connected = bci_connected(s)
@@ -1378,7 +1383,8 @@ def page_simulator(s: System) -> None:
                 else:
                     add_alert(
                         "SUCCESS",
-                        f"Lote de {batch} pacote(s): {allowed} autorizado(s), {blocked} bloqueado(s)",
+                        f"Lote de {batch} pacote(s): {allowed} autorizado(s), "
+                        f"{blocked} bloqueado(s)",
                     )
                     st.rerun()
 
@@ -1398,7 +1404,7 @@ def page_research_lab(_: System) -> None:
     render()
 
 
-def page_meta_scheduler(s: System) -> None:  # noqa: PLR0915
+def page_meta_scheduler(s: System) -> None:
     """Widget do Meta-Escalonador de Decodificadores (v2.13)."""
     try:
         from nios.labs.research_lab import render_meta_scheduler_tab  # noqa: PLC0415

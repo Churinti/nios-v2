@@ -13,28 +13,27 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-          pip install "moabb>=1.1.0"
+          pip install -e ".[dev,science]"
 
       - name: Cache MOABB BNCI2014_001
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/mne_data/NEMAR/nm000139
           key: moabb-bnci2014_001-v1
           restore-keys: moabb-bnci2014_001-
 
       - name: Cache MOABB Lee2019_MI
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/mne_data/NEMAR/nm000338
           key: moabb-lee2019_mi-v1

@@ -150,10 +150,8 @@ def main(argv: list[str] | None = None) -> int:
                     "check",
                     "src",
                     "tests",
-                    "scripts/benchmark_window_length.py",
-                    "scripts/quality_gate.py",
-                    "scripts/validate_cross_session.py",
-                    "scripts/validate_ea_physionet.py",
+                    "scripts",
+                    "dashboard.py",
                 ]
             )
         )

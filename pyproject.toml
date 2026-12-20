@@ -77,8 +77,6 @@ nios = "nios.cli:main"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-select = ["E", "F", "S", "N", "I", "B", "C4", "UP", "PL", "RUF", "TRY"]
-ignore = ["S101", "S311"]
 
 [tool.ruff.lint]
 select = ["E", "F", "S", "N", "I", "B", "C4", "UP", "PL", "RUF", "TRY"]
@@ -96,7 +94,7 @@ ignore = ["S101", "S311"]
 "tests/test_neural_api_v29.py" = ["PLC0415", "PLR2004", "E501"]
 "tests/test_protocols_v29.py" = ["PLC0415", "PLR2004", "E501"]
 "tests/test_riemann_onnx_v29.py" = ["PLC0415", "PLR2004", "E501"]
-"scripts/train_motor_imagery_v2_onnx.py" = ["I001", "N806", "RUF046", "RUF059", "PLC0415"]
+"scripts/train_motor_imagery_v2_onnx.py" = ["I001", "N806", "RUF046", "RUF059", "PLC0415", "E501"]
 "tests/test_interop.py" = ["PLR2004", "S105"]
 "tests/test_operational_v211.py" = ["PLR2004", "E501"]
 "tests/test_research_lab_hybrid.py" = ["E501"]
@@ -104,9 +102,18 @@ ignore = ["S101", "S311"]
 "scripts/generate_intent_dataset.py" = ["E501", "PLR0913", "PLR0912", "RUF100"]
 "scripts/experiment_intent_offline.py" = ["E501", "PLR0912", "PLR0915", "PLR0913"]
 "scripts/train_language_slm_v2.py" = ["PLC0415"]
+"scripts/benchmark_blended_lee2019.py" = ["PLR2004", "PLR0912"]
+"scripts/benchmark_onnx_v2_global.py" = ["PLR0915", "N806", "PLC0415", "E501"]
+"scripts/benchmark_onnx_v2_loso.py" = ["N806", "E501"]
+"scripts/demo_assistive_speller.py" = ["PLC0415", "PLR2004"]
+"scripts/demo_meta_bci.py" = ["E501"]
+"scripts/_exp_ea.py" = ["E402", "N806", "PLC0415"]
+"scripts/_exp_mdm2.py" = ["N803", "N806", "E501"]
 "tests/test_agentic_*.py" = ["PLR2004", "E501", "S105", "S106", "TRY003", "PLC0415"]
+# Páginas Streamlit são longas por natureza (renderização sequencial de UI).
+"dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
 
-[tool.ruff.isort]
+[tool.ruff.lint.isort]
 known-first-party = ["nios"]
 
 [tool.mypy]

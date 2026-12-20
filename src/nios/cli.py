@@ -167,12 +167,24 @@ def _run_doctor(args: argparse.Namespace) -> int:
         import shutil  # noqa: PLC0415
         import subprocess  # noqa: PLC0415
         if shutil.which("pip-audit"):
-            proc = subprocess.run(["pip-audit"], capture_output=True, text=True, check=False)  # noqa: S607
-            print(proc.stdout)
-            if proc.returncode != 0:
-                print(proc.stderr)
+            try:
+                proc = subprocess.run(
+                    ["pip-audit"],  # noqa: S607 - resolved via shutil.which above
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=60,
+                )
+            except subprocess.TimeoutExpired:
+                print("pip-audit timed out after 60s", file=sys.stderr)
+            else:
+                # Em --json a saída extra vai para stderr para não quebrar o JSON.
+                output = sys.stderr if args.json else sys.stdout
+                print(proc.stdout, file=output)
+                if proc.returncode != 0:
+                    print(proc.stderr, file=sys.stderr)
         else:
-            print("pip-audit not installed; skipping")
+            print("pip-audit not installed; skipping", file=sys.stderr)
     if args.json:
         _print_json(report)
     else:

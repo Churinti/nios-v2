@@ -61,8 +61,10 @@ class NeuralGrammar:
         self._rules.append(rule)
 
     def _now(self) -> float:
-        assert self.clock is not None
-        return float(self.clock())
+        clock = self.clock
+        if clock is None:
+            return time.monotonic()
+        return float(clock())
 
     def push(self, intent: str) -> GrammarMatch | None:  # noqa: PLR0912
         now = self._now()

@@ -173,9 +173,9 @@ goto :EOF
 echo   [1] Instalar dependencias
 echo   [2] Rodar testes (pytest)
 echo   [3] Validar codigo (ruff + mypy)
-echo   [4] Rodar simulador
+echo   [4] Rodar demo sintetica (Meta-BCI)
 echo   [5] Iniciar Dashboard Streamlit
-echo   [6] Treinar modelo Neural Decoder
+echo   [6] Treinar modelo Motor Imagery v2
 echo   [7] Treinar modelo SLM
 echo   [8] Status do sistema
 echo   [9] Limpar cache Python
@@ -244,7 +244,7 @@ call :TITULO "VALIDACAO DE CODIGO (ruff + mypy)"
 set "FALHOU=0"
 
 call :LOG "INFO" "Validando codigo com ruff..."
-python -m ruff check src/ tests/
+python -m ruff check src/ tests/ scripts/ dashboard.py
 if errorlevel 1 (
     set "FALHOU=1"
     call :LOG "ERRO" "Ruff encontrou problemas."
@@ -276,20 +276,20 @@ goto :EOF
 ::============================================================
 :RUN_SIMULATOR
 ::============================================================
-call :TITULO "SIMULADOR NEURAL AVANCADO"
-call :LOG "INFO" "Iniciando simulador neural..."
-python simulador/simulador_basico.py
+call :TITULO "DEMO SINTETICA META-BCI"
+call :LOG "INFO" "Iniciando demo sintetica..."
+python scripts/demo_meta_bci.py
 if errorlevel 1 (
     set "RC=1"
-    call :LOG "ERRO" "Falha ao executar simulador."
+    call :LOG "ERRO" "Falha ao executar demo sintetica."
     echo.
-    echo [ERRO] Falha ao executar simulador.
+    echo [ERRO] Falha ao executar demo sintetica.
     call :PAUSAR
     goto :EOF
 )
-call :LOG "INFO" "Simulador executado com sucesso."
+call :LOG "INFO" "Demo sintetica executada com sucesso."
 echo.
-echo [OK] Simulador executado com sucesso.
+echo [OK] Demo sintetica executada com sucesso.
 call :PAUSAR
 goto :EOF
 
@@ -318,20 +318,20 @@ goto :EOF
 ::============================================================
 :TRAIN_NEURAL
 ::============================================================
-call :TITULO "TREINAMENTO MODELO NEURAL DECODER"
-call :LOG "INFO" "Treinando modelo Neural Decoder..."
-python scripts/train_neural_decoder.py
+call :TITULO "TREINAMENTO MODELO MOTOR IMAGERY V2"
+call :LOG "INFO" "Treinando modelo Motor Imagery v2..."
+python scripts/train_motor_imagery_v2_onnx.py
 if errorlevel 1 (
     set "RC=1"
-    call :LOG "ERRO" "Falha no treinamento do Neural Decoder."
+    call :LOG "ERRO" "Falha no treinamento do Motor Imagery v2."
     echo.
-    echo [ERRO] Falha no treinamento.
+    echo [ERRO] Falha no treinamento do Motor Imagery v2.
     call :PAUSAR
     goto :EOF
 )
-call :LOG "INFO" "Modelo Neural Decoder treinado com sucesso."
+call :LOG "INFO" "Modelo Motor Imagery v2 treinado com sucesso."
 echo.
-echo [OK] Modelo Neural Decoder treinado com sucesso.
+echo [OK] Modelo Motor Imagery v2 treinado com sucesso.
 call :PAUSAR
 goto :EOF
 

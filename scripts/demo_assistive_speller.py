@@ -22,8 +22,7 @@ if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
 import nios.drivers.lsl as lsl_mod  # noqa: E402
-
-from nios.drivers.lsl import LSLMockOutlet, LSLReceiver, make_mock_pylsl  # noqa: E402
+from nios.drivers.lsl import LSLMockOutlet, LSLReceiver  # noqa: E402
 
 mock_outlet = LSLMockOutlet(
     n_channels=7, sample_rate=250.0, chunk_size=10, n_samples=2000, loop=True, seed=7
@@ -31,7 +30,7 @@ mock_outlet = LSLMockOutlet(
 lsl_mod.pylsl = mock_outlet.as_pylsl_mock()
 
 from nios.marketplace.builtin_apps import get_builtin_app  # noqa: E402
-from nios.types import CognitivePacket, CognitiveDomain, ConsentLevel  # noqa: E402
+from nios.types import CognitiveDomain, CognitivePacket, ConsentLevel  # noqa: E402
 
 STEPS = 20
 WINDOW = 64
@@ -78,7 +77,7 @@ def main() -> None:
             if char == TARGET_TEXT[min(len(selected_chars) - 1, len(TARGET_TEXT) - 1)]:
                 hits += 1
         print(
-            f"passo {step:02d} | intent={intent:10s} select={str(select):5s} "
+            f"passo {step:02d} | intent={intent:10s} select={select!s:5s} "
             f"char={char} pos={position} blocked={payload.get('blocked', False)}"
         )
         time.sleep(0.05)

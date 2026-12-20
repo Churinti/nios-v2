@@ -1,11 +1,14 @@
 from __future__ import annotations
+
 import sys
 from pathlib import Path
+
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import train_motor_imagery_v2_onnx as _tm
+
 _load_subjects = _tm._load_subjects
 
 CHANNELS = ["C3", "C4", "Cz", "FC3", "FC4", "CP3", "CP4"]
@@ -46,7 +49,7 @@ def riemann_mean(covs, max_iter=10):
 
 
 def main():
-    batches, labels_batches, groups, meta = _load_subjects([1,2,3,4,5,6,7,8,9], CHANNELS)
+    batches, labels_batches, _groups, _meta = _load_subjects([1,2,3,4,5,6,7,8,9], CHANNELS)
     n = len(batches)
     # per-subject EA whitener (arithmetic mean ref)
     whiteners = []
@@ -70,7 +73,7 @@ def main():
         for i in range(n):
             if i == test_idx:
                 continue
-            for e, lab in zip(batches[i], labels_batches[i]):
+            for e, lab in zip(batches[i], labels_batches[i], strict=False):
                 class_covs[int(lab)].append(align(e, whiteners[i]))
         # Riemannian mean per class
         centroids = {cls: riemann_mean(np.array(cs)) for cls, cs in class_covs.items()}

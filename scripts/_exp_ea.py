@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import train_motor_imagery_v2_onnx as _tm
+
 _load_subjects = _tm._load_subjects
 LABELS = _tm.LABELS
 import train_motor_imagery_v2_onnx as _tm
@@ -42,8 +44,8 @@ def features_aligned(epoch, whitener):
 
 
 def main():
-    batches, labels_batches, groups, meta = _load_subjects([1,2,3,4,5,6,7,8,9], CHANNELS)
-    sr = meta["sampling_rate"]
+    batches, labels_batches, _groups, meta = _load_subjects([1,2,3,4,5,6,7,8,9], CHANNELS)
+    meta["sampling_rate"]
     n = len(batches)
     # per-subject whitener
     whiteners = []
@@ -62,7 +64,7 @@ def main():
         for i in range(n):
             if i == test_idx:
                 continue
-            for e, lab in zip(batches[i], labels_batches[i]):
+            for e, lab in zip(batches[i], labels_batches[i], strict=False):
                 Xtr_list.append(features_aligned(e, whiteners[i]))
                 ytr_list.append(int(lab))
         Xtr = np.array(Xtr_list)

@@ -13,13 +13,13 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import train_motor_imagery_v2_onnx as _tm
 
 from nios.data.motor_imagery import (
-    RiemannEAPipeline,
     MotorImageryModel,
+    RiemannEAPipeline,
 )
 from nios.data.riemann_onnx import export_riemann_onnx
-import train_motor_imagery_v2_onnx as _tm
 
 _load_subjects = _tm._load_subjects
 LABELS = _tm.LABELS
@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="reports/benchmark_onnx_v2_loso.json")
     args = parser.parse_args(argv)
 
-    epoch_batches, label_batches, groups, meta = _load_subjects(args.subjects, args.channels)
+    epoch_batches, label_batches, _groups, meta = _load_subjects(args.subjects, args.channels)
     sr = float(meta["sampling_rate"])
     ws = float(meta["window_seconds"])
     n = len(epoch_batches)
@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
                     "accuracy_onnx": acc_onnx,
                     "accuracy_sklearn": acc_sk,
                     "delta_pp": (acc_onnx - acc_sk) * 100.0,
-                    "test_size": int(len(preds_onnx)),
+                    "test_size": len(preds_onnx),
                 }
             )
             all_true.extend(label_batches[test_idx].tolist())

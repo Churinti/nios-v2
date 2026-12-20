@@ -181,7 +181,9 @@ class XDAWNDecoder:
 
     def _filtered(self, epochs: Array) -> Array:
         self._ensure_fitted()
-        assert self.filters_ is not None
+        if self.filters_ is None:
+            msg = "decoder is not fitted"
+            raise RuntimeError(msg)
         return np.asarray(np.einsum("fc,ect->eft", self.filters_, epochs), dtype=float)
 
     def _time_features(self, epochs: Array) -> Array:
@@ -208,7 +210,9 @@ class XDAWNDecoder:
         """Class probabilities, columns ordered by ``classes_``."""
         data = self._check_epochs(epochs)
         self._ensure_fitted()
-        assert self._model is not None
+        if self._model is None:
+            msg = "decoder is not fitted"
+            raise RuntimeError(msg)
         probabilities = np.asarray(
             self._model.predict_proba(self._features_from_data(data)), dtype=float
         )
@@ -218,7 +222,9 @@ class XDAWNDecoder:
         """Hard labels (``target`` / ``non_target`` by default)."""
         probabilities = self.predict_proba(epochs)
         self._ensure_fitted()
-        assert self.classes_ is not None
+        if self.classes_ is None:
+            msg = "decoder is not fitted"
+            raise RuntimeError(msg)
         indices = np.argmax(probabilities, axis=1)
         return np.asarray(self.classes_[indices], dtype=np.str_)
 
@@ -226,7 +232,9 @@ class XDAWNDecoder:
         """Probability of the positive class for each epoch."""
         probabilities = self.predict_proba(epochs)
         self._ensure_fitted()
-        assert self.classes_ is not None
+        if self.classes_ is None:
+            msg = "decoder is not fitted"
+            raise RuntimeError(msg)
         positive = self.positive_label or str(self.classes_[-1])
         column = int(np.flatnonzero(self.classes_ == positive)[0])
         return np.asarray(probabilities[:, column], dtype=float)

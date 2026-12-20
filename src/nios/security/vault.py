@@ -140,7 +140,9 @@ class NeuralVault:
             raise VaultError(msg)
         kdf = kdf or self.kdf
         if kdf == "argon2id" and _HAS_ARGON2:
-            assert _argon2 is not None
+            if _argon2 is None:  # pragma: no cover
+                msg = "argon2id requires argon2-cffi"
+                raise VaultError(msg)
             raw = _argon2.low_level.hash_secret_raw(
                 password.encode("utf-8"),
                 salt,
@@ -250,7 +252,9 @@ class NeuralVault:
         iterations = int(payload["iterations"])
         kdf = str(payload.get("kdf") or KDF_NAME)
         if kdf == "argon2id" and _HAS_ARGON2:
-            assert _argon2 is not None
+            if _argon2 is None:  # pragma: no cover
+                msg = "argon2id requires argon2-cffi"
+                raise VaultError(msg)
             key = _argon2.low_level.hash_secret_raw(
                 password.encode("utf-8"),
                 salt,

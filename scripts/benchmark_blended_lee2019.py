@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import gc
 import json
-import math
 import sys
 import time
 from datetime import UTC, datetime
@@ -287,4 +286,3 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
 
 if __name__ == "__main__":
     sys.exit(main())
-EOF

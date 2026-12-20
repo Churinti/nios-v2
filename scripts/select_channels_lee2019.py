@@ -27,6 +27,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import sys
 import time
@@ -35,7 +36,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import gc
 from numpy.typing import NDArray
 from sklearn.metrics import cohen_kappa_score
 

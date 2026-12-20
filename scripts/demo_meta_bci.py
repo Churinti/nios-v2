@@ -22,8 +22,7 @@ if SRC not in sys.path:
 
 # Injeta o mock de pylsl antes de importar o receiver.
 import nios.drivers.lsl as lsl_mod  # noqa: E402
-
-from nios.drivers.lsl import LSLMockOutlet, LSLReceiver, make_mock_pylsl  # noqa: E402
+from nios.drivers.lsl import LSLMockOutlet, LSLReceiver  # noqa: E402
 
 mock_outlet = LSLMockOutlet(
     n_channels=7, sample_rate=250.0, chunk_size=10, n_samples=2000, loop=True, seed=42
