@@ -37,6 +37,7 @@ class GuidedCalibrationProtocol:
     _collected_labels: list[str] = field(default_factory=list, init=False, repr=False)
     _index: int = field(default=0, init=False, repr=False)
     _rejected: int = field(default=0, init=False, repr=False)
+    _history: list[dict[str, Any]] = field(default_factory=list, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if not self.labels:
@@ -109,8 +110,17 @@ class GuidedCalibrationProtocol:
         if label is not None and str(label) != expected:
             msg = f"expected trial for {expected!r}, got {label!r}"
             raise ValueError(msg)
+        collected_index = len(self._trials)
         if not accepted:
             self._rejected += 1
+            self._history.append(
+                {
+                    "label": expected,
+                    "accepted": False,
+                    "shape": None,
+                    "collected_index": collected_index,
+                }
+            )
             return False
         arr = np.asarray(window, dtype=float)
         if arr.ndim not in (1, 2):
@@ -119,6 +129,14 @@ class GuidedCalibrationProtocol:
         if arr.size == 0 or not np.all(np.isfinite(arr)):
             msg = "window must be non-empty and finite"
             raise ValueError(msg)
+        self._history.append(
+            {
+                "label": expected,
+                "accepted": True,
+                "shape": [int(size) for size in arr.shape],
+                "collected_index": collected_index,
+            }
+        )
         self._trials.append(arr)
         self._collected_labels.append(expected)
         self._index += 1
@@ -150,16 +168,22 @@ class GuidedCalibrationProtocol:
             "complete": self.is_complete,
             "current_label": self.current_label,
             "labels": counts,
+            "history": len(self._history),
             "trial_seconds": self.trial_seconds,
             "rest_seconds": self.rest_seconds,
             "sample_rate": self.sample_rate,
         }
+
+    def history(self) -> list[dict[str, Any]]:
+        """Histórico trial a trial (aceitos e rejeitados) para a UI/auditoria."""
+        return [dict(row) for row in self._history]
 
     def reset(self) -> None:
         self._trials = []
         self._collected_labels = []
         self._index = 0
         self._rejected = 0
+        self._history = []
         self._plan = self._build_plan()
 
 
@@ -178,71 +202,147 @@ def calibrate_from_protocol(
     return result
 
 
-def save_subject_profile(
+def _record_subject_profile_audit(  # noqa: PLR0913 - evento auditável explícito
+    audit_log: Any,
+    actor: str,
+    action: str,
+    target: Path,
+    success: bool,
+    encrypted: bool,
+    *,
+    metadata: dict[str, Any] | None = None,
+    detail: str = "",
+) -> None:
+    """Registra salvar/carregar perfil de sujeito sem senha nem payload."""
+    if audit_log is None:
+        return
+    payload: dict[str, Any] = {
+        "action": action,
+        "success": bool(success),
+        "encrypted": bool(encrypted),
+        "path": target.name,
+    }
+    if metadata is not None and action == "save":
+        payload["metadata_keys"] = sorted(str(key) for key in metadata)
+    if detail:
+        payload["detail"] = detail[:120]
+    audit_log.record("subject_profile", payload, actor=actor)
+
+
+def save_subject_profile(  # noqa: PLR0913 - opções de proteção e auditoria
     api: Any,
     path: Any,
     *,
     password: str | None = None,
     metadata: dict[str, Any] | None = None,
+    audit_log: Any = None,
+    actor: str = "calibration",
 ) -> bool:
     """Save the calibrated subject profile, optionally encrypted with a password.
 
     The profile is bound to the loaded ONNX artifact (SHA-256) and carries
     ``metadata`` (for example subject, dataset, k). A profile loaded against a
-    different artifact is rejected with an explicit artifact mismatch.
+    different artifact is rejected with an explicit artifact mismatch. When
+    ``audit_log`` is given, save attempts are recorded as ``subject_profile``.
     """
     target = Path(path)
+    encrypted = password is not None
     if password is None:
-        if metadata is None:
-            return bool(api.save_calibration(str(target)))
-        return bool(api.save_calibration(str(target), metadata=metadata))
-    with tempfile.TemporaryDirectory() as tmpdir:
-        temp = Path(tmpdir) / "profile.joblib"
         saved = (
-            bool(api.save_calibration(str(temp)))
+            bool(api.save_calibration(str(target)))
             if metadata is None
-            else bool(api.save_calibration(str(temp), metadata=metadata))
+            else bool(api.save_calibration(str(target), metadata=metadata))
         )
-        if not saved:
-            return False
-        plaintext = temp.read_bytes()
+        _record_subject_profile_audit(
+            audit_log,
+            actor,
+            "save",
+            target,
+            saved,
+            False,
+            metadata=metadata,
+        )
+        return saved
+    saved = False
     try:
-        from nios.security import NeuralVault  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as tmpdir:
+            temp = Path(tmpdir) / "profile.joblib"
+            ok = (
+                bool(api.save_calibration(str(temp)))
+                if metadata is None
+                else bool(api.save_calibration(str(temp), metadata=metadata))
+            )
+            if ok:
+                plaintext = temp.read_bytes()
+                from nios.security import NeuralVault  # noqa: PLC0415
 
-        blob = PROFILE_ENCRYPTED_PREFIX + NeuralVault().encrypt(plaintext, password)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(blob)
+                blob = PROFILE_ENCRYPTED_PREFIX + NeuralVault().encrypt(
+                    plaintext, password
+                )
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(blob)
+                saved = True
     except Exception:
-        return False
-    return True
+        saved = False
+    _record_subject_profile_audit(
+        audit_log,
+        actor,
+        "save",
+        target,
+        saved,
+        encrypted,
+        metadata=metadata,
+    )
+    return saved
 
 
 def load_subject_profile(
-    api: Any, path: Any, *, password: str | None = None
+    api: Any,
+    path: Any,
+    *,
+    password: str | None = None,
+    audit_log: Any = None,
+    actor: str = "calibration",
 ) -> CalibrationResult:
     """Load a subject profile (plain or password encrypted)."""
     target = Path(path)
+    encrypted = password is not None
     if password is None:
         result: CalibrationResult = api.load_calibration(str(target))
+        _record_subject_profile_audit(
+            audit_log, actor, "load", target, result.success, False, detail=result.message
+        )
         return result
     try:
         raw = target.read_bytes()
         if not raw.startswith(PROFILE_ENCRYPTED_PREFIX):
-            return CalibrationResult(
+            result = CalibrationResult(
                 success=False,
                 quality=0.0,
                 channels_calibrated=0,
                 message="Load failed: profile is not encrypted",
             )
-        from nios.security import NeuralVault  # noqa: PLC0415
+        else:
+            from nios.security import NeuralVault  # noqa: PLC0415
 
-        plaintext = NeuralVault().decrypt(raw[len(PROFILE_ENCRYPTED_PREFIX) :], password)
-        with tempfile.TemporaryDirectory() as tmpdir:
-            temp = Path(tmpdir) / "profile.joblib"
-            temp.write_bytes(plaintext)
-            result = api.load_calibration(str(temp))
-            return result
+            plaintext = NeuralVault().decrypt(
+                raw[len(PROFILE_ENCRYPTED_PREFIX) :], password
+            )
+            with tempfile.TemporaryDirectory() as tmpdir:
+                temp = Path(tmpdir) / "profile.joblib"
+                temp.write_bytes(plaintext)
+                result = api.load_calibration(str(temp))
     except Exception as exc:
-        return CalibrationResult(
+        result = CalibrationResult(
             success=False, quality=0.0, channels_calibrated=0, message=f"Load failed: {exc}"
         )
+    _record_subject_profile_audit(
+        audit_log,
+        actor,
+        "load",
+        target,
+        result.success,
+        encrypted,
+        detail=result.message,
+    )
+    return result

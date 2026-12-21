@@ -112,6 +112,10 @@ ignore = ["S101", "S311"]
 "tests/test_agentic_*.py" = ["PLR2004", "E501", "S105", "S106", "TRY003", "PLC0415"]
 # Stream resiliente: injeção de falhas e buffers usam parâmetros numéricos explícitos.
 "tests/test_resilient_stream.py" = ["PLR2004", "E501", "S105", "S101"]
+# Calibração/confiança: senhas de teste literais, métricas e N explícitos.
+"tests/test_calibration_confidence.py" = ["PLR2004", "E501", "S105", "S106", "PLC0415"]
+# Dashboard de calibração: stubs de UI e N/valores de teste explícitos.
+"tests/test_calibration_dashboard.py" = ["PLR2004", "E501", "S105", "S106", "PLC0415"]
 # Páginas Streamlit são longas por natureza (renderização sequencial de UI).
  "dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
 # Wrapper do stream resiliente: leitura/reconexão tem ramos explícitos e estado.

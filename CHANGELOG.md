@@ -47,6 +47,14 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - `tests/test_resilient_stream.py` (21 testes): lacunas por sequência e timestamp, janela inválida, overrun exato, reconexão dentro do orçamento, esgotamento → `FAILED`, watchdog, descarte pós-reconexão, contadores após falhas mistas, determinismo por seed, metadata do gravador, loopback LSL sem falhas, convivência com `SignalHarmonizer` e troca de driver ao vivo. Sem alegação de tempo real e sem hardware físico.
 - Contrato da Fase 3 atualizado em `docs/specs/RESILIENT_STREAM_CONTRACT_v2.md`; frente 6 do roadmap marcada como feita; gancho futuro com `LatencyProfiler` mantido para integração posterior.
 
+### Adicionado — Calibração e confiança (v2.15, em andamento)
+- `nios.confidence`: `wilson_interval`, `risk_coverage_curve` (cobertura, risco e IC de Wilson por limiar), `TemperatureCalibrator`, `fit_calibrator` (só em split `calibration`/`validation`; `test` é rejeitado) e `evaluate_calibrator` (ECE e Brier antes/depois da temperatura, acurácia, curva de confiabilidade, cobertura-risco, bootstrap 95% para ECE/Brier, IC de Wilson da acurácia, aviso de amostra pequena e relatório por sujeito). Toda saída declara `dataset`, `cohort` e `n`.
+- `GuidedCalibrationProtocol.history()`: histórico trial a trial (aceitos e rejeitados) com rótulo, forma e índice coletado; `summary()` inclui o total do histórico.
+- Auditoria de perfis no `TamperEvidentAuditLog`: `save_subject_profile`/`load_subject_profile` gravam `subject_profile` e `save_ea_reference`/`load_ea_reference` gravam `ea_profile` (ação, sucesso, criptografia, nome do arquivo; falhas registradas; senha e payload nunca entram no log). ACEITAM `audit_log` e `actor` opcionais.
+- Dashboard: captura trial a trial na aba Neural (cue atual, progresso, aceitar/rejeitar, tabela do histórico e calibração ao completar), painel "Calibração e confiança" (carrega relatório JSON com dataset, coorte, N, temperatura, ECE/Brier antes e depois, acurácia com IC de Wilson e tabela cobertura x risco) e perfil de sujeito salvar/carregar com senha opcional.
+- Dashboard: salvar/carregar perfis EA e de sujeito usam o `TamperEvidentAuditLog` do sistema (`actor="dashboard"`).
+- Contrato da fase em `docs/specs/CALIBRATION_CONFIDENCE_CONTRACT_v2.md`; testes em `tests/test_calibration_confidence.py` (10 casos) e `tests/test_calibration_dashboard.py` (5 casos).
+
 ### Corrigido (auditoria de código 2026-12-20)
 - `scripts/benchmark_blended_lee2019.py`: removida a linha solta `EOF` no fim do arquivo (F821 / `NameError` ao executar) e o import `math` não usado.
 - `NeuralBridgeClient.stream()` e o template Python do SDK agora usam `timeout=self.timeout` (stream não fica preso indefinidamente) e convertem `TimeoutError`/`OSError` em erro de bridge/stream; resposta continua fechada em `finally`.

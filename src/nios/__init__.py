@@ -54,12 +54,17 @@ from nios.calibration import (
 )
 from nios.closed_loop import CenterOutTask, NeurofeedbackEngine
 from nios.confidence import (
+    TemperatureCalibrator,
     apply_temperature,
     brier_score,
+    evaluate_calibrator,
     expected_calibration_error,
+    fit_calibrator,
     fit_temperature,
     reliability_curve,
+    risk_coverage_curve,
     threshold_for_error_rate,
+    wilson_interval,
 )
 from nios.continuous_decoder import ContinuousDecoder
 from nios.data.cognitive import (
@@ -274,6 +279,7 @@ __all__ = [
     "StepResult",
     "StepStatus",
     "StimulationConfirmation",
+    "TemperatureCalibrator",
     "ToolRegistry",
     "ToolResult",
     "ToolSpec",
@@ -286,8 +292,10 @@ __all__ = [
     "build_default_registry",
     "calibrate_from_protocol",
     "create_driver",
+    "evaluate_calibrator",
     "expected_calibration_error",
     "export_bids_session",
+    "fit_calibrator",
     "fit_temperature",
     "generate_client_sdk",
     "generate_cognitive_trials",
@@ -304,9 +312,11 @@ __all__ = [
     "reliability_curve",
     "replay_through_api",
     "resample_signal",
+    "risk_coverage_curve",
     "save_subject_profile",
     "synthetic_packets",
     "threshold_for_error_rate",
     "validate_plan",
     "validate_protocol",
+    "wilson_interval",
 ]

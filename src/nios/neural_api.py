@@ -532,21 +532,51 @@ class NeuralAPI:
         self._online_drift_streak = 0
         self._reset_ea_transfer()
 
+    @staticmethod
+    def _record_ea_profile_audit(  # noqa: PLR0913 - evento auditável explícito
+        audit_log: Any,
+        actor: str,
+        action: str,
+        path: Any,
+        success: bool,
+        encrypted: bool,
+    ) -> None:
+        if audit_log is None:
+            return
+        audit_log.record(
+            "ea_profile",
+            {
+                "action": action,
+                "success": bool(success),
+                "encrypted": bool(encrypted),
+                "path": os.path.basename(str(path)),
+            },
+            actor=actor,
+        )
+
     def save_ea_reference(
         self,
         path: Any,
         *,
         metadata: dict[str, Any] | None = None,
         password: str | None = None,
+        audit_log: Any = None,
+        actor: str = "neural_api",
     ) -> bool:
         """Save only the EA reference/whitener (no raw signal) to ``path``.
 
         With ``password`` the payload is encrypted at rest with ``NeuralVault``.
+        When ``audit_log`` is given, the attempt is recorded as ``ea_profile``.
         """
         reference = self._calibrated_ea_reference
         whitener = self._calibrated_ea_whitener
+        encrypted = password is not None
         if reference is None or whitener is None:
+            self._record_ea_profile_audit(
+                audit_log, actor, "save", path, False, encrypted
+            )
             return False
+        saved = False
         try:
             matrix = np.asarray(reference, dtype=float)
             payload = {
@@ -577,14 +607,17 @@ class NeuralAPI:
                     handle.write(blob)
             else:
                 joblib.dump(payload, str(path))
+            saved = True
         except Exception:
-            return False
-        return True
+            saved = False
+        self._record_ea_profile_audit(
+            audit_log, actor, "save", path, saved, encrypted
+        )
+        return saved
 
-    def load_ea_reference(
-        self, path: Any, *, password: str | None = None
+    def _load_ea_reference_payload(
+        self, path: Any, password: str | None
     ) -> bool:
-        """Load a saved EA reference and rebuild its whitener."""
         try:
             if password is not None:
                 from nios.security import NeuralVault  # noqa: PLC0415
@@ -629,6 +662,21 @@ class NeuralAPI:
         except Exception:
             return False
         return True
+
+    def load_ea_reference(
+        self,
+        path: Any,
+        *,
+        password: str | None = None,
+        audit_log: Any = None,
+        actor: str = "neural_api",
+    ) -> bool:
+        """Load a saved EA reference and rebuild its whitener."""
+        loaded = self._load_ea_reference_payload(path, password)
+        self._record_ea_profile_audit(
+            audit_log, actor, "load", path, loaded, password is not None
+        )
+        return loaded
 
     def start_offline_session(self, trials: Any, labels: Any) -> CalibrationResult:
         """Calibrate a session-only Riemann decoder (works without ONNX)."""

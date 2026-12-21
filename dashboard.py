@@ -31,7 +31,7 @@ import logging
 import re
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -46,6 +46,12 @@ import numpy as np
 import streamlit as st
 
 from nios.bus import CognitiveBus
+from nios.calibration import (
+    GuidedCalibrationProtocol,
+    calibrate_from_protocol,
+    load_subject_profile,
+    save_subject_profile,
+)
 from nios.drivers.lsl import LSLReceiver
 from nios.drivers.simulated import SimulatedBCIDriver
 from nios.flight_recorder import SessionRecorder, SessionRecording, SessionReplayer
@@ -56,6 +62,7 @@ from nios.marketplace.registry import CognitiveModule, ModuleRegistry
 from nios.memory.smfs import SiliconMemoryFS
 from nios.modules.language import LanguageModule
 from nios.neural_api import NeuralAPI
+from nios.security.audit_chain import TamperEvidentAuditLog
 from nios.security.neural_firewall import NeuralFirewall
 from nios.types import (
     CognitiveDomain,
@@ -85,6 +92,9 @@ LANGUAGE_MODEL_PATH_V2 = BASE_DIR / "models" / "language_slm_v2.onnx"
 # com 20 s a média sobe para acurácia 0,68 e kappa 0,37.
 EA_CALIBRATION_SECONDS = 20.0
 EA_MIN_SAMPLES = 8
+GUIDED_PROTOCOL_KEY = "guided_calibration_protocol"
+CALIBRATION_REPORT_KEY = "calibration_report"
+DEFAULT_CALIBRATION_REPORT = BASE_DIR / "data" / "calibration_report.json"
 
 MODULE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{2,64}$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
@@ -160,6 +170,7 @@ class System:
     language: LanguageModule
     neural_api: NeuralAPI
     bci: SimulatedBCIDriver
+    audit_log: TamperEvidentAuditLog = field(default_factory=TamperEvidentAuditLog)
 
 
 @st.cache_resource(show_spinner="Inicializando componentes do NIOS...")
@@ -248,6 +259,177 @@ def ea_window(s: System, api: NeuralAPI) -> Any:
     if any(frame is None for frame in frames):
         return None
     return np.asarray(frames, dtype=float).T
+
+
+def capture_trial_window(s: System, api: NeuralAPI, trial_seconds: float) -> Any:
+    """Janela ``(canais, amostras)`` de um trial da calibração guiada."""
+    window = api.alignment_window()
+    if window is not None:
+        return np.asarray(window, dtype=float)
+    if not bci_connected(s):
+        return None
+    channels = int(s.bci.get_channel_count())
+    rate = float(s.bci.get_sample_rate())
+    if channels <= 0 or rate <= 0 or trial_seconds <= 0:
+        return None
+    samples = max(int(float(trial_seconds) * rate), EA_MIN_SAMPLES)
+    try:
+        frames = [
+            np.asarray(s.bci.read_signal().channels, dtype=float)
+            for _ in range(samples)
+        ]
+    except Exception:
+        logger.exception("Falha ao ler sinal para a captura trial a trial")
+        return None
+    array = np.asarray(frames, dtype=float)
+    if array.ndim != 2 or array.shape[1] != channels or array.size == 0:  # noqa: PLR2004
+        return None
+    return array.T
+
+
+def calibration_protocol() -> GuidedCalibrationProtocol:
+    protocol = st.session_state.get(GUIDED_PROTOCOL_KEY)
+    if not isinstance(protocol, GuidedCalibrationProtocol):
+        protocol = GuidedCalibrationProtocol(trials_per_class=5, seed=0)
+        st.session_state[GUIDED_PROTOCOL_KEY] = protocol
+    return protocol
+
+
+def load_confidence_report(path: Any) -> dict[str, Any]:
+    """Carrega e valida um relatório JSON de calibração/confiança."""
+    target = Path(str(path))
+    if not target.is_file():
+        msg = f"arquivo não encontrado: {target}"
+        raise FileNotFoundError(msg)
+    report = json.loads(target.read_text(encoding="utf-8"))
+    if not isinstance(report, dict) or report.get("schema") != "nios-calibration-report":
+        msg = "schema inválido (esperado nios-calibration-report)"
+        raise ValueError(msg)
+    required = ("dataset", "cohort", "n", "ece", "brier", "calibrator", "risk_coverage")
+    missing = [key for key in required if key not in report]
+    if missing:
+        msg = f"campos obrigatórios ausentes: {', '.join(missing)}"
+        raise ValueError(msg)
+    calibrator = report.get("calibrator")
+    if not isinstance(calibrator, dict) or "temperature" not in calibrator:
+        msg = "calibrador sem temperatura"
+        raise ValueError(msg)
+    return report
+
+
+def render_guided_capture(s: System, api: NeuralAPI) -> None:
+    """Captura trial a trial usando o histórico do protocolo guiado."""
+    st.subheader("🧪 Captura trial a trial")
+    st.caption(
+        "Cada tentativa aceita ou rejeitada entra no histórico do protocolo. "
+        "A tentativa rejeitada repete o mesmo cue."
+    )
+    protocol = calibration_protocol()
+    summary = protocol.summary()
+    cue = summary["current_label"] or "—"
+    st.write(
+        f"**Progresso:** {summary['collected']}/{summary['planned']} trials · "
+        f"**Rejeitados:** {summary['rejected']} · **Cue atual:** `{cue}`"
+    )
+    if protocol.is_complete:
+        st.info("Protocolo completo. Calibre o decodificador com os trials coletados.")
+        fit_col, reset_col = st.columns(2)
+        if fit_col.button("✅ Calibrar com o protocolo", key="guided_fit", **STRETCH):
+            def fit() -> None:
+                result = calibrate_from_protocol(api, protocol)
+                if not result.success:
+                    raise ValueError(result.message)
+
+            if run_action("Calibrar com protocolo", fit, "Calibração guiada concluída"):
+                st.rerun()
+        if reset_col.button("🔁 Novo protocolo", key="guided_reset", **STRETCH):
+            protocol.reset()
+            st.rerun()
+    else:
+        accept_col, reject_col = st.columns(2)
+        if accept_col.button("✅ Capturar trial", key="guided_accept", **STRETCH):
+            window = capture_trial_window(s, api, protocol.trial_seconds)
+            if window is None:
+                st.warning("Sem janela de sinal. Conecte o BCI e tente de novo.")
+            else:
+                try:
+                    protocol.add_trial(window)
+                except ValueError as exc:
+                    st.warning(str(exc))
+                else:
+                    st.rerun()
+        if reject_col.button("⏭️ Rejeitar trial", key="guided_reject", **STRETCH):
+            try:
+                protocol.add_trial(None, accepted=False)
+            except ValueError as exc:
+                st.warning(str(exc))
+            else:
+                st.rerun()
+    history = protocol.history()
+    if history:
+        st.dataframe(history)
+
+
+def render_confidence_panel() -> None:
+    """Mostra o relatório de confiança com proveniência e temperatura."""
+    st.subheader("📊 Calibração e confiança")
+    st.caption(
+        "Toda métrica declara dataset, coorte e N. O calibrador é ajustado só em "
+        "calibration/validation, nunca no conjunto de teste."
+    )
+    path = st.text_input(
+        "Relatório de calibração (JSON)",
+        value=str(DEFAULT_CALIBRATION_REPORT),
+        key="calibration_report_path",
+    ).strip()
+    if st.button("Carregar relatório", key="load_calibration_report", **STRETCH):
+        try:
+            report = load_confidence_report(path)
+        except Exception as exc:
+            st.error(f"Relatório de calibração: {exc}")
+        else:
+            st.session_state[CALIBRATION_REPORT_KEY] = report
+    report = st.session_state.get(CALIBRATION_REPORT_KEY)
+    if not isinstance(report, dict):
+        st.info("Nenhum relatório carregado. Gere um com evaluate_calibrator e carregue o JSON.")
+        return
+    dataset = str(report["dataset"])
+    cohort = str(report["cohort"])
+    n_total = int(report["n"])
+    st.write(f"**Dataset:** `{dataset}` · **Coorte:** `{cohort}` · **N:** {n_total}")
+    calibrator = report["calibrator"]
+    temperature = float(calibrator["temperature"])
+    ece = float(report["ece"])
+    brier = float(report["brier"])
+    accuracy = report.get("accuracy")
+    metrics = st.columns(4)
+    metrics[0].metric("Temperatura", f"{temperature:.2f}")
+    metrics[1].metric("ECE", f"{ece:.3f}")
+    metrics[2].metric("Brier", f"{brier:.3f}")
+    metrics[3].metric(
+        "Acurácia", f"{float(accuracy):.3f}" if accuracy is not None else "—"
+    )
+    fit_split = str(calibrator.get("fit_split", "—"))
+    fit_n = calibrator.get("fit_n", "—")
+    st.caption(
+        f"Calibrador ajustado em {fit_split} (N={fit_n}) · temperatura {temperature:.2f} · "
+        f"ECE antes {float(report.get('ece_before', ece)):.3f} · "
+        f"Brier antes {float(report.get('brier_before', brier)):.3f}"
+    )
+    warning = str(report.get("warning") or "")
+    if report.get("small_sample"):
+        st.warning(warning or "Amostra pequena: use o intervalo de incerteza.")
+    uncertainty = report.get("uncertainty")
+    if isinstance(uncertainty, dict):
+        wilson = uncertainty.get("accuracy_wilson_95ci")
+        if isinstance(wilson, list) and len(wilson) == 2:  # noqa: PLR2004
+            st.write(
+                f"**Acurácia (IC Wilson 95%):** {float(wilson[0]):.3f}–{float(wilson[1]):.3f}"
+            )
+    risk_rows = report.get("risk_coverage")
+    if isinstance(risk_rows, list) and risk_rows:
+        st.markdown("**Cobertura x risco**")
+        st.dataframe(risk_rows)
 
 
 def memory_entries(s: System) -> list[Any]:
@@ -1010,7 +1192,12 @@ def page_neural(s: System) -> None:
                 st.warning("Sem referência de EA para salvar. Recalibre primeiro.")
             elif run_action(
                 "Salvar perfil EA",
-                lambda: api.save_ea_reference(ea_path, metadata={"subject_id": "dashboard"}),
+                lambda: api.save_ea_reference(
+                    ea_path,
+                    metadata={"subject_id": "dashboard"},
+                    audit_log=s.audit_log,
+                    actor="dashboard",
+                ),
                 "Perfil EA salvo",
             ):
                 st.rerun()
@@ -1019,11 +1206,82 @@ def page_neural(s: System) -> None:
                 st.warning("Informe o caminho do perfil EA.")
             else:
                 def load_ea() -> None:
-                    if not api.load_ea_reference(ea_path):
+                    if not api.load_ea_reference(
+                        ea_path, audit_log=s.audit_log, actor="dashboard"
+                    ):
                         msg = "arquivo de perfil EA inválido ou ausente"
                         raise ValueError(msg)
 
                 if run_action("Carregar perfil EA", load_ea, "Perfil EA carregado"):
+                    st.rerun()
+
+        st.divider()
+        st.subheader("👤 Perfil de sujeito")
+        st.caption(
+            "Salva o perfil calibrado com dataset e coorte. A senha é opcional."
+        )
+        subject_path = st.text_input(
+            "Arquivo do perfil de sujeito",
+            value="data/subject_profile.joblib",
+            key="subject_profile_path",
+        ).strip()
+        subject_dataset = st.text_input(
+            "Dataset do perfil", value="", key="subject_dataset"
+        ).strip()
+        subject_cohort = st.text_input(
+            "Coorte do perfil", value="", key="subject_cohort"
+        ).strip()
+        subject_password = st.text_input(
+            "Senha do perfil (opcional)",
+            value="",
+            type="password",
+            key="subject_profile_password",
+        )
+        subj_save_col, subj_load_col = st.columns(2)
+        if subj_save_col.button("💾 Salvar sujeito", key="subject_save", **STRETCH):
+            if not subject_path:
+                st.warning("Informe o caminho do perfil de sujeito.")
+            else:
+                metadata = {
+                    key: value
+                    for key, value in {
+                        "dataset": subject_dataset,
+                        "cohort": subject_cohort,
+                    }.items()
+                    if value
+                }
+
+                def save_subject() -> None:
+                    saved = save_subject_profile(
+                        api,
+                        subject_path,
+                        password=subject_password or None,
+                        metadata=metadata or None,
+                        audit_log=s.audit_log,
+                        actor="dashboard",
+                    )
+                    if not saved:
+                        msg = "não foi possível salvar o perfil de sujeito"
+                        raise ValueError(msg)
+
+                if run_action("Salvar perfil de sujeito", save_subject, "Perfil salvo"):
+                    st.rerun()
+        if subj_load_col.button("📂 Carregar sujeito", key="subject_load", **STRETCH):
+            if not subject_path:
+                st.warning("Informe o caminho do perfil de sujeito.")
+            else:
+                def load_subject() -> None:
+                    result = load_subject_profile(
+                        api,
+                        subject_path,
+                        password=subject_password or None,
+                        audit_log=s.audit_log,
+                        actor="dashboard",
+                    )
+                    if not result.success:
+                        raise ValueError(result.message)
+
+                if run_action("Carregar perfil de sujeito", load_subject, "Perfil carregado"):
                     st.rerun()
 
     with col2:
@@ -1049,6 +1307,11 @@ def page_neural(s: System) -> None:
             api.config.abstention_threshold = float(abs_value)
             add_alert("INFO", f"Limiar de abstenção definido para {abs_value:.2f}")
             st.rerun()
+
+    st.divider()
+    render_guided_capture(s, api)
+    st.divider()
+    render_confidence_panel()
 
 
 def page_bci(s: System) -> None:
