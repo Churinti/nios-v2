@@ -27,6 +27,9 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(
             {
                 "output": str(args.output),
+                "commit": payload["commit"],
+                "config_hash": payload["config_hash"],
+                "seed": payload["seed"],
                 "scenarios": len(payload["scenarios"]),
                 "scenario_pass_rate": summary["scenario_pass_rate"],
                 "rollback_success_rate": summary["rollback_success_rate"],

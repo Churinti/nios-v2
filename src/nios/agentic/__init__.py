@@ -34,12 +34,19 @@ from nios.agentic.contracts import (
     truncate_text,
 )
 from nios.agentic.core import AgenticCore, ValidationResult, validate_plan
-from nios.agentic.eval import BENCHMARK_SCHEMA, BENCHMARK_VERSION, run_benchmark, write_benchmark
+from nios.agentic.eval import (
+    BENCHMARK_SCHEMA,
+    BENCHMARK_SEED,
+    BENCHMARK_VERSION,
+    run_benchmark,
+    write_benchmark,
+)
 from nios.agentic.recovery import BiologicalRecoveryManager
 from nios.agentic.tools import RollbackHandler, ToolRegistry, build_default_registry
 
 __all__ = [
     "BENCHMARK_SCHEMA",
+    "BENCHMARK_SEED",
     "BENCHMARK_VERSION",
     "AdapterError",
     "AdapterMalformedError",

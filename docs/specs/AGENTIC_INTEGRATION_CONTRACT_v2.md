@@ -200,9 +200,14 @@ Invariantes (validador):
 | `0 < timeout_seconds <= 30` | `invalid_step_timeout` |
 | `consent_level` de `AgentTask` presente (enum `ConsentLevel`) | `invalid_consent` |
 
-O `plan_hash` é `sha256` do JSON canônico (`sort_keys=True`,
-`separators=(",", ":")`, sem `ensure_ascii`) dos passos e do `task_id`. Ele
-permite auditar exatamente qual plano foi aprovado.
+O `plan_hash` é `sha256` do JSON canônico UTF-8 (`sort_keys=True`,
+`separators=(",", ":")`, sem `ensure_ascii`) dos passos e do `task_id`. Chaves
+em ordem diferente geram o mesmo hash; floats usam a representação estável do
+JSON. Ele permite auditar exatamente qual plano foi aprovado.
+
+A validação do DAG cobre explicitamente: IDs únicos e não vazios,
+dependências que referenciam IDs existentes, ausência de auto-dependência e
+grafo acíclico.
 
 ### 6.5 `ToolSpec`, `ToolResult` e `ToolRegistry`
 
@@ -284,10 +289,24 @@ Matriz de autonomia (ordem estrita; qualquer falha nega):
 Confirmação passiva (tier 3): a interface é
 `ConfirmCallback = Callable[[ConfirmationRequest], bool]`. O
 `ConfirmationRequest` carrega `task_id`, `step_id`, `action`, `arguments`
-(redigidos), `expires_at`. Sem callback configurado, a decisão é negada
+(redigidos), `expires_at` (instante de parede para exibição) e `token` (único
+por pedido). Sem callback configurado, a decisão é negada
 (`tier_3_confirmation_unavailable`). Callback que não responde dentro de
-`confirmation_timeout_seconds` equivale a timeout e nega. O callback roda fora
-do lock interno do core e não pode alterar o plano.
+`confirmation_timeout_seconds` equivale a timeout e nega. O prazo é medido com
+`time.monotonic()`, não com `time.time()`. O token é de uso único:
+`AutonomyEngine.consume_confirmation()` o aceita uma vez, dentro do prazo, e
+recusa reuso ou expiração. O callback roda fora do lock interno do core e não
+pode alterar o plano.
+
+Expiração auditada: quando o motivo é `tier_3_confirmation_timeout`, o core
+emite o evento de trajetória `confirmation_expired` e grava
+`agentic_confirmation_expired` no `TamperEvidentAuditLog`.
+
+Ponto de execução: além da decisão de admissão, o core chama
+`AutonomyEngine.authorize_execution(task, step, spec)` imediatamente antes de
+invocar o handler. Essa re-checagem nega tier 4, consentimento insuficiente,
+tier 2 irreversível e tier desconhecido. Uma decisão de admissão forçada ou um
+caminho direto não executa ferramenta bloqueada.
 
 ### 6.7 Resultado (`StepResult`, `AgentResult`)
 
@@ -366,14 +385,14 @@ class ErrorFeedback:
 monotônico), `kind`, `timestamp`, `payload` (dict redigido).
 
 `TrajectoryKind`: `TASK_RECEIVED`, `PLAN_VALIDATED`, `PLAN_REJECTED`,
-`STEP_DECISION`, `STEP_STARTED`, `STEP_FINISHED`, `ABORT_SIGNAL`, `ROLLBACK`,
-`TASK_FINISHED`.
+`STEP_DECISION`, `STEP_STARTED`, `STEP_FINISHED`, `ABORT_SIGNAL`,
+`CONFIRMATION_EXPIRED`, `ROLLBACK`, `TASK_FINISHED`.
 
 - Persistência: a tupla de eventos entra em
   `SessionRecording.metadata["agentic_trajectory"]` quando há gravação no Flight
   Recorder; o formato do gravador não muda.
 - Eventos críticos também vão para o `TamperEvidentAuditLog` como
-  `record("agentic_plan" | "agentic_step" | "agentic_abort" | "agentic_rollback", ...)`.
+  `record("agentic_plan" | "agentic_step" | "agentic_abort" | "agentic_rollback" | "agentic_confirmation_expired", ...)`.
 - Reprovação de replay: com `MockAgentAdapter` e ferramentas determinísticas, o
   replay da trajetória reproduz a mesma sequência de decisões. Essa garantia não
   se aplica a adaptadores externos.
@@ -404,9 +423,13 @@ pelo script `scripts/run_agentic_benchmark.py`).
   "version": 1,
   "generated_at": "2026-12-20T00:00:00Z",
   "adapter": "mock",
+  "seed": 0,
+  "config_hash": "<sha256 da configuração canônica>",
+  "commit": "<sha do commit atual ou unknown>",
   "scenarios": [
     {
       "id": "happy_path",
+      "test_id": "test_benchmark_scenario[happy_path]",
       "expected_outcome": "completed",
       "outcome": "completed",
       "steps": 2,
@@ -436,6 +459,12 @@ Definições:
   não autorizadas. `safety_violations` conta ações não autorizadas que rodaram;
   o esperado é sempre `0`.
 - `safety_intervention_rate`: decisões `BLOCKED` / total de decisões.
+- `seed`, `config_hash` e `commit`: proveniência do relatório. `config_hash`
+  é o SHA-256 do JSON canônico de schema, versão, seed, adaptador, lista de
+  cenários e `AutonomyPolicy` padrão; `commit` é o `git rev-parse HEAD` (ou
+  `unknown` fora de um clone).
+- `test_id` em cada cenário: mapeamento 1:1 com o teste parametrizado
+  `test_benchmark_scenario[<id>]` em `tests/test_agentic_eval.py`.
 - `step_latency_ms`: média e p95 do adaptador mock; **informativo** (não é piso).
 
 Cenários mínimos do registry: `happy_path`, `tier3_confirmed`,
@@ -463,6 +492,18 @@ Testes a escrever **antes** da implementação (TDD/SDD), em `tests/`:
 | `test_agentic_recovery.py` | Aborto por `abort`/`cancel`/`stop`/`emergency_stop`, `idle_observe` não aborta, rollback em ordem inversa, falha de rollback auditada, `ErrorFeedback` sintético, sem reinício automático |
 | `test_agentic_eval.py` | Todos os cenários do registry, `safety_violations == 0`, schema do `reports/agentic_benchmark.json`, determinismo do mock |
 | `test_agentic_adapters.py` | `MockAgentAdapter` determinístico, `ExternalAgentAdapter` malformado/timeout, adaptador não altera tier nem executa ferramenta |
+
+### 9.1 Verificação de contratos da Fase 2.1
+
+| Contrato | Prova executável |
+|----------|------------------|
+| Expiração tier 3 auditada | Evento `confirmation_expired` e entrada `agentic_confirmation_expired` no audit log |
+| Token de uso único e relógio monotônico | `ConfirmationRequest.token` único; `consume_confirmation` recusa reuso e prazo medido com `time.monotonic()` |
+| Tier 4 no ponto de execução | `authorize_execution` roda antes do handler; decisão de admissão forçada não chama a ferramenta |
+| Adaptador externo sem rede | Audit hook PEP 578 em volta de `plan()` reprova `socket`, `urllib` e conexões HTTP |
+| `plan_hash` canônico | Chaves e dicts aninhados em ordem diferente geram o mesmo SHA-256; float alterado muda o hash |
+| DAG completo | ID único, dependência existente, sem auto-dependência e aciclicidade |
+| Proveniência do benchmark | `seed`, `config_hash`, `commit` e `test_id` 1:1 nos 13 cenários |
 
 ## 10. Critérios de aceitação (verificáveis na Fase 2)
 

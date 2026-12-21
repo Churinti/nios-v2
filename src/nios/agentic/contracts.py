@@ -64,6 +64,7 @@ class TrajectoryKind(Enum):
     STEP_STARTED = "step_started"
     STEP_FINISHED = "step_finished"
     ABORT_SIGNAL = "abort_signal"
+    CONFIRMATION_EXPIRED = "confirmation_expired"
     ROLLBACK = "rollback"
     TASK_FINISHED = "task_finished"
 
@@ -382,13 +383,19 @@ class AutonomyPolicy:
 
 @dataclass(frozen=True)
 class ConfirmationRequest:
-    """Pedido de confirmação passiva para passo tier 3."""
+    """Pedido de confirmação passiva para passo tier 3.
+
+    ``token`` é único por pedido e de uso único no ``AutonomyEngine``.
+    ``expires_at`` é o instante de parede para exibição; o prazo efetivo é
+    medido com relógio monotônico dentro do motor.
+    """
 
     task_id: UUID
     step_id: str
     action: str
     arguments: dict[str, Any]
     expires_at: float
+    token: str = field(default_factory=lambda: uuid4().hex)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -397,16 +404,20 @@ class ConfirmationRequest:
             "action": self.action,
             "arguments": dict(self.arguments),
             "expires_at": self.expires_at,
+            "token": self.token,
         }
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ConfirmationRequest:
+        raw_token = data.get("token")
+        token = str(raw_token) if isinstance(raw_token, str) and raw_token else uuid4().hex
         return cls(
             task_id=UUID(str(data["task_id"])),
             step_id=str(data["step_id"]),
             action=str(data["action"]),
             arguments=dict(data.get("arguments") or {}),
             expires_at=float(data["expires_at"]),
+            token=token,
         )
 
 

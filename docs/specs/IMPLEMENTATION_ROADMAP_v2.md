@@ -209,7 +209,7 @@ Validar tudo, configurar CI/CD e preparar release público.
 - [x] Frente 3 (parcial) — Confiança: `nios.confidence` (Brier, ECE, confiabilidade, temperatura, limiar por meta de erro), `confidence_temperature` na API; abstenção no `ContinuousDecoder`/`CenterOutTask` e slider no loop fechado.
 - [ ] Frente 4 — Calibração assistida em hardware real (OpenBCI/LSL): depende de placa.
 - [x] Frente 5 — Proteção: referência EA e perfil de sujeito criptografados com `NeuralVault`.
-- [ ] Frente 6 — Loop tolerante a falhas (lacunas, reconexão, watchdog).
+- [x] Frente 6 — Stream resiliente: wrapper `ResilientStream` em `src/nios/drivers/resilient.py` (buffer drop-oldest, lacunas por sequência/timestamp, janela inválida descartada, reconexão com backoff limitado, watchdog, `StreamHealth`, eventos no `SessionRecording.metadata`) e `FaultyStreamSource` determinístico; 21 testes em `tests/test_resilient_stream.py`, incluindo loopback LSL, `SignalHarmonizer` e troca de driver ao vivo. Contrato em `docs/specs/RESILIENT_STREAM_CONTRACT_v2.md`.
 - [x] Frente 7 (parcial) — CI roda `scripts/quality_gate.py`; pisos novos de janela e EA entre blocos; falta piso de latência p95.
 - [ ] Frente 8 — Seleção de canais e montagem.
 - [ ] Frente 9 — Avaliação online com feedback.
@@ -227,3 +227,12 @@ Validar tudo, configurar CI/CD e preparar release público.
 - [ ] Rodada completa Lee2019_MI com 54 sujeitos (65 GB de dados; inviável no runner do GitHub).
 - [x] Detector `verify_transfer_quality` (v2.13): verificação com whitener congelado nas 3 primeiras janelas após `load_ea_reference()`, limiar configurável 1,0, propriedades `ea_transfer_drift` / `ea_transfer_warning` / `ea_transfer_verified`, aviso no dashboard e 3 testes sintéticos.
 - [x] Revalidação do drift em baseline pré-cue do Lee2019 (`tmin=-2,0`, `tmax=0,0`): sujeito 2 = 3,71 (3 janelas) contra 0,43–0,69 dos outros; `reports/ea_transfer_lee2019.json`.
+
+## v2.15.0 — Fases 2 e 2.1 (em andamento, sem bump de versão)
+
+- [x] Fase 2 — núcleo agêntico: `nios.agentic` (contratos, autonomia, recuperação, adaptadores, ferramentas, benchmark). RFC em `docs/specs/AGENTIC_INTEGRATION_CONTRACT_v2.md` (ponteiro `docs/specs/RFC-NIOS-0002.md`).
+- [x] Fase 2.1 — verificação de contratos: expiração tier 3 com evento `confirmation_expired` e entrada `agentic_confirmation_expired`; token de uso único e prazo monotônico; re-checagem tier 4 no ponto de execução; prova de ausência de rede por audit hook PEP 578; `plan_hash` canônico (dicts aninhados, UTF-8, floats); validação de DAG explícita; proveniência do benchmark (`seed`, `config_hash`, `commit`, `test_id` 1:1) e testes parametrizados dos 13 cenários.
+- [x] Fase 3 — stream resiliente: `ResilientStream` + `FaultyStreamSource` implementados e testados (`tests/test_resilient_stream.py`); sem alegação de tempo real e sem hardware físico.
+- [ ] Calibração e confiança no produto (captura trial a trial, ECE/Brier/cobertura-risco nos relatórios, audit log de perfis EA/sujeito).
+- [ ] CLI Agentic síncrona com dry-run padrão e adaptador Mock. Dashboard depois.
+- [ ] Release v2.15 focada em confiabilidade, calibração e superfície Agentic mínima.

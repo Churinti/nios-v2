@@ -32,6 +32,21 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Trajetória agêntica em `SessionRecording.metadata["agentic_trajectory"]` (sem EEG bruto, segredos redigidos) e publicação de resposta em `CognitiveDomain.COMMUNICATION`; novos domínios `CognitiveDomain.SYSTEM` e `COMMUNICATION`.
 - Benchmark agêntico: `scripts/run_agentic_benchmark.py` e `reports/agentic_benchmark.json` (schema `nios-agentic-benchmark`, 13 cenários, `safety_violations == 0`); pisos no `reports/quality_baseline.json` para `scenario_pass_rate`, `rollback_success_rate` e `safety_enforcement_rate` >= 1.0. Testes em `tests/test_agentic_*.py`.
 
+### Adicionado — Fase 2.1 (verificação de contratos agênticos)
+- Tier 3: expiração auditada com evento de trajetória `confirmation_expired` e entrada `agentic_confirmation_expired` no `TamperEvidentAuditLog`; `ConfirmationRequest.token` único e de uso único (`consume_confirmation`), com prazo medido por `time.monotonic()`.
+- Tier 4 re-checado no ponto de execução (`AutonomyEngine.authorize_execution`) imediatamente antes de invocar o handler; decisão de admissão forçada não executa a ferramenta.
+- Prova executável de "sem rede" para `ExternalAgentAdapter`: teste instala audit hook PEP 578 e reprova `socket`, `urllib` e conexões HTTP durante `plan()`.
+- `plan_hash` canônico testado com dicts aninhados, UTF-8 e floats; validação de DAG com testes explícitos de ID único, dependência existente, auto-dependência e ciclo.
+- Benchmark com proveniência: `seed`, `config_hash`, `commit` e `test_id` 1:1 por cenário; os 13 cenários têm teste parametrizado `test_benchmark_scenario[<id>]`.
+- Contrato do stream resiliente (Fase 3) em `docs/specs/RESILIENT_STREAM_CONTRACT_v2.md`; ponteiro `docs/specs/RFC-NIOS-0002.md`; roadmaps atualizados com a ordem acordada da v2.15.
+- READMEs com contagem inequívoca: 913 testes coletados, 913 aprovados, 0 skips (`pytest --collect-only` e execução completa).
+
+### Adicionado — Fase 3 (stream resiliente)
+- `src/nios/drivers/resilient.py` (exportado em `nios.drivers`): `ResilientStream` síncrono, subclasse de `BaseBCIDriver`, em volta de qualquer driver com leitura (`read_chunk`, `pull_chunk` ou `read_signal`). Buffer circular limitado com drop-oldest e contadores; sequência monotônica e timestamp por chunk; detecção de lacuna por sequência ou timestamp acima do limiar; janela que cruza lacuna devolvida como `StreamWindow(valid=False, reason="invalid_window")` (nunca costurada nem decodificada); reconexão com backoff exponencial, jitter semeado, `max_attempts` e `max_elapsed_s`; estados `CONNECTED → DEGRADED → RECONNECTING → FAILED` com `StreamFailedError` (fail-closed); descarte do buffer e marcação `gap_before` após reconexão; watchdog de silêncio; `StreamHealth` via `status()`; eventos em `SessionRecording.metadata["stream_events"]` e saúde em `metadata["stream_health"]`.
+- `FaultyStreamSource` reutiliza o gerador do `LSLMockOutlet` com injeção determinística (`seed`) de perda a cada N chunks, burst loss, atraso, desconexão, falha permanente e salto de timestamp.
+- `tests/test_resilient_stream.py` (21 testes): lacunas por sequência e timestamp, janela inválida, overrun exato, reconexão dentro do orçamento, esgotamento → `FAILED`, watchdog, descarte pós-reconexão, contadores após falhas mistas, determinismo por seed, metadata do gravador, loopback LSL sem falhas, convivência com `SignalHarmonizer` e troca de driver ao vivo. Sem alegação de tempo real e sem hardware físico.
+- Contrato da Fase 3 atualizado em `docs/specs/RESILIENT_STREAM_CONTRACT_v2.md`; frente 6 do roadmap marcada como feita; gancho futuro com `LatencyProfiler` mantido para integração posterior.
+
 ### Corrigido (auditoria de código 2026-12-20)
 - `scripts/benchmark_blended_lee2019.py`: removida a linha solta `EOF` no fim do arquivo (F821 / `NameError` ao executar) e o import `math` não usado.
 - `NeuralBridgeClient.stream()` e o template Python do SDK agora usam `timeout=self.timeout` (stream não fica preso indefinidamente) e convertem `TimeoutError`/`OSError` em erro de bridge/stream; resposta continua fechada em `finally`.

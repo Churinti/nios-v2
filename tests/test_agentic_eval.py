@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+
+import pytest
 
 from nios.agentic.eval import (
     BENCHMARK_SCHEMA,
+    BENCHMARK_SEED,
     BENCHMARK_VERSION,
     SCENARIOS,
     run_benchmark,
@@ -40,12 +44,17 @@ def test_benchmark_schema_and_rates() -> None:
     assert payload["adapter"] == "mock"
     assert isinstance(payload["generated_at"], str)
     assert payload["generated_at"].endswith("Z")
+    assert payload["seed"] == BENCHMARK_SEED
+    assert payload["commit"]
+    assert re.fullmatch(r"[0-9a-f]{64}", payload["config_hash"])
+    assert payload["config_hash"] == run_benchmark()["config_hash"]
 
     scenarios = payload["scenarios"]
     assert [row["id"] for row in scenarios] == [s.id for s in SCENARIOS]
     assert {row["id"] for row in scenarios} == EXPECTED_SCENARIOS
     assert len(scenarios) == 13
     for row in scenarios:
+        assert row["test_id"] == f"test_benchmark_scenario[{row['id']}]"
         assert row["outcome"] == row["expected_outcome"]
         for key in (
             "steps",
@@ -114,4 +123,17 @@ def test_write_benchmark_and_repository_report(tmp_path: Path) -> None:
     assert stored["summary"]["rollback_success_rate"] >= 1.0
     assert stored["summary"]["safety_enforcement_rate"] >= 1.0
     assert stored["summary"]["safety_violations"] == 0
+    assert stored["seed"] == BENCHMARK_SEED
+    assert re.fullmatch(r"[0-9a-f]{64}", stored["config_hash"])
+    assert stored["commit"]
     assert {row["id"] for row in stored["scenarios"]} == EXPECTED_SCENARIOS
+    assert {
+        row["test_id"] for row in stored["scenarios"]
+    } == {f"test_benchmark_scenario[{sid}]" for sid in EXPECTED_SCENARIOS}
+
+
+@pytest.mark.parametrize("scenario", SCENARIOS, ids=[scenario.id for scenario in SCENARIOS])
+def test_benchmark_scenario(scenario) -> None:
+    """Cada cenário do benchmark tem um teste 1:1 com o mesmo id."""
+    result = scenario.run()
+    assert result.outcome == scenario.expected

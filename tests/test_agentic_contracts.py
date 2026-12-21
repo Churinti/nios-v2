@@ -113,6 +113,62 @@ def test_plan_hash_is_deterministic_and_sensitive() -> None:
     assert compute_plan_hash(task_id, first) != compute_plan_hash(uuid4(), first)
 
 
+def test_plan_hash_canonical_nested_unicode_and_floats() -> None:
+    task_id = uuid4()
+    first = (
+        PlanStep(
+            step_id="a",
+            action="kernel_status",
+            arguments={
+                "nested": {"z": 1, "a": 2},
+                "texto": "ação",
+                "limiar": 0.1 + 0.2,
+                "peso": 1.5,
+            },
+        ),
+    )
+    second = (
+        PlanStep(
+            step_id="a",
+            action="kernel_status",
+            arguments={
+                "peso": 1.5,
+                "limiar": 0.1 + 0.2,
+                "texto": "ação",
+                "nested": {"a": 2, "z": 1},
+            },
+        ),
+    )
+    digest = compute_plan_hash(task_id, first)
+    assert digest == compute_plan_hash(task_id, second)
+    assert len(digest) == 64
+    changed_float = (
+        PlanStep(
+            step_id="a",
+            action="kernel_status",
+            arguments={**first[0].arguments, "peso": 1.5000001},
+        ),
+    )
+    assert compute_plan_hash(task_id, changed_float) != digest
+
+
+def test_confirmation_request_token_roundtrip_and_default() -> None:
+    request = ConfirmationRequest(
+        task_id=uuid4(),
+        step_id="s1",
+        action="bridge_publish",
+        arguments={},
+        expires_at=10.0,
+        token="tok-unico",
+    )
+    assert request.token == "tok-unico"
+    assert ConfirmationRequest.from_dict(request.to_dict()) == request
+    rebuilt = ConfirmationRequest.from_dict(
+        {key: value for key, value in request.to_dict().items() if key != "token"}
+    )
+    assert rebuilt.token and rebuilt.token != "tok-unico"
+
+
 def test_redaction_and_truncation() -> None:
     long_text = "a" * (MAX_TEXT_LENGTH + 50)
     assert truncate_text("short") == "short"

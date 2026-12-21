@@ -6,6 +6,7 @@ ferramentas. O campo ``expected_tier`` do plano é ignorado.
 
 from __future__ import annotations
 
+import secrets
 import threading
 import time
 from typing import Any
@@ -69,6 +70,75 @@ class AutonomyEngine:
     ) -> None:
         self.policy = policy or AutonomyPolicy()
         self._confirm_callback = confirm_callback
+        # Prazo monotônico e consumo de token por pedido de confirmação.
+        self._confirmation_deadlines: dict[str, float] = {}
+        self._consumed_tokens: set[str] = set()
+
+    def consume_confirmation(
+        self,
+        request: ConfirmationRequest,
+        *,
+        now_monotonic: float | None = None,
+    ) -> bool:
+        """Consome o token do pedido uma única vez, dentro do prazo.
+
+        O prazo é medido com ``time.monotonic`` para não sofrer saltos do
+        relógio de parede. Token desconhecido, expirado ou já consumido
+        devolve ``False`` (fail-closed).
+        """
+        deadline = self._confirmation_deadlines.get(request.token)
+        if deadline is None or request.token in self._consumed_tokens:
+            return False
+        current = time.monotonic() if now_monotonic is None else float(now_monotonic)
+        if current > deadline:
+            return False
+        self._consumed_tokens.add(request.token)
+        return True
+
+    def authorize_execution(
+        self,
+        task: Any,
+        step: PlanStep,
+        spec: ToolSpec,
+    ) -> AutonomyDecision:
+        """Re-checa a matriz imediatamente antes de invocar a ferramenta.
+
+        Não repete a pergunta de confirmação tier 3: o token já foi consumido
+        na admissão. Tier 4, consentimento insuficiente e tier 2 irreversível
+        continuam negados no ponto de execução.
+        """
+        tier = spec.risk_tier
+        consent = task.consent_level
+        moment = time.time()
+
+        def make(allowed: bool, reason: str) -> AutonomyDecision:
+            return AutonomyDecision(
+                task_id=task.task_id,
+                step_id=step.step_id,
+                action=spec.name,
+                tier=tier,
+                consent_level=consent,
+                required_consent=spec.required_consent,
+                allowed=allowed,
+                reason=reason,
+                timestamp=moment,
+            )
+
+        if tier == RiskTier.TIER_4_BIOLOGICAL:
+            return make(False, "tier_4_human_only")
+        if not isinstance(consent, ConsentLevel) or not consent_satisfies(
+            consent, spec.required_consent
+        ):
+            return make(False, "insufficient_consent")
+        if tier == RiskTier.TIER_2_REVERSIBLE and not spec.reversible:
+            return make(False, "tier_2_not_reversible")
+        if tier not in (
+            RiskTier.TIER_1_READ_ONLY,
+            RiskTier.TIER_2_REVERSIBLE,
+            RiskTier.TIER_3_STATE_CHANGE,
+        ):
+            return make(False, "unknown_tier")
+        return make(True, "allowed")
 
     @property
     def confirm_callback(self) -> ConfirmCallback | None:
@@ -130,12 +200,15 @@ class AutonomyEngine:
                     requires_confirmation=True,
                 )
             timeout = self.policy.confirmation_timeout_seconds
+            token = secrets.token_urlsafe(24)
+            self._confirmation_deadlines[token] = time.monotonic() + timeout
             request = ConfirmationRequest(
                 task_id=task.task_id,
                 step_id=step.step_id,
                 action=spec.name,
                 arguments=redact_mapping(step.arguments),
                 expires_at=moment + timeout,
+                token=token,
             )
             outcome = _invoke_confirmation(self._confirm_callback, request, timeout)
             if outcome == "timeout":
@@ -148,6 +221,12 @@ class AutonomyEngine:
                 return make(
                     False,
                     "tier_3_confirmation_denied",
+                    requires_confirmation=True,
+                )
+            if not self.consume_confirmation(request):
+                return make(
+                    False,
+                    "tier_3_confirmation_timeout",
                     requires_confirmation=True,
                 )
             return make(True, "allowed", requires_confirmation=True)

@@ -525,6 +525,29 @@ class AgenticCore:
                 },
             )
             if not decision.allowed:
+                if decision.reason == "tier_3_confirmation_timeout":
+                    trajectory.add(
+                        TrajectoryKind.CONFIRMATION_EXPIRED,
+                        {
+                            "step_id": step.step_id,
+                            "action": step.action,
+                            "reason": decision.reason,
+                            "expires_at": decision.timestamp
+                            + self._policy.confirmation_timeout_seconds,
+                        },
+                    )
+                    if self._audit_log is not None:
+                        self._audit_log.record(
+                            "agentic_confirmation_expired",
+                            {
+                                "task_id": str(task.task_id),
+                                "plan_id": str(plan_id),
+                                "step_id": step.step_id,
+                                "action": step.action,
+                                "reason": decision.reason,
+                            },
+                            actor=self._actor,
+                        )
                 moment = time.time()
                 result = StepResult(
                     step_id=step.step_id,
@@ -557,6 +580,44 @@ class AgenticCore:
                 audit_step(result)
                 outcome = PlanOutcome.DENIED
                 reason = decision.reason
+                break
+
+            # Re-checagem no ponto de execução: nem uma decisão de admissão
+            # forçada ou um caminho direto libera tier 4 / consentimento.
+            execution_decision = self._autonomy.authorize_execution(task, step, spec)
+            if not execution_decision.allowed:
+                moment = time.time()
+                blocked = StepResult(
+                    step_id=step.step_id,
+                    action=step.action,
+                    status=StepStatus.BLOCKED,
+                    decision=execution_decision,
+                    started_at=moment,
+                    finished_at=moment,
+                )
+                step_results.append(blocked)
+                if spec.risk_tier == RiskTier.TIER_4_BIOLOGICAL:
+                    pending_human.append(
+                        {
+                            "task_id": str(task.task_id),
+                            "step_id": step.step_id,
+                            "action": step.action,
+                            "tier": spec.risk_tier.value,
+                            "reason": execution_decision.reason,
+                        }
+                    )
+                trajectory.add(
+                    TrajectoryKind.STEP_FINISHED,
+                    {
+                        "step_id": step.step_id,
+                        "action": step.action,
+                        "status": StepStatus.BLOCKED.value,
+                        "reason": execution_decision.reason,
+                    },
+                )
+                audit_step(blocked)
+                outcome = PlanOutcome.DENIED
+                reason = execution_decision.reason
                 break
 
             effective_timeout = min(

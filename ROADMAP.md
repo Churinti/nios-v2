@@ -54,11 +54,11 @@ planejadas.
 | 3 | Confiança calibrada e abstenção adaptativa | Abstenção só protege se a confiança corresponder ao acerto | 🟡 Parcial | `nios.confidence` (Brier, ECE, curva de confiabilidade, `fit_temperature`, `threshold_for_error_rate`), `confidence_temperature` na `NeuralAPI`, abstenção visível no `ContinuousDecoder` e `CenterOutTask`; slider na aba de loop fechado. Falta medir ECE nos relatórios e ligar a temperatura ao dashboard |
 | 4 | Calibração assistida em hardware real | Toda a validação atual é gravada; falta bancada OpenBCI/LSL | ⬜ Planejado | Depende de placa/serial real e de sessão BIDS de referência |
 | 5 | Proteção do perfil EA e do sujeito | A referência EA é dado derivado do cérebro e precisa de proteção | ✅ Feito | `save_ea_reference(..., password=)` / `load_ea_reference(..., password=)` e perfis de sujeito criptografados com `NeuralVault` (AES-256-GCM). Detector de transferência (`ea_transfer_*`, limiar 1,0) avisa no dashboard quando o perfil carregado não se ajusta à nova sessão. Falta registrar no audit log |
-| 6 | Loop em tempo real tolerante a falhas | Sessões reais perdem amostras e desconectam | ⬜ Planejado | Buffer circular, contador de lacunas, reconexão e watchdog de stream |
+| 6 | Stream resiliente (tolerante a falhas) | Sessões reais perdem amostras e desconectam | ✅ Feito (v2.15) | `ResilientStream` em `src/nios/drivers/resilient.py`: buffer drop-oldest, lacunas por sequência/timestamp, janela inválida descartada, reconexão com backoff/jitter, watchdog, `StreamHealth` via `status()`, eventos em `SessionRecording.metadata`; `FaultyStreamSource` determinístico com perda, burst, atraso, desconexão e falha permanente. Testes de loopback LSL, `SignalHarmonizer` e troca de driver ao vivo. Sem alegação de tempo real; hardware físico segue fora do escopo |
 | 7 | Gate no CI e orçamento de latência | Impede regressão silenciosa das conquistas | 🟡 Parcial | CI roda `scripts/quality_gate.py`; teste sintético de invariância do EA no pytest; workflow semanal regenera os relatórios cross-session (BNCI e Lee2019) com cache fixo por dataset, roda o gate e commita; pisos para janela curta e EA entre blocos/sessões no `quality_baseline.json`. Falta medir p95 de latência e pôr piso no gate |
 | 8 | Seleção de canais e montagem | 16 canais pioraram o baseline (0,627 → 0,5625); menos ruído ajuda | ⬜ Planejado | Seleção por sujeito/headset usando `hardware_profiles` |
 | 9 | Avaliação online com feedback | `learn()` existe, mas ninguém mediu o efeito | ⬜ Planejado | Acerto/erro confirmado, matriz de confusão ao vivo e controle |
-| 10 | Explicabilidade da decisão | Dizer “não sei” sem dizer “por quê” limita confiança e depuração | ⬜ Planejado | Contribuição por canal/banda, motivo da rejeição e da abstenção |
+| 10 | Explicabilidade da decisão | Dizer “não sei” sem dizer “por quê” limita confiança e depuração | ⬜ Planejado | Motivo da abstenção/bloqueio faz parte das fases 2/3; contribuição por canal/banda só como diagnóstico, com método declarado |
 | 11 | Poder estatístico dos benchmarks | CSP + EA lidera com N=20, mas p = 0,13 | ⬜ Planejado | N=30–50 sujeitos ou múltiplas sessões, IC e teste pareado |
 
 ### Perguntas abertas respondidas na v2.12
@@ -103,3 +103,12 @@ erro com `threshold_for_error_rate()`.
 - Novo relatório Lee2019_MI (piloto 5 sujeitos): `reports/cross_session_lee2019.json` (kappa 0,288, abaixo do alvo de 0,30).
 - Novos scripts no gate: `scripts/benchmark_window_length.py` e `scripts/validate_cross_session.py`.
 - CI passa a rodar `scripts/quality_gate.py`.
+
+## v2.15.0 — Ordem acordada (em andamento)
+
+1. Fase 2.1 — verificação de contratos agênticos: feita (evento `confirmation_expired`, token de uso único, relógio monotônico, tier 4 re-checado antes do handler, prova de rede com audit hook, `plan_hash` canônico, DAG, proveniência do benchmark).
+2. Fase 3 — stream resiliente: feita (`ResilientStream`, `FaultyStreamSource`, 21 testes); contrato em `docs/specs/RESILIENT_STREAM_CONTRACT_v2.md`.
+3. Calibração e confiança: captura trial a trial, ECE/Brier/cobertura-risco com dataset, coorte e N; calibrador ajustado só em calibração/validação; incerteza para amostras pequenas; audit log de perfis EA/sujeito.
+4. CLI Agentic síncrona: dry-run padrão, Mock primeiro, planejador local para intenções conhecidas (não DAG), adaptador externo só propõe DAG validado pelo contrato; firewall default-deny no ponto de execução; sem `encode()`.
+5. Dashboard consumindo o mesmo fluxo de eventos.
+6. Release v2.15 (sem bloquear por validação científica ampliada). Fora de escopo agora: micro-containers e rodada científica cara.

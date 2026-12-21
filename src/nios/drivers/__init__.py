@@ -6,6 +6,17 @@ from nios.drivers.base import BaseBCIDriver
 from nios.drivers.lsl import LSLMockOutlet, LSLReceiver, LSLSender, make_mock_pylsl
 from nios.drivers.neuralink import NeuralinkDriver
 from nios.drivers.openbci import OpenBCIDriver
+from nios.drivers.resilient import (
+    FaultyStreamSource,
+    RawChunk,
+    ResilientStream,
+    StreamChunk,
+    StreamEvent,
+    StreamFailedError,
+    StreamHealth,
+    StreamState,
+    StreamWindow,
+)
 from nios.drivers.simulated import SimulatedBCIDriver
 
 
@@ -26,12 +37,21 @@ def create_driver(kind: str = "simulated", **kwargs: Any) -> BaseBCIDriver:
 
 __all__ = [
     "BaseBCIDriver",
+    "FaultyStreamSource",
     "LSLMockOutlet",
     "LSLReceiver",
     "LSLSender",
     "NeuralinkDriver",
     "OpenBCIDriver",
+    "RawChunk",
+    "ResilientStream",
     "SimulatedBCIDriver",
+    "StreamChunk",
+    "StreamEvent",
+    "StreamFailedError",
+    "StreamHealth",
+    "StreamState",
+    "StreamWindow",
     "create_driver",
     "make_mock_pylsl",
 ]

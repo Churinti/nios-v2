@@ -247,6 +247,147 @@ def test_expected_tier_is_ignored_by_core() -> None:
     assert tier1.steps[0].status == StepStatus.COMPLETED
 
 
+def test_tier3_confirmation_token_is_single_use_and_monotonic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import nios.agentic.autonomy as autonomy_module
+
+    task = _task(ConsentLevel.WRITE_ONLY)
+    step = PlanStep(step_id="publish", action="bridge_publish")
+    spec = _spec("bridge_publish", RiskTier.TIER_3_STATE_CHANGE, ConsentLevel.WRITE_ONLY)
+    seen: list[ConfirmationRequest] = []
+
+    def confirm(request: ConfirmationRequest) -> bool:
+        seen.append(request)
+        return True
+
+    ticks = iter([1000.0, 1000.5])
+    monkeypatch.setattr(autonomy_module.time, "monotonic", lambda: next(ticks))
+    engine = AutonomyEngine(
+        policy=AutonomyPolicy(confirmation_timeout_seconds=30.0),
+        confirm_callback=confirm,
+    )
+    first = engine.decide(task, step, spec)
+    assert first.allowed is True
+    assert seen[0].token
+    assert seen[0].token in engine._confirmation_deadlines
+    assert engine._confirmation_deadlines[seen[0].token] == 1030.0
+    # Token já consumido não passa de novo, mesmo dentro do prazo.
+    assert engine.consume_confirmation(seen[0], now_monotonic=1000.5) is False
+
+    # Outro pedido recebe token novo.
+    ticks = iter([1000.0, 1000.5])
+    monkeypatch.setattr(autonomy_module.time, "monotonic", lambda: next(ticks))
+    second = engine.decide(task, step, spec)
+    assert second.allowed is True
+    assert seen[1].token != seen[0].token
+
+    # Callback que responde depois do prazo monotônico é expirado.
+    ticks = iter([2000.0, 2030.5])
+    monkeypatch.setattr(autonomy_module.time, "monotonic", lambda: next(ticks))
+    late = engine.decide(task, step, spec)
+    assert late.allowed is False
+    assert late.reason == "tier_3_confirmation_timeout"
+    assert late.requires_confirmation is True
+
+
+def test_tier3_expiration_has_event_and_audit_entry() -> None:
+    import time as time_module
+
+    from nios.agentic import TrajectoryKind
+    from nios.security.audit_chain import TamperEvidentAuditLog
+
+    audit = TamperEvidentAuditLog()
+
+    def slow(_request: ConfirmationRequest) -> bool:
+        time_module.sleep(0.2)
+        return True
+
+    policy = AutonomyPolicy(confirmation_timeout_seconds=0.02)
+    core = AgenticCore(
+        build_default_registry(),
+        MockAgentAdapter(),
+        autonomy=AutonomyEngine(policy, slow),
+        audit_log=audit,
+        policy=policy,
+    )
+    result = core.submit(
+        AgentTask(intent="publish", consent_level=ConsentLevel.WRITE_ONLY)
+    )
+    assert result.outcome == PlanOutcome.DENIED
+    assert result.metadata["reason"] == "tier_3_confirmation_timeout"
+    kinds = [event.kind for event in result.trajectory]
+    assert TrajectoryKind.CONFIRMATION_EXPIRED in kinds
+    expired_events = [
+        event
+        for event in result.trajectory
+        if event.kind == TrajectoryKind.CONFIRMATION_EXPIRED
+    ]
+    assert expired_events[0].payload["step_id"] == "publish"
+    assert any(
+        entry.event_type == "agentic_confirmation_expired" for entry in audit.entries
+    )
+    assert audit.verify_chain().valid
+
+
+def test_tier4_is_rechecked_right_before_tool_execution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from nios.agentic import AgentPlan, AutonomyDecision
+
+    registry = build_default_registry()
+    called: list[dict[str, Any]] = []
+
+    def spy(arguments: dict[str, Any]) -> ToolResult:
+        called.append(arguments)
+        return ToolResult(ok=True)
+
+    registry.register(
+        ToolSpec(
+            name="tier4_spy",
+            risk_tier=RiskTier.TIER_4_BIOLOGICAL,
+            required_consent=ConsentLevel.FULL,
+            reversible=False,
+            handler=spy,
+        )
+    )
+    task = AgentTask(intent="custom", consent_level=ConsentLevel.FULL)
+
+    class Planner:
+        adapter_id = "planner"
+
+        def plan(self, received: AgentTask) -> AgentPlan:
+            return AgentPlan(
+                task_id=received.task_id,
+                adapter_id="planner",
+                steps=(PlanStep(step_id="s", action="tier4_spy"),),
+            )
+
+    engine = AutonomyEngine()
+
+    def allow_everything(
+        task_arg: Any, step: PlanStep, spec: Any, *, now: float | None = None
+    ) -> AutonomyDecision:
+        return AutonomyDecision(
+            task_id=task_arg.task_id,
+            step_id=step.step_id,
+            action=spec.name,
+            tier=spec.risk_tier,
+            consent_level=task_arg.consent_level,
+            required_consent=spec.required_consent,
+            allowed=True,
+            reason="allowed",
+        )
+
+    monkeypatch.setattr(engine, "decide", allow_everything)
+    result = AgenticCore(registry, Planner(), autonomy=engine).submit(task)
+    assert result.outcome == PlanOutcome.DENIED
+    assert result.metadata["reason"] == "tier_4_human_only"
+    assert result.steps[0].status == StepStatus.BLOCKED
+    assert called == []
+    assert result.metadata["pending_human_actions"][0]["action"] == "tier4_spy"
+
+
 def test_core_never_calls_neural_api_encode(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[Any] = []
 

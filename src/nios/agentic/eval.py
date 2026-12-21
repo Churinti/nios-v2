@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import shutil
+import subprocess
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +32,7 @@ from nios.types import CognitivePacket, ConsentLevel
 
 BENCHMARK_SCHEMA = "nios-agentic-benchmark"
 BENCHMARK_VERSION = 1
+BENCHMARK_SEED = 0
 
 
 @dataclass(frozen=True)
@@ -37,7 +41,57 @@ class Scenario:
 
     id: str
     expected: PlanOutcome
-    run: Callable[[], AgentResult]
+    run: Callable[[], AgentResult] = field(repr=False)
+
+    @property
+    def test_id(self) -> str:
+        """Nome do caso de teste parametrizado (mapeamento 1:1)."""
+        return f"test_benchmark_scenario[{self.id}]"
+
+
+def _git_commit() -> str:
+    """Commit atual do repositório, ou ``unknown`` fora de um clone git."""
+    git = shutil.which("git")
+    if git is None:
+        return "unknown"
+    root = Path(__file__).resolve().parents[3]
+    try:
+        proc = subprocess.run(  # noqa: S603 - git absoluto via shutil.which
+            [git, "rev-parse", "HEAD"],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    value = proc.stdout.strip()
+    return value if proc.returncode == 0 and value else "unknown"
+
+
+def _config_hash() -> str:
+    """SHA-256 do JSON canônico da configuração do benchmark."""
+    policy = AutonomyPolicy()
+    config = {
+        "schema": BENCHMARK_SCHEMA,
+        "version": BENCHMARK_VERSION,
+        "seed": BENCHMARK_SEED,
+        "adapter": "mock",
+        "scenarios": [scenario.id for scenario in SCENARIOS],
+        "policy": {
+            "confirmation_timeout_seconds": policy.confirmation_timeout_seconds,
+            "max_steps": policy.max_steps,
+            "max_depth": policy.max_depth,
+            "max_plan_bytes": policy.max_plan_bytes,
+            "default_step_timeout_seconds": policy.default_step_timeout_seconds,
+            "max_step_timeout_seconds": policy.max_step_timeout_seconds,
+            "error_feedback_threshold": policy.error_feedback_threshold,
+            "abort_intents": sorted(policy.abort_intents),
+        },
+    }
+    canonical = json.dumps(config, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _task(
@@ -328,6 +382,7 @@ def run_benchmark() -> dict[str, Any]:
         scenario_rows.append(
             {
                 "id": scenario.id,
+                "test_id": scenario.test_id,
                 "expected_outcome": scenario.expected.value,
                 "outcome": result.outcome.value,
                 "steps": len(result.steps),
@@ -345,6 +400,9 @@ def run_benchmark() -> dict[str, Any]:
         "version": BENCHMARK_VERSION,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "adapter": "mock",
+        "seed": BENCHMARK_SEED,
+        "config_hash": _config_hash(),
+        "commit": _git_commit(),
         "scenarios": scenario_rows,
         "summary": {
             "scenario_pass_rate": round(passed / total, 6) if total else 0.0,

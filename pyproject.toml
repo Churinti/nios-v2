@@ -110,8 +110,12 @@ ignore = ["S101", "S311"]
 "scripts/_exp_ea.py" = ["E402", "N806", "PLC0415"]
 "scripts/_exp_mdm2.py" = ["N803", "N806", "E501"]
 "tests/test_agentic_*.py" = ["PLR2004", "E501", "S105", "S106", "TRY003", "PLC0415"]
+# Stream resiliente: injeção de falhas e buffers usam parâmetros numéricos explícitos.
+"tests/test_resilient_stream.py" = ["PLR2004", "E501", "S105", "S101"]
 # Páginas Streamlit são longas por natureza (renderização sequencial de UI).
-"dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
+ "dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
+# Wrapper do stream resiliente: leitura/reconexão tem ramos explícitos e estado.
+"src/nios/drivers/resilient.py" = ["PLR0912", "PLR0915", "PLR0913"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nios"]

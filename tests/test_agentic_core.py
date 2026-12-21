@@ -243,6 +243,37 @@ def test_validation_rejections() -> None:
     assert result.trajectory[-1].kind == TrajectoryKind.TASK_FINISHED
 
 
+def test_dag_validation_ids_dependencies_and_self_reference() -> None:
+    registry = build_default_registry()
+    task = _task("custom", ConsentLevel.READ_ONLY)
+
+    def reason_for(steps: tuple[PlanStep, ...]) -> str:
+        plan = AgentPlan(task_id=task.task_id, adapter_id="x", steps=steps)
+        return validate_plan(plan, registry, task).reason
+
+    assert (
+        reason_for(
+            (
+                PlanStep(step_id="a", action="kernel_status"),
+                PlanStep(step_id="a", action="kernel_status"),
+            )
+        )
+        == "duplicate_step_id"
+    )
+    assert (
+        reason_for(
+            (PlanStep(step_id="a", action="kernel_status", depends_on=["x"]),)
+        )
+        == "invalid_depends_on"
+    )
+    assert (
+        reason_for(
+            (PlanStep(step_id="a", action="kernel_status", depends_on=["a"]),)
+        )
+        == "invalid_depends_on"
+    )
+
+
 def test_validate_plan_direct_uses_policy() -> None:
     registry = build_default_registry()
     task = _task("custom", ConsentLevel.WRITE_ONLY)

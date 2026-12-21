@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import socket
+import sys
 import time
 from collections.abc import Mapping
 from typing import Any
@@ -63,6 +65,65 @@ def test_mock_adapter_is_deterministic_and_covers_rules() -> None:
         assert plan.adapter_id == "mock"
         assert plan.task_id == task.task_id
         assert all(step.expected_tier is None for step in plan.steps)
+
+
+_NETWORK_EVENTS: list[str] | None = None
+
+
+def _network_audit_hook(event: str, args: tuple[Any, ...]) -> None:
+    del args
+    active = _NETWORK_EVENTS
+    if active is None:
+        return
+    blocked = (
+        event == "socket.__new__"
+        or event.startswith("socket.connect")
+        or event.startswith("socket.getaddrinfo")
+        or event.startswith("http.client.connect")
+        or event.startswith("urllib.Request")
+        or event.startswith("ftplib.connect")
+    )
+    if blocked:
+        active.append(event)
+        msg = f"network access blocked by audit hook: {event}"
+        raise RuntimeError(msg)
+
+
+sys.addaudithook(_network_audit_hook)
+
+
+def test_external_adapter_contract_blocks_network_with_audit_hook() -> None:
+    global _NETWORK_EVENTS  # noqa: PLW0603 - audit hook global de teste
+    task = _task()
+
+    def clean_planner(_task: AgentTask) -> Mapping[str, Any]:
+        return {"steps": [{"step_id": "a", "action": "kernel_status"}]}
+
+    _NETWORK_EVENTS = []
+    try:
+        plan = ExternalAgentAdapter("ext", clean_planner).plan(task)
+        assert plan.steps[0].action == "kernel_status"
+        assert _NETWORK_EVENTS == []
+
+        def socket_planner(_task: AgentTask) -> Mapping[str, Any]:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.close()
+            return {"steps": [{"step_id": "a", "action": "kernel_status"}]}
+
+        with pytest.raises(AdapterError, match="network access blocked"):
+            ExternalAgentAdapter("ext-socket", socket_planner).plan(task)
+        assert "socket.__new__" in _NETWORK_EVENTS
+
+        def url_planner(_task: AgentTask) -> Mapping[str, Any]:
+            import urllib.request
+
+            urllib.request.urlopen("http://127.0.0.1:1/", timeout=0.1)
+            return {"steps": [{"step_id": "a", "action": "kernel_status"}]}
+
+        with pytest.raises(AdapterError, match="network access blocked"):
+            ExternalAgentAdapter("ext-url", url_planner).plan(task)
+    finally:
+        _NETWORK_EVENTS = None
 
 
 def test_external_adapter_builds_plan_and_discards_unknown_fields() -> None:
