@@ -89,6 +89,9 @@ class _FakeStreamlit:
     def dataframe(self, data: Any, **k: Any) -> None:
         self._record("dataframe", data, **k)
 
+    def code(self, data: Any, **k: Any) -> None:
+        self._record("code", data, **k)
+
     def metric(self, *a: Any, **k: Any) -> None:
         self._record("metric", *a, **k)
 
@@ -331,3 +334,28 @@ def test_dashboard_profiles_are_audited(
     assert all(e.actor == "dashboard" for e in entries)
     assert fresh.neural_api.ea_ready is True
     assert audit.verify_chain().valid
+
+
+def test_dashboard_renders_decision_explanation(fake_st: _FakeStreamlit) -> None:
+    from nios.explainability import make_explanation
+
+    fake_st.calls.clear()
+    dashboard.render_decision_explanation(None)
+    captions = [args for name, args, _ in fake_st.calls if name == "caption"]
+    assert captions and "Sem abstenção" in str(captions[0])
+
+    explanation = make_explanation(
+        "abstained",
+        "confidence_below_threshold",
+        "confidence",
+        details={"confidence": 0.31, "threshold": 0.5, "temperature": 1.4},
+    )
+    fake_st.calls.clear()
+    dashboard.render_decision_explanation(explanation)
+    texts = " ".join(str(args) for _, args, _ in fake_st.calls)
+    assert "confidence_below_threshold" in texts
+    assert "gate: `confidence`" in texts
+    assert "declared_rule_trace" in texts
+    frames = [args[0] for name, args, _ in fake_st.calls if name == "dataframe"]
+    assert frames and any(row["campo"] == "threshold" for row in frames[0])
+    assert "code" in fake_st._names()

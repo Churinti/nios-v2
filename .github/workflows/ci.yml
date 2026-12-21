@@ -26,5 +26,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
+      - name: Run agentic benchmark (deterministic, mock)
+        run: |
+          PYTHONPATH=src python scripts/run_agentic_benchmark.py
+          PYTHONPATH=src python scripts/run_agentic_benchmark.py --check
+
       - name: Run quality gate
         run: PYTHONPATH=src python scripts/quality_gate.py

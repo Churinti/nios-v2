@@ -83,6 +83,10 @@ e **N**. Amostra pequena mostra incerteza, não uma precisão solta.
   - bloqueio do gate de qualidade (gate `quality_gate`): razão, razão limpa,
     canais rejeitados e canais efetivos quando disponíveis;
   - bloqueio `calibration_required` (gate `offline_eeg`).
+- Interface: o dashboard mostra a explicação em `render_decision_explanation`
+  (decisão, motivo, gate, método e detalhes) na Camada Neural, via botão
+  "Decodificar janela atual" (`api.last_explanation`), e no Meta-Escalonador
+  por decodificador (`ArbitrationResult.explanations`).
 - `MetaDecoderScheduler.arbitrate` preenche `ArbitrationResult.explanations`
   por decodificador: bloqueios `insufficient_consent` (gate `consent`),
   `consent_check_failed`, `firewall_denied` (gate `firewall`),
@@ -96,5 +100,6 @@ e **N**. Amostra pequena mostra incerteza, não uma precisão solta.
 
 - Contribuição por canal/banda como diagnóstico (exige método declarado
   próprio, por exemplo ablação por canal/banda).
-- Expor a explicação na UI do dashboard.
+- Contribuição por canal/banda como diagnóstico (a exibição do motivo na UI
+  do dashboard foi feita na v2.15.0).
 - Sem hardware físico; nenhuma alegação de calibração em bancada real.

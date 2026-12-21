@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nios"
-version = "2.14.0"
+version = "2.15.0"
 description = "Neural Interface Operating System - Brain-Computer Interface OS"
 readme = "README.md"
 requires-python = ">=3.11"

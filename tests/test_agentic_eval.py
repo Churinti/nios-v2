@@ -13,7 +13,9 @@ from nios.agentic.eval import (
     BENCHMARK_SEED,
     BENCHMARK_VERSION,
     SCENARIOS,
+    load_benchmark_report,
     run_benchmark,
+    validate_benchmark_report,
     write_benchmark,
 )
 
@@ -137,3 +139,87 @@ def test_benchmark_scenario(scenario) -> None:
     """Cada cenário do benchmark tem um teste 1:1 com o mesmo id."""
     result = scenario.run()
     assert result.outcome == scenario.expected
+
+
+def test_validate_and_load_benchmark_report(tmp_path: Path) -> None:
+    payload = validate_benchmark_report(run_benchmark())
+    assert payload["schema"] == BENCHMARK_SCHEMA
+
+    target = tmp_path / "benchmark.json"
+    write_benchmark(target)
+    loaded = load_benchmark_report(target)
+    assert loaded["summary"]["safety_violations"] == 0
+
+    bad_cases: list[object] = [
+        "not-a-dict",
+        {**payload, "schema": "other"},
+        {**payload, "version": 99},
+        {**payload, "adapter": "external"},
+        {key: value for key, value in payload.items() if key != "summary"},
+        {**payload, "scenarios": []},
+        {**payload, "scenarios": [{"id": "happy_path"}]},
+        {**payload, "scenarios": payload["scenarios"][:1]},
+        {**payload, "summary": {}},
+        {**payload, "summary": {**payload["summary"], "safety_violations": "zero"}},
+        {**payload, "summary": {**payload["summary"], "scenario_pass_rate": "high"}},
+    ]
+    for bad in bad_cases:
+        with pytest.raises(ValueError):
+            validate_benchmark_report(bad)
+
+    with pytest.raises(FileNotFoundError, match="not found"):
+        load_benchmark_report(tmp_path / "missing.json")
+    broken = tmp_path / "broken.json"
+    broken.write_text("{not json", encoding="utf-8")
+    with pytest.raises(ValueError, match="could not read"):
+        load_benchmark_report(broken)
+
+
+def test_benchmark_script_is_deterministic_and_fails_explicitly(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import importlib.util
+
+    path = ROOT / "scripts" / "run_agentic_benchmark.py"
+    spec = importlib.util.spec_from_file_location("run_agentic_benchmark", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    first = tmp_path / "first.json"
+    second = tmp_path / "second.json"
+    assert module.main(["--output", str(first)]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["valid"] is True
+    assert out["scenarios"] == 13
+    assert module.main(["--output", str(second)]) == 0
+    capsys.readouterr()
+
+    payload_a = load_benchmark_report(first)
+    payload_b = load_benchmark_report(second)
+    keys = (
+        "id",
+        "expected_outcome",
+        "outcome",
+        "steps",
+        "blocked_steps",
+        "rollback_attempts",
+        "rollback_successes",
+    )
+    assert [
+        {key: row[key] for key in keys} for row in payload_a["scenarios"]
+    ] == [{key: row[key] for key in keys} for row in payload_b["scenarios"]]
+    assert payload_a["config_hash"] == payload_b["config_hash"]
+
+    assert module.main(["--check", "--output", str(first)]) == 0
+    checked = json.loads(capsys.readouterr().out)
+    assert checked["valid"] is True
+
+    assert module.main(["--check", "--output", str(tmp_path / "missing.json")]) == 1
+    assert "not found" in capsys.readouterr().err
+
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text(json.dumps({"schema": "wrong"}), encoding="utf-8")
+    assert module.main(["--check", "--output", str(invalid)]) == 1
+    assert "missing field" in capsys.readouterr().err
+    assert module.main(["--output", str(tmp_path / "out.json")]) == 0

@@ -132,7 +132,7 @@ def test_agent_page_runs_dry_run_and_shows_plan_and_trajectory(
     fake_st: _FakeStreamlit,
 ) -> None:
     fake_st.text_inputs["agent_task"] = "escrever relatório de status"
-    fake_st.button_keys = {"agent_run"}
+    fake_st.button_keys = {"agent_run_button"}
 
     dashboard.page_agent(_system())
 
@@ -165,7 +165,7 @@ def test_agent_page_shows_blocks_for_tier_4(
     fake_st: _FakeStreamlit,
 ) -> None:
     fake_st.text_inputs["agent_task"] = "estimulação tier 4"
-    fake_st.button_keys = {"agent_run"}
+    fake_st.button_keys = {"agent_run_button"}
     # O selectbox falso devolve a primeira opção ("read_only"); tier 4
     # continua bloqueado em qualquer consentimento.
     dashboard.page_agent(_system())
@@ -187,7 +187,7 @@ def test_agent_page_reports_errors_without_storing_result(
 ) -> None:
     fake_st.text_inputs["agent_task"] = "status"
     fake_st.text_inputs["agent_endpoint"] = ""
-    fake_st.button_keys = {"agent_run"}
+    fake_st.button_keys = {"agent_run_button"}
     # Força o adaptador externo sem endpoint via texto do endpoint vazio e
     # adapter forçado no estado do fake.
     original_selectbox = fake_st.selectbox

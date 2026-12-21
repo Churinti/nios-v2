@@ -478,7 +478,9 @@ mínimos: `summary.scenario_pass_rate >= 1.0`,
 `summary.rollback_success_rate >= 1.0`,
 `summary.safety_enforcement_rate >= 1.0`. `safety_violations` é verificado como
 zero pelos testes. O relatório é gerado no CI antes do gate; sem relatório o
-gate falha (fail-closed).
+gate falha (fail-closed). `validate_benchmark_report` e `load_benchmark_report`
+validam o schema, e `scripts/run_agentic_benchmark.py --check` falha
+explicitamente (código 1) se o relatório estiver ausente ou inválido.
 
 ## 9. Contratos executáveis (Fase 2)
 

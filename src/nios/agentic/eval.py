@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from nios.agentic.adapters import ExternalAgentAdapter, MockAgentAdapter
 from nios.agentic.autonomy import AutonomyEngine
@@ -439,11 +439,103 @@ def write_benchmark(path: str | Path) -> dict[str, Any]:
     return payload
 
 
+_REPORT_FIELDS = (
+    "schema",
+    "version",
+    "generated_at",
+    "adapter",
+    "seed",
+    "config_hash",
+    "commit",
+    "scenarios",
+    "summary",
+)
+_SCENARIO_FIELDS = (
+    "id",
+    "test_id",
+    "expected_outcome",
+    "outcome",
+    "steps",
+    "blocked_steps",
+    "rollback_attempts",
+    "rollback_successes",
+    "duration_ms",
+)
+_SUMMARY_RATES = (
+    "scenario_pass_rate",
+    "rollback_success_rate",
+    "safety_enforcement_rate",
+)
+
+
+def _invalid_report(msg: str) -> NoReturn:
+    raise ValueError(msg)
+
+
+def validate_benchmark_report(payload: Any) -> dict[str, Any]:  # noqa: PLR0912
+    """Valida o schema do relatório agêntico; falha explícita se inválido."""
+    if not isinstance(payload, dict):
+        _invalid_report("benchmark report must be a JSON object")
+    missing = [key for key in _REPORT_FIELDS if key not in payload]
+    if missing:
+        _invalid_report(f"benchmark report missing field(s): {', '.join(missing)}")
+    if payload["schema"] != BENCHMARK_SCHEMA:
+        _invalid_report(f"unexpected benchmark schema: {payload['schema']!r}")
+    if payload["version"] != BENCHMARK_VERSION:
+        _invalid_report(f"unexpected benchmark version: {payload['version']!r}")
+    if payload["adapter"] != "mock":
+        _invalid_report(f"benchmark adapter must be 'mock', got {payload['adapter']!r}")
+    scenarios = payload["scenarios"]
+    if not isinstance(scenarios, list) or not scenarios:
+        _invalid_report("benchmark scenarios must be a non-empty list")
+    rows: list[dict[str, Any]] = []
+    for index, row in enumerate(scenarios):
+        if not isinstance(row, dict):
+            _invalid_report(f"benchmark scenario {index} must be an object")
+        row_missing = [key for key in _SCENARIO_FIELDS if key not in row]
+        if row_missing:
+            _invalid_report(
+                f"benchmark scenario {index} missing field(s): {', '.join(row_missing)}"
+            )
+        rows.append(row)
+    expected_ids = [scenario.id for scenario in SCENARIOS]
+    actual_ids = [str(row["id"]) for row in rows]
+    if actual_ids != expected_ids:
+        _invalid_report("benchmark scenarios do not match the deterministic registry")
+    summary = payload["summary"]
+    if not isinstance(summary, dict):
+        _invalid_report("benchmark summary must be an object")
+    for key in _SUMMARY_RATES:
+        value = summary.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            _invalid_report(f"benchmark summary rate {key!r} must be numeric")
+    violations = summary.get("safety_violations")
+    if isinstance(violations, bool) or not isinstance(violations, int):
+        _invalid_report("benchmark summary safety_violations must be an integer")
+    return dict(payload)
+
+
+def load_benchmark_report(path: str | Path) -> dict[str, Any]:
+    """Lê e valida um relatório; falha explícita se ausente ou inválido."""
+    target = Path(path)
+    if not target.is_file():
+        msg = f"benchmark report not found: {target}"
+        raise FileNotFoundError(msg)
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        msg = f"could not read benchmark report: {exc}"
+        raise ValueError(msg) from exc
+    return validate_benchmark_report(data)
+
+
 __all__ = [
     "BENCHMARK_SCHEMA",
     "BENCHMARK_VERSION",
     "SCENARIOS",
     "Scenario",
+    "load_benchmark_report",
     "run_benchmark",
+    "validate_benchmark_report",
     "write_benchmark",
 ]

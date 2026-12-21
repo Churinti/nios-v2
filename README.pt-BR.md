@@ -2,7 +2,7 @@
   <img src="logo.png" alt="Logo do NIOS — Neural Interface Operating System" width="420">
 </p>
 
-# 🧠 NIOS v2.14.0 — Neural Interface Operating System
+# 🧠 NIOS v2.15.0 — Neural Interface Operating System
 
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
-[![Tests](https://img.shields.io/badge/tests-949%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-982%20passed-brightgreen)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](tests/)
 [![Apoie o projeto](https://img.shields.io/badge/Apoie%20o%20projeto-Pix%20%7C%20BMC-ff69b4?style=flat-square)](docs/SUPPORT.md)
 
@@ -61,7 +61,7 @@ afirmações de hardware e uso ao vivo como trabalho em andamento.
 | Campo | Valor |
 |-------|-------|
 | **Nome** | NIOS — Neural Interface Operating System |
-| **Versão** | 2.14.0 |
+| **Versão** | 2.15.0 |
 | **Descrição** | Sistema operacional para simbiose cérebro–computador, mediando comunicação entre o sistema nervoso humano e módulos de IA |
 | **Problema resolvido** | Falta de uma camada de software padronizada para traduzir sinais neurais em ações cognitivas digitais, com segurança, privacidade e isolamento de usuário |
 | **Público-alvo** | Pesquisadores de BCI, desenvolvedores de interfaces neurais, neurocientistas computacionais, entusiastas de IA cognitiva |
@@ -732,7 +732,7 @@ print(f'Gerados {len(signals)} canais de {len(signals[0])} amostras cada')
 python -m build
 
 # Instalação em produção
-pip install dist/nios-2.14.0-py3-none-any.whl
+pip install dist/nios-2.15.0-py3-none-any.whl
 ```
 
 ---

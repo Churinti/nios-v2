@@ -1099,6 +1099,40 @@ def page_marketplace(s: System) -> None:
                     st.rerun()
 
 
+def render_decision_explanation(
+    explanation: dict[str, Any] | None,
+    *,
+    empty_message: str = "Sem abstenção ou bloqueio na última decisão.",
+) -> None:
+    """Mostra motivo, gate, método e detalhes da última abstenção/bloqueio."""
+    from nios.explainability import EXPLANATION_METHOD  # noqa: PLC0415
+
+    if not isinstance(explanation, dict):
+        st.caption(empty_message)
+        return
+    decision = str(explanation.get("decision", ""))
+    reason = str(explanation.get("reason", ""))
+    gate = str(explanation.get("gate", ""))
+    st.warning(f"**{decision}** · motivo: `{reason}` · gate: `{gate}`")
+    st.caption(
+        f"Método declarado: {explanation.get('method', EXPLANATION_METHOD)}"
+    )
+    details = explanation.get("details")
+    if isinstance(details, dict) and details:
+        detail_rows = [
+            {
+                "campo": key,
+                "valor": json.dumps(value, ensure_ascii=False)
+                if isinstance(value, (dict, list))
+                else value,
+            }
+            for key, value in details.items()
+        ]
+        st.dataframe(detail_rows, hide_index=True)
+    with st.expander("Explicação (JSON)"):
+        st.code(json.dumps(explanation, ensure_ascii=False, indent=2, sort_keys=True))
+
+
 def page_neural(s: System) -> None:
     st.title("🔬 Camada de Tradução Neural")
     st.markdown("Gerencie calibração, plasticidade e modelos de tradução neural.")
@@ -1307,6 +1341,38 @@ def page_neural(s: System) -> None:
             api.config.abstention_threshold = float(abs_value)
             add_alert("INFO", f"Limiar de abstenção definido para {abs_value:.2f}")
             st.rerun()
+
+    st.divider()
+    st.subheader("🧭 Explicabilidade da última decisão")
+    st.caption(
+        "Motivo declarado de abstenção/bloqueio: rastreio determinístico no "
+        "momento da decisão, sem atribuição causal retroativa."
+    )
+    if st.button("🧪 Decodificar janela atual", key="neural_decode", **STRETCH):
+        signal = (
+            s.bci.read_signal()
+            if bci_connected(s)
+            else NeuralSignal(
+                channels=[0.0] * s.bci.get_channel_count(),
+                sample_rate=s.bci.get_sample_rate(),
+            )
+        )
+        try:
+            packet = api.decode(signal, ConsentLevel.READ_ONLY)
+        except Exception as exc:
+            st.error(f"Decodificação: {exc}")
+        else:
+            st.session_state["neural_decode_summary"] = {
+                "intent": packet.intent,
+                "confidence": round(float(packet.confidence), 3),
+            }
+    summary = st.session_state.get("neural_decode_summary")
+    if isinstance(summary, dict):
+        st.write(
+            f"**Última decodificação:** `{summary['intent']}` · "
+            f"confiança {summary['confidence']}"
+        )
+    render_decision_explanation(api.last_explanation)
 
     st.divider()
     render_guided_capture(s, api)
@@ -1881,7 +1947,7 @@ def page_agent(s: System) -> None:
         options=["read_only", "write_only", "full", "none"],
         key="agent_consent",
     )
-    if st.button("▶️ Rodar agente", key="agent_run", **STRETCH):
+    if st.button("▶️ Rodar agente", key="agent_run_button", **STRETCH):
         try:
             run = run_agent(
                 str(task),

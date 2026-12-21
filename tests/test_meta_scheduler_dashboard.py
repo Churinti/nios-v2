@@ -6,6 +6,7 @@ from typing import Any, ClassVar
 
 import pytest
 
+from nios.explainability import make_explanation
 from nios.kernel import MetaDecoderScheduler
 from nios.labs import research_lab as lab
 
@@ -154,3 +155,56 @@ def test_meta_widget_seeded_edges(fake_st: _FakeStreamlit) -> None:
     lab.render_meta_scheduler_tab()
     names = [name for name, _ in fake_st.calls]
     assert "info" in names
+
+
+def test_meta_widget_shows_block_and_abstention_explanations(
+    fake_st: _FakeStreamlit,
+) -> None:
+    sched = MetaDecoderScheduler()
+    fake_st.session_state["meta_scheduler_instance"] = sched
+
+    class _Result:
+        winner = None
+        intent = None
+        confidence = 0.0
+        decision = "winner_take_all"
+        blocked: ClassVar[list[str]] = ["motor_imagery"]
+        abstained: ClassVar[list[str]] = ["language_slm"]
+        scores: ClassVar[dict[str, float]] = {}
+        explanations: ClassVar[dict[str, dict[str, Any]]] = {
+            "motor_imagery": make_explanation(
+                "blocked",
+                "insufficient_consent",
+                "consent",
+                details={"required": "write_only", "actual": "read_only"},
+            ),
+            "language_slm": make_explanation(
+                "abstained",
+                "confidence_below_threshold",
+                "confidence",
+                details={"confidence": 0.2, "threshold": 0.3},
+            ),
+        }
+
+    fake_st.session_state["meta_scheduler_result"] = _Result()
+    fake_st.session_state["meta_arbitration_history"] = []
+    fake_st.button_value = False
+    lab.render_meta_scheduler_tab()
+
+    frames = [args[0] for name, args in fake_st.calls if name == "dataframe"]
+    explanation_rows = [
+        rows
+        for rows in frames
+        if isinstance(rows, list) and rows and isinstance(rows[0], dict) and "Motivo" in rows[0]
+    ]
+    assert explanation_rows
+    rows = explanation_rows[0]
+    assert {row["Motivo"] for row in rows} == {
+        "insufficient_consent",
+        "confidence_below_threshold",
+    }
+    assert {row["Gate"] for row in rows} == {"consent", "confidence"}
+    texts = " ".join(str(args) for _, args in fake_st.calls)
+    assert "Explicações de bloqueio e abstenção" in texts
+    assert "declared_rule_trace" in texts
+    assert "diagnóstico futuro" in texts

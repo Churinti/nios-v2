@@ -12,7 +12,25 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
-## [Não lançado]
+## [2.15.0] — 2026-12-21
+
+### Resumo da v2.15.0 (Fases 0–5)
+- **Fase 0 — Segurança fail-closed:** cofre `NeuralVault` só com AES-256-GCM, `STIMULATION_SAFETY_LOCK` ligado por padrão, `hardware_safety_interlock` obrigatório no `encode()`, Threat Model do sandbox e auditoria em cadeia.
+- **Fases 1–2.1 — Núcleo agêntico:** `nios.agentic` com contratos, validação de planos em DAG, `AutonomyEngine` (4 tiers, confirmação passiva tier 3 com TTL e token de uso único), `BiologicalRecoveryManager` (aborto + rollback), adaptadores Mock/External sem rede, benchmark com proveniência e trajetória auditável; tier 4 é sempre bloqueado e `encode()` nunca é chamado.
+- **Fase 3 — Stream resiliente:** `ResilientStream` + `FaultyStreamSource` com buffer drop-oldest, detecção de lacunas, janela inválida descartada, reconexão com backoff/jitter, watchdog e saúde/eventos no gravador (21 testes).
+- **Fase 4 — Calibração, confiança e explicabilidade:** `nios.confidence` (ECE/Brier, IC de Wilson, bootstrap 95%, cobertura-risco, aviso de amostra pequena, relatório por sujeito), captura trial a trial, painel de confiança e perfis auditados no dashboard; `nios.explainability` com método declarado para abstenção/bloqueio na `NeuralAPI` e no `MetaDecoderScheduler`.
+- **Fase 5 — CLI Agentic síncrona e dashboard:** `nios agent run --task ... --adapter mock --dry-run`, intenção local por regras + SLM mapeada para templates determinísticos, adaptador externo por plano JSON local, contrato de eventos estável `nios-agentic-event` v1 e página "🤖 Agente" consumindo o mesmo fluxo.
+- **Integração final:** motivo de abstenção/bloqueio visível no dashboard (Camada Neural e Meta-Escalonador), benchmark agêntico validado no CI com falha explícita para relatório ausente/inválido, `LatencyProfiler` ligado ao stream mantido como gancho futuro documentado, contribuição canal/banda mantida como diagnóstico futuro. Sem alegação de tempo real e sem hardware físico.
+
+### Adicionado — Integração final e release (v2.15.0)
+- Explicabilidade no dashboard: `render_decision_explanation` mostra decisão, motivo, gate, método declarado e detalhes; a Camada Neural ganhou "Explicabilidade da última decisão" com botão "Decodificar janela atual" (usa `api.last_explanation`); o Meta-Escalonador mostra uma tabela de explicações por decodificador (`ArbitrationResult.explanations`). Contribuição por canal/banda permanece como diagnóstico futuro.
+- Benchmark agêntico no CI: `validate_benchmark_report` e `load_benchmark_report` em `nios.agentic.eval`; `scripts/run_agentic_benchmark.py` valida o schema ao gravar e aceita `--check` (falha explícita se o relatório estiver ausente ou inválido). O workflow `ci.yml` roda o benchmark determinístico com Mock e o `--check` antes do quality gate. Testes novos em `tests/test_agentic_eval.py`.
+- Testes de dashboard para a explicação (`tests/test_calibration_dashboard.py`, `tests/test_meta_scheduler_dashboard.py`).
+- Versão `2.15.0` em `pyproject.toml` e `nios.__version__`.
+
+### Corrigido — verificação no navegador (v2.15.0)
+- Página "🤖 Agente": o botão "Rodar agente" usava a mesma chave (`agent_run`) do resultado no `st.session_state`, o que levantava `StreamlitAPIException` ao clicar; a chave do botão passou a ser `agent_run_button` e o fluxo completo (plano, decisões, bloqueios, rollback, trajetória e eventos JSON) foi confirmado no navegador.
+- Meta-Escalonador: o botão "Arbitrar decodificadores" só executava a arbitragem junto com "Limpar histórico" por um erro de indentação; os blocos foram separados e o botão agora funciona sozinho.
 
 ### Segurança
 - `NeuralVault` fail-closed: removido o fallback customizado XOR + HMAC-SHA256. Sem `cryptography` o cofre levanta `ImportError` e recusa iniciar; envelopes legados `hmac-sha256` são rejeitados com mensagem de migração. `BACKENDS` passa a ser só `aes-256-gcm`.

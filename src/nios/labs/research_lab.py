@@ -1691,12 +1691,12 @@ def render_meta_scheduler_tab() -> None:  # noqa: PLR0912, PLR0915
         if hasattr(st, "rerun"):
             st.rerun()
 
-        if run_button:
-            try:
-                consent = ConsentLevel(consent_value)
-            except ValueError:  # pragma: no cover
-                consent = ConsentLevel.READ_ONLY
-            policy = ArbitrationPolicy.from_value(policy_value)
+    if run_button:
+        try:
+            consent = ConsentLevel(consent_value)
+        except ValueError:  # pragma: no cover
+            consent = ConsentLevel.READ_ONLY
+        policy = ArbitrationPolicy.from_value(policy_value)
         result = sched.arbitrate(
             "meta_demo_context",
             consent=consent,
@@ -1740,6 +1740,33 @@ def render_meta_scheduler_tab() -> None:  # noqa: PLR0912, PLR0915
         f"motivo do chaveamento: "
         + ("consentimento insuficiente" if result.blocked else "maior score")
     )
+
+    st.subheader("🧭 Explicações de bloqueio e abstenção")
+    explanations = getattr(result, "explanations", None) or {}
+    if isinstance(explanations, dict) and explanations:
+        explanation_rows = [
+            {
+                "Decodificador": name,
+                "Decisão": explanation.get("decision", ""),
+                "Motivo": explanation.get("reason", ""),
+                "Gate": explanation.get("gate", ""),
+                "Detalhes": json.dumps(
+                    explanation.get("details", {}), ensure_ascii=False, sort_keys=True
+                ),
+            }
+            for name, explanation in explanations.items()
+            if isinstance(explanation, dict)
+        ]
+        if explanation_rows:
+            st.dataframe(explanation_rows, hide_index=True)
+            first = explanations[next(iter(explanations))]
+            if isinstance(first, dict):
+                st.caption(f"Método declarado: {first.get('method', '')}")
+            st.caption("Contribuição por canal/banda fica como diagnóstico futuro.")
+        else:
+            st.caption("Nenhuma explicação disponível.")
+    else:
+        st.caption("Nenhuma abstenção ou bloqueio na última arbitragem.")
 
     # Barras de score por decodificador
     score_rows = [
