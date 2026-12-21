@@ -109,6 +109,6 @@ erro com `threshold_for_error_rate()`.
 1. Fase 2.1 — verificação de contratos agênticos: feita (evento `confirmation_expired`, token de uso único, relógio monotônico, tier 4 re-checado antes do handler, prova de rede com audit hook, `plan_hash` canônico, DAG, proveniência do benchmark).
 2. Fase 3 — stream resiliente: feita (`ResilientStream`, `FaultyStreamSource`, 21 testes); contrato em `docs/specs/RESILIENT_STREAM_CONTRACT_v2.md`.
 3. Calibração e confiança: captura trial a trial, ECE/Brier/cobertura-risco com dataset, coorte e N; calibrador ajustado só em calibração/validação; incerteza para amostras pequenas; audit log de perfis EA/sujeito; explicabilidade de abstenção/bloqueio com método declarado.
-4. CLI Agentic síncrona: dry-run padrão, Mock primeiro, planejador local para intenções conhecidas (não DAG), adaptador externo só propõe DAG validado pelo contrato; firewall default-deny no ponto de execução; sem `encode()`.
-5. Dashboard consumindo o mesmo fluxo de eventos.
+4. CLI Agentic síncrona: feita (`nios agent run --task ... --adapter mock --dry-run`; dry-run padrão, `--no-dry-run` executa, `--endpoint` lê plano JSON local no adaptador externo, `resolve_intent` local com templates determinísticos, contrato de eventos `nios-agentic-event`, tier 4 sempre bloqueado, sem `encode()`; testes em `tests/test_agentic_cli.py`).
+5. Dashboard consumindo o mesmo fluxo de eventos: feita (página "🤖 Agente" chama `run_agent` e mostra plano, decisões, bloqueios, rollback e trajetória; `tests/test_agentic_dashboard.py`).
 6. Release v2.15 (sem bloquear por validação científica ampliada). Fora de escopo agora: micro-containers e rodada científica cara.

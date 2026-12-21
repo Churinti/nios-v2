@@ -153,6 +153,40 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     sdk_gen.add_argument("--output", default=None, help="directory for generated files")
     sdk_gen.add_argument("--json", action="store_true", help="emit JSON")
 
+    agent = subparsers.add_parser(
+        "agent", help="run the synchronous agentic CLI (dry-run by default)"
+    )
+    agent_sub = agent.add_subparsers(dest="agent_command", required=True)
+    agent_run = agent_sub.add_parser(
+        "run", help="resolve intent, validate plan and show decisions"
+    )
+    agent_run.add_argument("--task", required=True, help="task description")
+    agent_run.add_argument(
+        "--adapter",
+        choices=("mock", "external"),
+        default="mock",
+        help="planner adapter (default: mock)",
+    )
+    agent_run.add_argument(
+        "--endpoint",
+        default=None,
+        help="local JSON plan file for the external adapter (no network)",
+    )
+    agent_run.add_argument(
+        "--dry-run",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="validate and show the plan without executing (default: on)",
+    )
+    agent_run.add_argument(
+        "--consent",
+        choices=("none", "read_only", "write_only", "full"),
+        default="read_only",
+        help="task consent level (default: read_only)",
+    )
+    agent_run.add_argument("--user-id", default="cli", help="consent owner")
+    agent_run.add_argument("--json", action="store_true", help="emit JSON")
+
     return parser
 
 
@@ -605,6 +639,55 @@ def _run_grammar_list(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_agent_run(args: argparse.Namespace) -> int:
+    from nios.agentic.runner import run_agent  # noqa: PLC0415
+
+    try:
+        run = run_agent(
+            args.task,
+            adapter=args.adapter,
+            endpoint=args.endpoint,
+            dry_run=bool(args.dry_run),
+            consent=args.consent,
+            user_id=args.user_id,
+            source="cli",
+        )
+    except (OSError, ValueError) as exc:
+        return _fail(f"agent run failed: {exc}")
+    payload = run.to_dict()
+    if args.json:
+        _print_json(payload)
+    else:
+        mode = "dry-run" if run.dry_run else "execute"
+        print(f"NIOS agent ({mode}) - adapter={run.adapter_id} outcome={run.outcome}")
+        print(
+            f"  task: {run.intent} -> {run.template} "
+            f"(method={run.intent_method}, slm={run.slm_intent} "
+            f"{run.slm_confidence:.2f})"
+        )
+        if run.plan_hash:
+            print(f"  plan_hash: {run.plan_hash}")
+        for step in run.steps:
+            decision = (
+                "ALLOW" if step["allowed"] else f"BLOCK({step['reason']})"
+            )
+            print(
+                f"  [{step['status']}] {step['step_id']}: {step['action']} "
+                f"tier={step['tier']} {decision}"
+            )
+        for block in run.blocks:
+            print(f"  blocked: {block['step_id']} ({block['reason']})")
+        for item in run.rollback:
+            print(
+                f"  rollback: {item['step_id']} ok={item['rollback_ok']}"
+            )
+        print(f"  events: {len(run.events)}")
+        print(f"  answer: {run.answer}")
+    ok_outcome = run.outcome in {"dry_run", "completed"}
+    ok = run.validated and ok_outcome and not run.blocks
+    return EXIT_OK if ok else EXIT_FAILURE
+
+
 def _run_grammar_test(args: argparse.Namespace) -> int:
     from nios.grammar import NeuralGrammar  # noqa: PLC0415
 
@@ -627,6 +710,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "export-bids": _run_export_bids,
     "import-bids": _run_import_bids,
     "sdk-gen": _run_sdk_gen,
+    "agent": _run_agent_run,
 }
 
 

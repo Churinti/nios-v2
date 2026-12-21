@@ -536,7 +536,36 @@ Testes a escrever **antes** da implementação (TDD/SDD), em `tests/`:
 | Falsa sensação de capacidade de ErrP | Porta opcional desligada por padrão; documentação e relatório declaram "não validado" |
 | Latência do mock usada como prova de desempenho | Latência do mock é informativa; gate usa apenas taxas de cenário, rollback e bloqueio |
 
-## 12. Referências
+## 12. CLI Agentic síncrona e contrato de eventos (v2.15)
+
+- Comando: `nios agent run --task "<descrição>" --adapter mock --dry-run`.
+- `--adapter mock` é o padrão; `--adapter external --endpoint <plano.json>` usa
+  o `ExternalAgentAdapter` com um plano JSON **local** (sem rede). Um endpoint
+  ausente, ilegível ou malformado falha com código 1 e mensagem clara.
+- `--dry-run` é o padrão (`--no-dry-run` executa). No dry-run o plano é
+  validado, as decisões de autonomia são calculadas e mostradas, mas nenhum
+  handler é chamado. `--consent` aceita `none`, `read_only` (padrão),
+  `write_only` e `full`.
+- Intenção: `resolve_intent` usa palavras-chave determinísticas (método
+  `rules`) e, sem palavra-chave, mapeia o rótulo do SLM local por uma tabela
+  determinística (método `slm`). Cada intenção conhecida tem um template
+  estável em `INTENT_TEMPLATES`; texto desconhecido cai no template `status`.
+- Tier 4 é sempre bloqueado (`tier_4_human_only`); nenhum caminho chama
+  `NeuralAPI.encode()`. Código de saída: 0 para dry-run válido ou execução
+  `completed`; 1 para plano inválido, bloqueio, falha ou erro.
+- `--json` devolve o contrato `nios-agentic-run` (schema, versão, modo,
+  intenção, plano, passos, bloqueios, rollback, eventos, resposta).
+- Contrato de eventos estável: cada evento tem `schema`
+  (`nios-agentic-event`), `version` (1), `sequence` (1..N), `kind`,
+  `task_id`, `plan_id`, `timestamp` e `payload` redigido. Os `kind` são os
+  `TrajectoryKind` do `AgenticCore`; o dry-run emite `task_received`,
+  `plan_validated`/`plan_rejected`, `step_decision`, `step_finished` (bloqueio)
+  e `task_finished` com `payload.dry_run = true`.
+- Dashboard: a página "🤖 Agente" chama o mesmo `run_agent` e mostra plano
+  validado, decisões, bloqueios, rollback e trajetória, mais os eventos JSON.
+  A página não executa `encode()` nem abre rede.
+
+## 13. Referências
 
 - `docs/specs/SECURITY_FIREWALL_CONTRACT_v2.md` — ordem de autorização e audit log.
 - `docs/specs/NEURAL_TRANSLATION_CONTRACT_v2.md` — `encode()` e handshake de estimulação.

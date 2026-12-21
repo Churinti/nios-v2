@@ -1779,6 +1779,130 @@ def page_reports(s: System) -> None:
 
 
 # ---------------------------------------------------------------------------
+# CLI Agentic síncrona (mesmo fluxo de `nios agent run`)
+# ---------------------------------------------------------------------------
+def render_agent_result(result: dict[str, Any]) -> None:
+    """Mostra plano, bloqueios, decisões, rollback e trajetória de uma execução."""
+    if not isinstance(result, dict):
+        return
+    mode = "dry-run (não executou)" if result.get("dry_run") else "execução"
+    st.write(
+        f"**Modo:** {mode} · **Adapter:** `{result.get('adapter_id')}` · "
+        f"**Resultado:** `{result.get('outcome')}`"
+    )
+    st.caption(
+        f"Intenção: `{result.get('intent')}` · template: {result.get('template')} · "
+        f"método: {result.get('intent_method')} · "
+        f"plan_hash: `{result.get('plan_hash') or '—'}`"
+    )
+    if result.get("validated"):
+        st.subheader("🧭 Plano validado e decisões")
+    else:
+        st.subheader("🚫 Plano rejeitado")
+    steps = result.get("steps") or []
+    if steps:
+        step_keys = (
+            "step_id",
+            "action",
+            "tier",
+            "status",
+            "allowed",
+            "reason",
+            "requires_confirmation",
+        )
+        st.dataframe([{key: step.get(key) for key in step_keys} for step in steps])
+    else:
+        st.caption("Sem passos.")
+
+    st.subheader("⛔ Bloqueios")
+    blocks = result.get("blocks") or []
+    if blocks:
+        st.dataframe([dict(block) for block in blocks])
+    else:
+        st.caption("Nenhum bloqueio.")
+
+    st.subheader("↩️ Rollback")
+    rollback = result.get("rollback") or []
+    if rollback:
+        st.dataframe([dict(item) for item in rollback])
+    else:
+        st.caption("Nenhum rollback.")
+
+    st.subheader("🧾 Trajetória")
+    events = result.get("events") or []
+    if events:
+        st.dataframe(
+            [
+                {
+                    "sequence": event.get("sequence"),
+                    "kind": event.get("kind"),
+                    "timestamp": event.get("timestamp"),
+                    "payload": json.dumps(
+                        event.get("payload", {}), ensure_ascii=False, sort_keys=True
+                    ),
+                }
+                for event in events
+            ]
+        )
+    else:
+        st.caption("Sem eventos.")
+    with st.expander("Eventos (JSON)"):
+        st.code(json.dumps(events, ensure_ascii=False, indent=2, sort_keys=True))
+
+
+def page_agent(s: System) -> None:
+    """Página do agente: consome o mesmo fluxo de eventos da CLI."""
+    del s
+    from nios.agentic.runner import run_agent  # noqa: PLC0415
+
+    st.title("🤖 Agente")
+    st.markdown(
+        "Plano validado, decisões, bloqueios, rollback e trajetória. "
+        "Dry-run é o padrão e não executa ferramentas; tier 4 é sempre bloqueado."
+    )
+    task = st.text_input(
+        "Tarefa",
+        key="agent_task",
+        placeholder="ex.: escrever relatório de status",
+    )
+    adapter = st.selectbox(
+        "Adaptador", options=["mock", "external"], key="agent_adapter"
+    )
+    endpoint = st.text_input(
+        "Endpoint do adaptador externo (arquivo JSON local, sem rede)",
+        value="",
+        key="agent_endpoint",
+    )
+    dry_run = st.checkbox(
+        "Dry-run (não executa)", value=True, key="agent_dry_run"
+    )
+    consent = st.selectbox(
+        "Consentimento",
+        options=["read_only", "write_only", "full", "none"],
+        key="agent_consent",
+    )
+    if st.button("▶️ Rodar agente", key="agent_run", **STRETCH):
+        try:
+            run = run_agent(
+                str(task),
+                adapter=str(adapter),
+                endpoint=str(endpoint).strip() or None,
+                dry_run=bool(dry_run),
+                consent=str(consent),
+                source="dashboard",
+            )
+        except (OSError, ValueError) as exc:
+            st.error(f"Agente: {exc}")
+        else:
+            st.session_state["agent_run"] = run.to_dict()
+    result = st.session_state.get("agent_run")
+    if isinstance(result, dict):
+        render_agent_result(result)
+    else:
+        st.info("Nenhuma execução ainda. Informe a tarefa e rode o agente.")
+
+
+# ---------------------------------------------------------------------------
 # Roteamento de páginas
 # ---------------------------------------------------------------------------
 PAGES: dict[str, Callable[[System], None]] = {
@@ -1794,6 +1918,7 @@ PAGES: dict[str, Callable[[System], None]] = {
     "🧠 Meta-Escalonador": page_meta_scheduler,
     "📡 Driver BCI": page_bci,
     "🎮 Simulador": page_simulator,
+    "🤖 Agente": page_agent,
     "📋 Relatórios": page_reports,
 }
 LIVE_PAGES = {"📈 Visão Geral", "📡 Driver BCI"}

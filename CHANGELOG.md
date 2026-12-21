@@ -55,6 +55,13 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Dashboard: salvar/carregar perfis EA e de sujeito usam o `TamperEvidentAuditLog` do sistema (`actor="dashboard"`).
 - Contrato da fase em `docs/specs/CALIBRATION_CONFIDENCE_CONTRACT_v2.md`; testes em `tests/test_calibration_confidence.py` (10 casos) e `tests/test_calibration_dashboard.py` (5 casos).
 
+### Adicionado — CLI Agentic síncrona e página do dashboard (v2.15, em andamento)
+- `nios.agentic.runner` (exportado em `nios.agentic`): `run_agent` com dry-run padrão (valida o plano e calcula decisões de autonomia sem executar nenhum handler), `resolve_intent` (palavras-chave determinísticas + rótulo do SLM local mapeado para templates estáveis em `INTENT_TEMPLATES`, com método declarado `rules`/`slm`) e `build_adapter` (`mock`; `external` lê um plano JSON local pelo `--endpoint`, sem rede).
+- Contrato de eventos estável `nios-agentic-event` (versão 1): `sequence`, `kind`, `task_id`, `plan_id`, `timestamp` e `payload` redigido, derivado dos `TrajectoryKind` do `AgenticCore`; o resultado completo segue `nios-agentic-run` (versão 1).
+- CLI `nios agent run --task "<descrição>" --adapter mock --dry-run` (`--dry-run` é o padrão; `--no-dry-run` executa; `--consent` padrão `read_only`; `--json` emite o contrato). Tier 4 é sempre bloqueado (`tier_4_human_only`), nenhum caminho chama `NeuralAPI.encode()`, e o código de saída é 0 só para dry-run válido ou execução `completed`.
+- Dashboard: página "🤖 Agente" chama o mesmo `run_agent` e mostra plano validado, decisões, bloqueios, rollback e trajetória (tabela e JSON dos eventos).
+- Testes em `tests/test_agentic_cli.py` e `tests/test_agentic_dashboard.py`; contrato atualizado em `docs/specs/AGENTIC_INTEGRATION_CONTRACT_v2.md` (seção 12).
+
 ### Adicionado — Explicabilidade de abstenção e bloqueio (v2.15, em andamento)
 - `nios.explainability`: `make_explanation` com schema `nios-decision-explanation`, campos `decision` (`abstained`/`blocked`), `reason`, `gate`, `details` e `method` declarado (`EXPLANATION_METHOD`: rastreio determinístico por regra no momento da decisão, valor medido contra limiar configurado, sem atribuição causal retroativa). Exportado em `nios`.
 - `NeuralAPI.decode`: cada abstenção ou bloqueio anexa `metadata["explanation"]` e fica em `last_explanation`: abstenção por confiança (confiança calibrada, confiança antes da temperatura, limiar e temperatura), artefato (motivo por amplitude/PTP/variância com medido e limiar), gate de qualidade (razão, razão limpa, canais rejeitados e efetivos) e modo EEG puro (`calibration_required`).
