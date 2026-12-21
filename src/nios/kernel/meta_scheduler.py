@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from nios.explainability import make_explanation
 from nios.types import (
     CognitiveDomain,
     CognitivePacket,
@@ -165,6 +166,7 @@ class ArbitrationResult:
     results: dict[str, Any] = field(default_factory=dict)
     latency_ms: float = 0.0
     metadata: dict[str, Any] = field(default_factory=dict)
+    explanations: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     # Convenience aliases used by some callers.
     @property
@@ -727,6 +729,7 @@ class MetaDecoderScheduler:
         blocked: list[str] = []
         abstained: list[str] = []
         results: dict[str, Any] = {}
+        explanations: dict[str, dict[str, Any]] = {}
 
         for desc in candidates:
             score_value, info = self._score_descriptor(
@@ -734,6 +737,8 @@ class MetaDecoderScheduler:
             )
             scores[desc.name] = score_value
             results[desc.name] = info
+            if isinstance(info.get("explanation"), dict):
+                explanations[desc.name] = info["explanation"]
             if info.get("blocked"):
                 blocked.append(desc.name)
             if info.get("abstained"):
@@ -793,6 +798,7 @@ class MetaDecoderScheduler:
                 "user_consent": (user_consent.value if isinstance(user_consent, ConsentLevel) else str(user_consent)),  # noqa: E501
                 "budget_ms": budget_ms,
             },
+            explanations=explanations,
         )
 
         self._metrics["arbitrations"] += 1
@@ -859,6 +865,7 @@ class MetaDecoderScheduler:
             "reason": None,
             "blocked_reason": None,
             "disqualification_reason": None,
+            "explanation": None,
         }
         cost = float(getattr(desc, "cost_per_call_usd", 0.0) or 0.0)
         energy = float(getattr(desc, "energy_per_call_mj", 0.0) or 0.0)
@@ -866,9 +873,39 @@ class MetaDecoderScheduler:
         try:
             if not (user_consent >= desc.min_consent):
                 info["blocked"] = True
+                info["reason"] = "insufficient_consent"
+                info["blocked_reason"] = "insufficient_consent"
+                info["disqualification_reason"] = "insufficient_consent"
+                info["explanation"] = make_explanation(
+                    "blocked",
+                    "insufficient_consent",
+                    "consent",
+                    details={
+                        "given": (
+                            user_consent.value
+                            if isinstance(user_consent, ConsentLevel)
+                            else str(user_consent)
+                        ),
+                        "required": (
+                            desc.min_consent.value
+                            if isinstance(desc.min_consent, ConsentLevel)
+                            else str(desc.min_consent)
+                        ),
+                    },
+                )
                 return float("-inf"), info
-        except Exception:
+        except Exception as exc:
             info["blocked"] = True
+            info["reason"] = "consent_check_failed"
+            info["blocked_reason"] = "consent_check_failed"
+            info["disqualification_reason"] = "consent_check_failed"
+            info["error"] = str(exc)
+            info["explanation"] = make_explanation(
+                "blocked",
+                "consent_check_failed",
+                "consent",
+                details={"error": str(exc)[:200]},
+            )
             return float("-inf"), info
 
         if self.firewall is not None:
@@ -878,6 +915,15 @@ class MetaDecoderScheduler:
                     allowed = bool(self.firewall.authorize_stimulation(packet))
                     if not allowed:
                         info["blocked"] = True
+                        info["reason"] = "firewall_denied"
+                        info["blocked_reason"] = "firewall_denied"
+                        info["disqualification_reason"] = "firewall_denied"
+                        info["explanation"] = make_explanation(
+                            "blocked",
+                            "firewall_denied",
+                            "firewall",
+                            details={"intent": packet.intent},
+                        )
                         return float("-inf"), info
             except Exception:  # noqa: S110
                 pass
@@ -891,6 +937,16 @@ class MetaDecoderScheduler:
                 info["disqualification_reason"] = "cost_budget_exceeded"
                 info["error"] = "cost_budget_exceeded"
                 info["message"] = "cost_budget_exceeded"
+                info["explanation"] = make_explanation(
+                    "blocked",
+                    "cost_budget_exceeded",
+                    "budget",
+                    details={
+                        "spent_usd": float(self._spent_usd),
+                        "cost_usd": cost,
+                        "limit_usd": float(self.session_cost_budget_usd),
+                    },
+                )
                 self._budget_fallbacks += 1
                 return float("-inf"), info
         if self.session_energy_budget_mj is not None:
@@ -901,6 +957,16 @@ class MetaDecoderScheduler:
                 info["disqualification_reason"] = "energy_budget_exceeded"
                 info["error"] = "energy_budget_exceeded"
                 info["message"] = "energy_budget_exceeded"
+                info["explanation"] = make_explanation(
+                    "blocked",
+                    "energy_budget_exceeded",
+                    "budget",
+                    details={
+                        "spent_mj": float(self._spent_mj),
+                        "energy_mj": energy,
+                        "limit_mj": float(self.session_energy_budget_mj),
+                    },
+                )
                 self._budget_fallbacks += 1
                 return float("-inf"), info
 
@@ -921,9 +987,34 @@ class MetaDecoderScheduler:
         if error is not None:
             info["error"] = error
             info["abstained"] = True
+            info["reason"] = "handler_error"
+            info["explanation"] = make_explanation(
+                "abstained",
+                "handler_error",
+                "handler",
+                details={"error": error[:200]},
+            )
 
         if (not info["abstained"]) and desc.abstention_threshold and float(confidence) < float(desc.abstention_threshold):  # noqa: E501
             info["abstained"] = True
+            info["reason"] = "confidence_below_threshold"
+            info["explanation"] = make_explanation(
+                "abstained",
+                "confidence_below_threshold",
+                "confidence",
+                details={
+                    "confidence": float(confidence),
+                    "threshold": float(desc.abstention_threshold),
+                },
+            )
+        elif info["abstained"] and info["explanation"] is None:
+            info["reason"] = "decoder_reported_abstention"
+            info["explanation"] = make_explanation(
+                "abstained",
+                "decoder_reported_abstention",
+                "decoder",
+                details={"confidence": float(confidence), "intent": intent},
+            )
 
         if latency is not None:
             try:

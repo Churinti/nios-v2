@@ -82,6 +82,11 @@ from nios.drivers import create_driver
 from nios.drivers.base import BaseBCIDriver
 from nios.drivers.lsl import LSLReceiver, LSLSender
 from nios.drivers.simulated import SimulatedBCIDriver
+from nios.explainability import (
+    EXPLANATION_METHOD,
+    EXPLANATION_SCHEMA,
+    make_explanation,
+)
 from nios.flight_recorder import (
     RecorderFrame,
     ReplayReport,
@@ -176,6 +181,8 @@ from nios.types import (
 )
 
 __all__ = [
+    "EXPLANATION_METHOD",
+    "EXPLANATION_SCHEMA",
     "HEADSET_PROFILES",
     "PRESET_RULES",
     "STIMULATION_SAFETY_LOCK",
@@ -308,6 +315,7 @@ __all__ = [
     "load_protocol",
     "load_recording",
     "load_subject_profile",
+    "make_explanation",
     "notch_filter",
     "reliability_curve",
     "replay_through_api",

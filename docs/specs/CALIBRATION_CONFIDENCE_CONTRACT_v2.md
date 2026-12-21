@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Implementado — backend, captura trial a trial, painel de confiança e auditoria de perfis |
+| **Status** | Implementado — backend, captura trial a trial, painel de confiança, auditoria de perfis e explicabilidade de abstenção/bloqueio |
 | **Data** | 2026-12-20 |
 | **Versão alvo** | v2.15.0 |
 | **Relacionados** | `RESILIENT_STREAM_CONTRACT_v2.md`, `SCIENTIFIC_BENCHMARK_CONTRACT_v2.md`, `SECURITY_FIREWALL_CONTRACT_v2.md`, `IMPLEMENTATION_ROADMAP_v2.md` (frentes 1, 3 e 5) |
@@ -64,8 +64,37 @@ e **N**. Amostra pequena mostra incerteza, não uma precisão solta.
   (`TamperEvidentAuditLog`), com `actor="dashboard"`.
 - Testes: `tests/test_calibration_dashboard.py` (5 casos).
 
-## 7. Fora desta entrega
+## 7. Explicabilidade de abstenção e bloqueio (2026-12-21)
 
-- Explicabilidade de abstenção/bloqueio e contribuição canal/banda como
-  diagnóstico.
+- `nios.explainability.make_explanation(decision, reason, gate, details=...)`
+  devolve `{"schema": "nios-decision-explanation", "decision": "abstained"
+  | "blocked", "reason", "gate", "method", "details"}`.
+- **Método declarado** (`EXPLANATION_METHOD`): rastreio determinístico por
+  regra no momento da decisão. O gate compara o valor medido com o limiar
+  configurado e registra motivo, medida e limiar. Não há atribuição causal
+  retroativa nem alegação sobre canais/bandas.
+- `NeuralAPI.decode` anexa `metadata["explanation"]` e expõe
+  `last_explanation` (cópia; `None` quando não houve abstenção/bloqueio):
+  - abstenção `confidence_below_threshold` (gate `confidence`): intenção
+    original, confiança calibrada, confiança antes da temperatura, limiar e
+    temperatura;
+  - bloqueio `artifact_amplitude` / `artifact_ptp` / `artifact_variance` (gate
+    `artifact_gate`): valor medido e limiar;
+  - bloqueio do gate de qualidade (gate `quality_gate`): razão, razão limpa,
+    canais rejeitados e canais efetivos quando disponíveis;
+  - bloqueio `calibration_required` (gate `offline_eeg`).
+- `MetaDecoderScheduler.arbitrate` preenche `ArbitrationResult.explanations`
+  por decodificador: bloqueios `insufficient_consent` (gate `consent`),
+  `consent_check_failed`, `firewall_denied` (gate `firewall`),
+  `cost_budget_exceeded` / `energy_budget_exceeded` (gate `budget`);
+  abstenções `handler_error` (gate `handler`), `confidence_below_threshold`
+  (gate `confidence`) e `decoder_reported_abstention` (gate `decoder`).
+- Testes: `tests/test_explainability.py` (13 casos), incluindo serialização
+  JSON e validação de campos.
+
+## 8. Fora desta entrega
+
+- Contribuição por canal/banda como diagnóstico (exige método declarado
+  próprio, por exemplo ablação por canal/banda).
+- Expor a explicação na UI do dashboard.
 - Sem hardware físico; nenhuma alegação de calibração em bancada real.

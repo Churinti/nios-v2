@@ -55,6 +55,12 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - Dashboard: salvar/carregar perfis EA e de sujeito usam o `TamperEvidentAuditLog` do sistema (`actor="dashboard"`).
 - Contrato da fase em `docs/specs/CALIBRATION_CONFIDENCE_CONTRACT_v2.md`; testes em `tests/test_calibration_confidence.py` (10 casos) e `tests/test_calibration_dashboard.py` (5 casos).
 
+### Adicionado — Explicabilidade de abstenção e bloqueio (v2.15, em andamento)
+- `nios.explainability`: `make_explanation` com schema `nios-decision-explanation`, campos `decision` (`abstained`/`blocked`), `reason`, `gate`, `details` e `method` declarado (`EXPLANATION_METHOD`: rastreio determinístico por regra no momento da decisão, valor medido contra limiar configurado, sem atribuição causal retroativa). Exportado em `nios`.
+- `NeuralAPI.decode`: cada abstenção ou bloqueio anexa `metadata["explanation"]` e fica em `last_explanation`: abstenção por confiança (confiança calibrada, confiança antes da temperatura, limiar e temperatura), artefato (motivo por amplitude/PTP/variância com medido e limiar), gate de qualidade (razão, razão limpa, canais rejeitados e efetivos) e modo EEG puro (`calibration_required`).
+- `MetaDecoderScheduler.arbitrate`: `ArbitrationResult.explanations` traz motivo, gate, detalhes e método para cada bloqueio (consentimento insuficiente, firewall negado, orçamento de custo/energia) e abstenção (erro do handler, confiança abaixo do limiar, abstenção declarada pelo decodificador).
+- Testes em `tests/test_explainability.py` (13 casos). Contribuição por canal/banda fica como diagnóstico futuro.
+
 ### Corrigido (auditoria de código 2026-12-20)
 - `scripts/benchmark_blended_lee2019.py`: removida a linha solta `EOF` no fim do arquivo (F821 / `NameError` ao executar) e o import `math` não usado.
 - `NeuralBridgeClient.stream()` e o template Python do SDK agora usam `timeout=self.timeout` (stream não fica preso indefinidamente) e convertem `TimeoutError`/`OSError` em erro de bridge/stream; resposta continua fechada em `finally`.

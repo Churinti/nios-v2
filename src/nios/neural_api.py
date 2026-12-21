@@ -25,6 +25,7 @@ from nios.confidence import apply_temperature
 from nios.data.cognitive import CognitiveStateDecoder, CognitiveStateResult
 from nios.data.decoders import CovarianceFeatures
 from nios.data.motor_imagery import MIN_WINDOW_SECONDS, MotorImageryModel
+from nios.explainability import make_explanation
 from nios.hardware_profiles import (
     ChannelQualityWeighter,
     assess_channel_quality,
@@ -218,6 +219,7 @@ class NeuralAPI:
         self._quality_rejected: bool = False
         self._last_clean_ratio: float = 1.0
         self._last_quality_reason: str | None = None
+        self._last_explanation: dict[str, Any] | None = None
         self._last_rate: float = 0.0
         self._ea_windows: int = 0
         self._ea_reference_count: int = 0
@@ -350,6 +352,11 @@ class NeuralAPI:
     def window_quality(self) -> dict[str, Any] | None:
         """Last channel-quality diagnosis of a decoded window."""
         return None if self._last_window_quality is None else dict(self._last_window_quality)
+
+    @property
+    def last_explanation(self) -> dict[str, Any] | None:
+        """Explanation of the last abstention/block event (``None`` if none)."""
+        return None if self._last_explanation is None else dict(self._last_explanation)
 
     @property
     def ea_drift(self) -> float:
@@ -694,21 +701,40 @@ class NeuralAPI:
             return str(self._onnx.metadata.get("version", "motor_imagery_v1"))
         return "heuristic"
 
-    def signal_has_artifact(self, signal: NeuralSignal) -> bool:
-        """Detect blink/EMG artifacts in a single sample frame."""
+    def artifact_reason(
+        self, signal: NeuralSignal
+    ) -> tuple[str | None, dict[str, float]]:
+        """Detect blink/EMG artifacts and return ``(reason, measured/threshold)``."""
         try:
             arr = np.asarray(signal.channels, dtype=float).ravel()
         except Exception:
-            return False
+            return None, {}
         if arr.size == 0:
-            return False
-        if np.max(np.abs(arr)) > self.config.artifact_amplitude_threshold:
-            return True
-        if float(np.ptp(arr)) > self.config.artifact_ptp_threshold:
-            return True
-        if float(np.var(arr)) > self.config.artifact_variance_threshold:
-            return True
-        return False
+            return None, {}
+        amplitude = float(np.max(np.abs(arr)))
+        amplitude_threshold = float(self.config.artifact_amplitude_threshold)
+        if amplitude > amplitude_threshold:
+            return "artifact_amplitude", {
+                "measured": amplitude,
+                "threshold": amplitude_threshold,
+            }
+        ptp = float(np.ptp(arr))
+        ptp_threshold = float(self.config.artifact_ptp_threshold)
+        if ptp > ptp_threshold:
+            return "artifact_ptp", {"measured": ptp, "threshold": ptp_threshold}
+        variance = float(np.var(arr))
+        variance_threshold = float(self.config.artifact_variance_threshold)
+        if variance > variance_threshold:
+            return "artifact_variance", {
+                "measured": variance,
+                "threshold": variance_threshold,
+            }
+        return None, {}
+
+    def signal_has_artifact(self, signal: NeuralSignal) -> bool:
+        """Detect blink/EMG artifacts in a single sample frame."""
+        reason, _metrics = self.artifact_reason(signal)
+        return reason is not None
 
     def enable_grammar(self, rules: Any = None) -> None:
         """Enable NeuralGrammar with optional rules (defaults to presets)."""
@@ -754,7 +780,12 @@ class NeuralAPI:
         self._last_ea_skipped = False
         self._last_online_adapted = False
         self._current_window_quality = 1.0
+        self._last_explanation = None
         packet = self._decode_impl(signal, consent)
+        packet.metadata = dict(packet.metadata or {})
+        inherited = packet.metadata.get("explanation")
+        if isinstance(inherited, dict):
+            self._last_explanation = dict(inherited)
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         self._last_decode_ms = elapsed_ms
         self.profiler.set_deadline_budget(
@@ -812,6 +843,23 @@ class NeuralAPI:
             packet.metadata["original_intent"] = original_intent
             packet.metadata["raw_confidence"] = packet.confidence
             packet.metadata["abstention_threshold"] = threshold
+            before_temperature = float(
+                packet.metadata.get("confidence_raw", packet.confidence)
+            )
+            explanation = make_explanation(
+                "abstained",
+                "confidence_below_threshold",
+                "confidence",
+                details={
+                    "original_intent": original_intent,
+                    "confidence": float(packet.confidence),
+                    "confidence_before_temperature": before_temperature,
+                    "threshold": threshold,
+                    "temperature": temperature,
+                },
+            )
+            packet.metadata["explanation"] = explanation
+            self._last_explanation = dict(explanation)
             packet.intent = "idle_observe"
             packet.confidence = 0.0
         if self._grammar is not None:
@@ -836,13 +884,24 @@ class NeuralAPI:
             raise PermissionError(msg)
 
         if self.signal_has_artifact(signal):
+            reason, metrics = self.artifact_reason(signal)
+            explanation = make_explanation(
+                "blocked",
+                reason or "artifact_detected",
+                "artifact_gate",
+                details=metrics,
+            )
             return CognitivePacket(
                 intent="idle_observe",
                 confidence=0.0,
                 consent_level=consent,
                 domain=CognitiveDomain.LANGUAGE,
                 source="artifact_gate",
-                metadata={"backend": "artifact_gate", "artifact_rejected": True},
+                metadata={
+                    "backend": "artifact_gate",
+                    "artifact_rejected": True,
+                    "explanation": explanation,
+                },
             )
 
         self._quality_rejected = False
@@ -891,6 +950,18 @@ class NeuralAPI:
 
         decoded = self._decode_with_onnx(signal)
         if decoded is None and self._quality_rejected:
+            reason = self._last_quality_reason or "insufficient_clean_channels"
+            details: dict[str, Any] = {"clean_channel_ratio": float(self._last_clean_ratio)}
+            if isinstance(self._last_window_quality, dict):
+                rejected = self._last_window_quality.get("rejected")
+                if isinstance(rejected, list):
+                    details["rejected_channels"] = [str(item) for item in rejected]
+                effective = self._last_window_quality.get("effective_channels")
+                if isinstance(effective, int):
+                    details["effective_channels"] = effective
+            explanation = make_explanation(
+                "blocked", reason, "quality_gate", details=details
+            )
             return CognitivePacket(
                 intent="idle_observe",
                 confidence=0.0,
@@ -899,8 +970,9 @@ class NeuralAPI:
                 source="quality_gate",
                 metadata={
                     "backend": "quality_gate",
-                    "reason": self._last_quality_reason or "insufficient_clean_channels",
+                    "reason": reason,
                     "clean_channel_ratio": self._last_clean_ratio,
+                    "explanation": explanation,
                 },
             )
         if decoded is not None:
@@ -926,6 +998,9 @@ class NeuralAPI:
             )
 
         if self.offline_mode:
+            explanation = make_explanation(
+                "blocked", "calibration_required", "offline_eeg"
+            )
             return CognitivePacket(
                 intent="idle_observe",
                 confidence=0.0,
@@ -936,6 +1011,7 @@ class NeuralAPI:
                     "backend": "offline_eeg",
                     "offline_eeg": True,
                     "reason": "calibration_required",
+                    "explanation": explanation,
                 },
             )
 
