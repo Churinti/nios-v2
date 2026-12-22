@@ -12,7 +12,7 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
-## [Não lançado] — v2.17.0 em andamento (versão 2.16.0)
+## [2.17.0] — 2026-12-22
 
 ### Adicionado — Frente 13 (harness de caos determinístico)
 - Contrato aprovado em `docs/specs/CHAOS_BENCHMARK_CONTRACT_v2.md`.
@@ -21,6 +21,15 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - `AutonomyEngine` aceita `clock`/`wall_clock`; rollback agêntico audita `rollback_started`/`rollback_finished`.
 - 27 testes em `tests/test_chaos_benchmark.py` (18 parametrizados + 9 extras); `docs/specs/V2_17_PLAN.md`.
 - Regenerados os relatórios pareados (`reports/paired_validation_*.json`) a partir do `reports/cross_session_lee2019.json` atual (N=5); expectativas antigas de N=20/39 registros ajustadas em `tests/test_paired_statistical_validation.py`.
+
+### Adicionado — Frente 9 (exportação BIDS-EEG / EDF+ com custódia criptográfica)
+- Contrato aprovado em `docs/specs/BIDS_EDF_EXPORT_CONTRACT_v2.md`.
+- `src/nios/data/edf.py`: leitor e escritor EDF+ em Python puro (stdlib + numpy), com quantização int16, EDF+C/EDF+D e anotações TAL (lacunas de stream).
+- `src/nios/data/bids.py`: exportador completo da árvore BIDS-EEG (`_electrodes.tsv`, `_coordsystem.json`, sidecars JSON).
+- Custódia criptográfica fail-closed: `CryptographicCustodyError` em cadeia de auditoria quebrada ou hash malformado.
+- `src/nios/interop.py`: fachada delegando para `bids.py`, com helpers legados preservados.
+- CLI `export-bids` com relatório de erro estruturado em JSON.
+- 15 testes em `tests/test_bids_edf_export.py`.
 
 ## [2.16.0] — 2026-12-22
 

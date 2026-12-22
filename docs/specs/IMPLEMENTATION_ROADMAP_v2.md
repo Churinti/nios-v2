@@ -250,10 +250,10 @@ Plano completo em `docs/specs/V2_16_PLAN.md`. Contrato e testes primeiro; sem co
 - [x] Frente 8 — perfis `ganglion_4ch` e `unicorn_8ch`; aviso topográfico para canais motores não mapeáveis; rótulo "perfil de montagem; não validado em hardware físico".
 - [x] Release v2.16.0 (somente após autorização explícita): versão 2.16.0 em `pyproject.toml` e `nios.__version__`, CHANGELOG `[2.16.0]`, tag `v2.16.0` e verificação do workflow Docker.
 
-## v2.17.0 — Frente 13 (chaos benchmark) e Frente 9 (em andamento)
+## v2.17.0 — Frente 13 (chaos benchmark) e Frente 9 (concluída)
 
 Plano em `docs/specs/V2_17_PLAN.md`. Versão continua `2.16.0` até a etapa de release; sem commit/tag/push até autorização.
 
 - [x] Frente 13 — harness de caos determinístico: contrato aprovado em `docs/specs/CHAOS_BENCHMARK_CONTRACT_v2.md`, 27 testes em `tests/test_chaos_benchmark.py` (18 cenários parametrizados + 9 extras), módulo `src/nios/chaos_benchmark.py` exportado em `nios`, invariantes I1–I6 com espiões em camada dupla (I2 em `NeuralAPI.encode` + `AutonomyEngine.authorize_execution`/handler), `AutonomyEngine.clock`/`wall_clock`, relatório `reports/chaos_benchmark.json` v1, CLI `nios benchmark chaos`, script `scripts/run_chaos_benchmark.py`, seis pisos no baseline e CI antes do gate.
-- [ ] Frente 9 — EDF+/BIDS: escritor EDF+ e manifesto de custódia/proveniência (atenção a NaN/clipping int16, gaps como anotações e labels de até 61 caracteres).
-- [ ] Release v2.17.0 (somente após autorização explícita) e Frente 7 na v2.18.
+- [x] Frente 9 — EDF+/BIDS: escritor e leitor EDF+ em Python puro (`src/nios/data/edf.py`), exportador completo da árvore BIDS-EEG (`src/nios/data/bids.py`), custódia criptográfica fail-closed (`CryptographicCustodyError`), fachada em `src/nios/interop.py`, CLI `export-bids` com erro JSON, 15 testes em `tests/test_bids_edf_export.py`.
+- [x] Release v2.17.0 (somente após autorização explícita) e Frente 7 na v2.18.

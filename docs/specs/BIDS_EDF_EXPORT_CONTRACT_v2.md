@@ -5,7 +5,7 @@
 | **Status** | Aprovado — em implementação (testes em vermelho primeiro) |
 | **Data** | 2026-12-22 |
 | **Versão alvo** | v2.17.0 |
-| **Versão atual** | 2.16.0 (sem bump até a etapa de release da v2.17.0) |
+| **Versão atual** | 2.17.0 (release v2.17.0) |
 | **Relacionados** | `V2_17_PLAN.md`, `HARDWARE_PROFILES_MAPPING_CONTRACT_v2.md`, `RESILIENT_STREAM_CONTRACT_v2.md`, `STREAM_DEGRADATION_EXPLAINABILITY_CONTRACT_v2.md`, `SECURITY_FIREWALL_CONTRACT_v2.md` |
 | **Base existente** | `src/nios/interop.py` (v2.8), `src/nios/flight_recorder.py`, `src/nios/security/audit_chain.py`, `src/nios/hardware_profiles.py`, `src/nios/drivers/resilient.py`, `src/nios/execution_degradation.py` |
 
@@ -369,14 +369,14 @@ canais de sinal, sem anotações), `EEGReference`, `RecordingType`, `Manufacture
 {
   "NiosFormat": "edf+|npy",
   "NiosEdfMode": "continuous",
-  "NiosVersion": "2.16.0",
+  "NiosVersion": "2.17.0",
   "NiosRecordingStartedAt": 0.0,
   "NiosRecordingEndedAt": 1.0,
   "NiosHeadsetProfile": { "...to_dict()..." } ,
   "NiosHardwareValidated": false,
   "NiosDisclaimer": "Perfil de montagem teórica 10-20; não validado em bancada física.",
   "NiosCustody": {
-    "nios_version": "2.16.0",
+    "nios_version": "2.17.0",
     "model_artifact_hash_sha256": "<64 hex ou null>",
     "ea_profile_hash_sha256": "<64 hex ou null>",
     "audit_log_root_hash": "<64 hex ou null>",

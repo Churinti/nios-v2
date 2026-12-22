@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
-[![Tests](https://img.shields.io/badge/tests-1047%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-1089%20passed-brightgreen)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](tests/)
 [![Apoie o projeto](https://img.shields.io/badge/Apoie%20o%20projeto-Pix%20%7C%20BMC-ff69b4?style=flat-square)](docs/SUPPORT.md)
 
@@ -184,7 +184,7 @@ nios-v2/
 │   ├── benchmark_eegbci.py          # Benchmark no PhysioNet EEGBCI
 │   ├── validate_ea_physionet.py     # Valida o EA no PhysionetMI (v2.11)
 │   └── quality_gate.py              # Gate único de qualidade (v2.11)
-├── tests/                      # 949 testes coletados (949 aprovados, 0 skips)
+├── tests/                      # 1089 testes coletados (1089 aprovados, 0 skips)
 │   ├── test_basic.py
 │   ├── test_benchmark.py
 │   ├── test_firewall.py
@@ -782,7 +782,7 @@ pytest tests/test_basic.py -v
 ### Resultado Esperado
 
 ```
-949 coletados, 949 aprovados em ~74s (0 skips)
+1089 coletados, 1089 aprovados em ~74s (0 skips)
 ```
 
 Os testes de rede/dataset são opt-in: a suíte roda offline e o benchmark real é executado por script.
@@ -1140,7 +1140,7 @@ Status detalhado em `docs/specs/IMPLEMENTATION_ROADMAP_v2.md`.
 | P2 | Kernel & Bus v2 | ✅ Concluída | Roteamento hierárquico, métricas, barramento por domínio |
 | P3 | SLM Local & Privacidade | ✅ Concluída | SLM ONNX + artefato de imagética motora versionado + fallback por regras |
 | P4 | Segurança, Memória & Marketplace | ✅ Concluída | Firewall, AES-256, audit log à prova de adulteração, sandbox por subprocesso |
-| P5 | Testes, CI/CD & Release | ✅ Concluída | 949 testes coletados e aprovados (0 skips), cobertura 93% (gate 93%), driver OpenBCI com serial sintética |
+| P5 | Testes, CI/CD & Release | ✅ Concluída | 1089 testes coletados e aprovados (0 skips), cobertura 93% (gate 93%), driver OpenBCI com serial sintética |
 | v2.5 | BCI Tri-Modal | ✅ Concluída | SSVEP/CCA zero-shot, P300/xDAWN, fusão híbrida, geradores sintéticos V1, aba Tri-Modal e 375 testes a 92,17% |
 | v2.6 | Cofre, Auditoria & Flight Recorder | ✅ Concluída | PBKDF2 + AES-256-GCM/HMAC, crypto shred, cadeia de auditoria SHA-256, replay determinístico, aba Cofre & Flight Recorder e 447 testes a 92,80% (gate 92) |
 | v2.7 | CLI Completa & External Neural Bridge | ✅ Concluída | Bridge HTTP local thread-safe com token/stream/auditoria, cliente, pacotes sintéticos, CLI completa com `--json` e aba CLI & Bridge Externa; 489 testes a 93,01% (gate 92) |

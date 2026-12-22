@@ -461,7 +461,7 @@ def test_bids_tree_columns_and_participants_merge(tmp_path: Path) -> None:
     root = tmp_path / "bids"
     root.mkdir()
     (root / "participants.tsv").write_text(
-        "participant_id\tspecies\tsex\tnios_version\nsub-99\thomo sapiens\tn/a\t2.16.0\n",
+        "participant_id\tspecies\tsex\tnios_version\nsub-99\thomo sapiens\tn/a\t2.17.0\n",
         encoding="utf-8",
     )
     recording = _recording()

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Em andamento — Frente 13 implementada (gate verde); Frente 9 pendente |
+| **Status** | Concluído — Frentes 13 e 9 implementadas (gate verde); release v2.17.0 |
 | **Data** | 2026-12-22 |
 | **Versão alvo** | v2.17.0 |
 | **Versão atual** | 2.16.0 (sem bump até a etapa de release) |
@@ -42,9 +42,9 @@ Contrato aprovado em `docs/specs/CHAOS_BENCHMARK_CONTRACT_v2.md`.
 - [x] Rollback agêntico audita `rollback_started`/`rollback_finished`.
 - [x] Gate completo verde: `result: ok`.
 
-## 3. Frente 9 — EDF+/BIDS (pendente)
+## 3. Frente 9 — EDF+/BIDS (concluída)
 
-Atenções registradas: NaN/clipping em EDF int16, gaps do `ResilientStream`
-como anotações e limite de 61 caracteres nos labels de canal. A leitura EDF e
-`export_bids_session`/`load_bids_session` já existem desde a v2.8; falta o
-escritor EDF+ e o manifesto de custódia/proveniência.
+- [x] Escritor e leitor EDF+ em Python puro (`src/nios/data/edf.py`): quantização int16, EDF+C/EDF+D, anotações TAL para lacunas de stream.
+- [x] Exportador completo da árvore BIDS-EEG (`src/nios/data/bids.py`): `_electrodes.tsv`, `_coordsystem.json`, sidecars.
+- [x] Custódia criptográfica fail-closed (`CryptographicCustodyError`).
+- [x] Fachada em `src/nios/interop.py`; CLI `export-bids` com erro JSON; 15 testes em `tests/test_bids_edf_export.py`.

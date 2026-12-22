@@ -123,3 +123,12 @@ Plano completo em `docs/specs/V2_16_PLAN.md`. Contrato e testes primeiro em cada
 4. Frente 8 — perfis de montagem: `ganglion_4ch` e `unicorn_8ch`; aviso topográfico quando os canais motores não forem mapeáveis; texto explícito "perfil de montagem; não validado em hardware físico".
 
 Fora de escopo: hardware físico, micro-containers, rodada científica cara, "tempo real" sem medição, atribuição causal e superioridade clínica a partir de significância.
+
+## v2.17.0 — Frente 13 (chaos benchmark) e Frente 9 (EDF+/BIDS) (concluída)
+
+Plano completo em `docs/specs/V2_17_PLAN.md`. Contrato e testes primeiro em cada frente; release v2.17.0 concluída com tag `v2.17.0`.
+
+1. Frente 13 — harness de caos determinístico: contrato aprovado em `docs/specs/CHAOS_BENCHMARK_CONTRACT_v2.md`, 27 testes em `tests/test_chaos_benchmark.py` (18 cenários parametrizados + 9 extras), módulo `src/nios/chaos_benchmark.py` exportado em `nios`, invariantes I1–I6 com espiões em camada dupla, `AutonomyEngine.clock`/`wall_clock`, relatório `reports/chaos_benchmark.json` v1, CLI `nios benchmark chaos`, script `scripts/run_chaos_benchmark.py`, seis pisos no baseline e CI antes do gate.
+2. Frente 9 — EDF+/BIDS: escritor e leitor EDF+ em Python puro (`src/nios/data/edf.py`), exportador completo da árvore BIDS-EEG (`src/nios/data/bids.py`), custódia criptográfica fail-closed (`CryptographicCustodyError`), fachada em `src/nios/interop.py`, CLI `export-bids` com erro JSON, 15 testes em `tests/test_bids_edf_export.py`.
+
+Fora de escopo: hardware físico, micro-containers, rodada científica cara, "tempo real" sem medição, atribuição causal e superioridade clínica a partir de significância.
