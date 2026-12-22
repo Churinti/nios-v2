@@ -113,9 +113,9 @@ erro com `threshold_for_error_rate()`.
 5. Dashboard consumindo o mesmo fluxo de eventos: feita (página "🤖 Agente" chama `run_agent` e mostra plano, decisões, bloqueios, rollback e trajetória; `tests/test_agentic_dashboard.py`).
 6. Release v2.15.0: feita (versão 2.15.0, CHANGELOG `[2.15.0]`, tag `v2.15.0`, benchmark agêntico no CI; gancho `LatencyProfiler` e contribuição canal/banda seguem como futuros documentados). Fora de escopo agora: micro-containers e rodada científica cara.
 
-## v2.16.0 — Ordem acordada (planejada, sem bump de versão)
+## v2.16.0 — Ordem acordada (concluída)
 
-Plano completo em `docs/specs/V2_16_PLAN.md`. Contrato e testes primeiro em cada frente; sem commit/tag/push até autorização explícita do release.
+Plano completo em `docs/specs/V2_16_PLAN.md`. Contrato e testes primeiro em cada frente; release v2.16.0 concluída com tag `v2.16.0`.
 
 1. Dockerfile/locale e smoke test: `ENV LANG=C.UTF-8 LC_ALL=C.UTF-8`; validar `language_slm_v2.onnx` no container pelo caminho ONNX v2; registrar fallback e razão se a dependência nativa impedir; `nios doctor --json` expõe o backend real do SLM (`slm.backend`, `loaded`, `fallback_reason`).
 2. Frente 11 — validação estatística pareada: Wilcoxon signed-rank e permutação; agregação por sujeito (não trial, salvo justificativa); dataset, coorte, N, unidade e método no schema; pares excluídos com motivo e sem imputação silenciosa; diferença mediana pareada e rank-biserial; IC bootstrap pareado com seed/reamostragens; Holm com valor-p bruto preservado; amostra pequena com `insufficient_evidence`; gate valida schema, pareamento, reprodutibilidade e execução dos testes, não significância; alegações sempre com dataset/coorte/N/método; primeiro passo é exportação analysis-ready (os relatórios atuais já têm `per_subject` com baseline/EA, mas nem todos têm coorte explícita).

@@ -1,11 +1,11 @@
-# NIOS v2.16.0 — Plano de Trabalho (em andamento)
+# NIOS v2.16.0 — Plano de Trabalho (concluído)
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Em andamento — Entregas 1, Frente 11 e Frentes 6+10 commitadas; Frente 8 implementada localmente (sem commit); release pendente de autorização |
-| **Data** | 2026-12-21 |
+| **Status** | Concluído — Entregas 1, Frente 11, Frentes 6+10 e Frente 8 commitadas; release v2.16.0 (tag `v2.16.0`, GitHub Release, verificação Docker) |
+| **Data** | 2026-12-22 |
 | **Versão alvo** | v2.16.0 |
-| **Versão atual** | 2.15.0 (sem bump até a etapa de release) |
+| **Versão atual** | 2.16.0 |
 | **Base** | v2.15.0 (`f6eca8c`, tag `v2.15.0`) |
 | **Relacionados** | `ROADMAP.md`, `IMPLEMENTATION_ROADMAP_v2.md`, `RESILIENT_STREAM_CONTRACT_v2.md`, `HARDWARE_INTEGRATION_CONTRACT_v2.md`, `CALIBRATION_CONFIDENCE_CONTRACT_v2.md`, `TESTING_QUALITY_CONTRACT_v2.md` |
 
@@ -266,16 +266,16 @@ Critérios de aceitação:
 
 ## 8. Estado atual
 
-- Versão em `pyproject.toml` e `nios.__version__`: **2.15.0** (sem bump).
-- Entrega 1 implementada localmente e validada em container: `doctor --json`
+- Versão em `pyproject.toml`, `nios.__version__` e READMEs: **2.16.0**.
+- Entrega 1 commitada (`c9c63ec`) e validada em container: `doctor --json`
   reporta `slm.backend = "onnx_v2"` com `fallback_reason = null`; smoke test
   falha se o backend não for `onnx_v2`.
-- Frente 11 implementada localmente: relatórios pareados gerados para as
-  quatro coortes (`bnci2014_001` within/cross, `physionetmi` within,
+- Frente 11 commitada (`d2d3260`, `5a4db8f`): relatórios pareados gerados para
+  as quatro coortes (`bnci2014_001` within/cross, `physionetmi` within,
   `lee2019` cross); `lee2019` com N=20 fica `ok`, as demais com N<10 ficam
   `insufficient_evidence` (motivos `small_n` e `wide_ci`). Holm aplicado sobre
   os p-valores brutos do Wilcoxon (família de 4 coortes).
-- Frentes 6+10 implementadas localmente (sem commit): máquina de estados
+- Frentes 6+10 commitadas (`ba01493`): máquina de estados
   `ExecutionDegradationState` (NORMAL/FREEZE_ADAPTATION/HEURISTIC_FALLBACK/
   RECOVERY; K1=2, K2=5, M=3), abstenção determinística `insufficient_data`
   no fallback, contadores no `LatencyProfiler`, eventos e auditoria por
@@ -285,14 +285,15 @@ Critérios de aceitação:
   dashboard. Testes em `tests/test_execution_degradation.py`,
   `tests/test_channel_band_diagnostic.py` e
   `tests/test_degradation_explainability.py`.
-- Frente 8 implementada localmente (sem commit): perfis `ganglion_4ch` e
+- Frente 8 commitada (`bf3822b`): perfis `ganglion_4ch` e
   `unicorn_8ch`; metadados `hardware_validated=False` e `disclaimer` em todo
   perfil; `assess_motor_coverage` e `motor_mode` no `SignalHarmonizer` com
   `incompatible_motor_montage` fail-closed sem canal motor; aviso topográfico
   em metadata; CLI `devices` e aba de alcance com rótulo de montagem não
   validada. Contrato em `docs/specs/HARDWARE_PROFILES_MAPPING_CONTRACT_v2.md`;
   testes em `tests/test_hardware_profiles_v216.py`.
-- Release v2.16.0 (bump, tag, push, GitHub Release e workflow Docker) pendente
-  de autorização explícita.
-- Commit, tag, push e release da v2.16.0 somente após autorização explícita da
-  etapa final.
+- Release v2.16.0 autorizada: bump de versão, CHANGELOG `[2.16.0]`, tag
+  `v2.16.0`, push de `main` e da tag, GitHub Release e verificação do workflow
+  Docker (`nios doctor --json` com `slm.backend == "onnx_v2"`).
+- Gate final: `result: ok` (1047 testes, cobertura >= 93%, ruff, mypy e
+  `validate_paired_reports.py`).

@@ -5,7 +5,7 @@
 | **Status** | Aprovado e implementado (testes primeiro; gate completo verde) |
 | **Data** | 2026-12-22 |
 | **Versão alvo** | v2.16.0 |
-| **Versão atual** | 2.15.0 (sem bump até a etapa de release) |
+| **Versão atual** | 2.16.0 (release v2.16.0) |
 | **Relacionados** | `V2_16_PLAN.md` (Frentes 6 + 10), `RESILIENT_STREAM_CONTRACT_v2.md`, `CALIBRATION_CONFIDENCE_CONTRACT_v2.md`, `PAIRED_STATISTICAL_VALIDATION_CONTRACT_v2.md` |
 
 ## 1. Objetivo e princípios

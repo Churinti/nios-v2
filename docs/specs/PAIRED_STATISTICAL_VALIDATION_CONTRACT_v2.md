@@ -5,7 +5,7 @@
 | **Status** | Contrato aprovado e implementado (testes primeiro) |
 | **Data** | 2026-12-22 |
 | **Versão alvo** | v2.16.0 |
-| **Versão atual** | 2.15.0 (sem bump até a etapa de release) |
+| **Versão atual** | 2.16.0 (release v2.16.0) |
 | **Relacionados** | `V2_16_PLAN.md` (Frente 11), `SCIENTIFIC_BENCHMARK_CONTRACT_v2.md`, `TESTING_QUALITY_CONTRACT_v2.md` |
 
 ## 1. Objetivo e princípios

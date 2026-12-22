@@ -5,7 +5,7 @@
 | **Status** | Aprovado e implementado (testes primeiro; gate completo verde) |
 | **Data** | 2026-12-22 |
 | **Versão alvo** | v2.16.0 |
-| **Versão atual** | 2.15.0 (sem bump até a etapa de release) |
+| **Versão atual** | 2.16.0 (release v2.16.0) |
 | **Relacionados** | `V2_16_PLAN.md` (Frente 8), `HARDWARE_INTEGRATION_CONTRACT_v2.md`, `STREAM_DEGRADATION_EXPLAINABILITY_CONTRACT_v2.md` |
 
 ## 1. Objetivo e princípios
