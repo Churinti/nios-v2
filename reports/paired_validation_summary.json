@@ -29,7 +29,7 @@
       "report": "reports/paired_validation_bnci2014_001_cross_session_ea.json",
       "n_subjects": 5,
       "wilcoxon_pvalue": 0.0625,
-      "holm_adjusted_pvalue": 0.125,
+      "holm_adjusted_pvalue": 0.1875,
       "status": "insufficient_evidence"
     },
     {
@@ -38,17 +38,17 @@
       "report": "reports/paired_validation_bnci2014_001_within_session_ea.json",
       "n_subjects": 9,
       "wilcoxon_pvalue": 0.00390625,
-      "holm_adjusted_pvalue": 0.01171875,
+      "holm_adjusted_pvalue": 0.015625,
       "status": "insufficient_evidence"
     },
     {
       "dataset": "lee2019",
       "cohort": "cross_session_ea",
       "report": "reports/paired_validation_lee2019_cross_session_ea.json",
-      "n_subjects": 20,
-      "wilcoxon_pvalue": 0.0006386112041971715,
-      "holm_adjusted_pvalue": 0.002554444816788686,
-      "status": "ok"
+      "n_subjects": 5,
+      "wilcoxon_pvalue": 0.125,
+      "holm_adjusted_pvalue": 0.25,
+      "status": "insufficient_evidence"
     },
     {
       "dataset": "physionetmi",
@@ -60,5 +60,5 @@
       "status": "insufficient_evidence"
     }
   ],
-  "created_at": "2026-12-22T03:26:12+00:00"
+  "created_at": "2026-12-22T08:46:09+00:00"
 }
