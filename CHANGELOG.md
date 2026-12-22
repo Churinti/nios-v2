@@ -12,6 +12,13 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [Não lançado]
+
+### v2.16.0 (em andamento, sem commit)
+- Entrega 1 — Dockerfile/locale e backend do SLM: `ENV LANG=C.UTF-8 LC_ALL=C.UTF-8` e geração do locale `en_US.UTF-8` no runtime (exigido pelo tokenizador ONNX v2); `nios doctor --json` expõe `slm.backend`, `loaded`, `fallback_reason` e `load_error`, com check `slm_backend` que falha em fallback; `LanguageModule` registra o motivo do fallback (`model_missing`, `onnxruntime_missing`, `locale_error`, `onnx_error`, `model_not_configured`); smoke test do container e do workflow Docker exige `slm.backend == "onnx_v2"`. Validado localmente em container: `doctor --json` retorna `backend: onnx_v2`, `fallback_reason: null`, exit 0.
+- Correção de robustez no worker do sandbox: ele registra stubs leves de `nios`/`nios.marketplace` para importar só o necessário (antes o pacote completo puxava torch/scipy e podia estourar o timeout de 5s em máquina lenta).
+- Plano da v2.16.0 em `docs/specs/V2_16_PLAN.md`, na ordem: (1) Dockerfile/locale (`ENV LANG=C.UTF-8 LC_ALL=C.UTF-8`), validação do ONNX v2 no container e `nios doctor --json` expondo o backend real do SLM; (2) Frente 11 — validação estatística pareada (Wilcoxon signed-rank + permutação, unidade por sujeito, pares excluídos registrados, tamanho de efeito, IC bootstrap, Holm, amostra pequena com `insufficient_evidence`, gate valida schema/pareamento/reprodutibilidade e não significância); (3) Frente 6 + 10 — contrato de degradação por gaps primeiro (gap → janela descartada → estado → auditoria) e diagnóstico canal/banda descritivo, não causal, com UI só depois do backend e testes; (4) Frente 8 — perfis `ganglion_4ch` e `unicorn_8ch`, aviso topográfico e rótulo "perfil de montagem, não validado em hardware físico". Sem bump de versão, sem commit/tag/push até autorização explícita do release.
+
 ## [2.15.0] — 2026-12-21
 
 ### Resumo da v2.15.0 (Fases 0–5)

@@ -81,6 +81,17 @@ def normalize_text_v2(text: str) -> str:
     return text
 
 
+MAX_LOAD_ERROR_CHARS = 500
+
+
+def classify_slm_load_error(error: str) -> str:
+    """Classify a model load failure so fallback reasons stay explicit."""
+    lowered = error.lower()
+    if any(token in lowered for token in ("locale", "setlocale", "c_locale")):
+        return "locale_error"
+    return "onnx_error"
+
+
 class LanguageModule:
     """Módulo de linguagem com SLM local (ONNX) e fallback por regras."""
 
@@ -109,25 +120,45 @@ class LanguageModule:
         self._last_onnx_confidence: float | None = None
         self._last_fallback_reason: str | None = None
         self._v2_threshold: float = 0.2
+        self._v2_fallback_reason: str | None = None
+        self._v1_fallback_reason: str | None = None
+        self._v2_load_error: str | None = None
+        self._v1_load_error: str | None = None
         if model_path_v2 and os.path.exists(model_path_v2) and _ONNX_AVAILABLE:
             self._load_onnx_v2(model_path_v2)
+        elif not model_path_v2:
+            self._v2_fallback_reason = "model_not_configured"
+        elif not os.path.exists(model_path_v2):
+            self._v2_fallback_reason = "model_missing"
+        else:
+            self._v2_fallback_reason = "onnxruntime_missing"
         if model_path and os.path.exists(model_path) and _ONNX_AVAILABLE:
             self._load_onnx(model_path)
+        elif not model_path:
+            self._v1_fallback_reason = "model_not_configured"
+        elif not os.path.exists(model_path):
+            self._v1_fallback_reason = "model_missing"
+        else:
+            self._v1_fallback_reason = "onnxruntime_missing"
 
     def _load_onnx(self, model_path: str) -> None:
         if not _ONNX_AVAILABLE:
-            return
+            return  # pragma: no cover - guarded by __init__
         try:
             self._session = ort.InferenceSession(model_path)
             self._loaded = True
-        except Exception:  # Fall back to rule-based
-            logger.warning("ONNX model load failed, using rule-based fallback")
+            self._v1_fallback_reason = None
+            self._v1_load_error = None
+        except Exception as exc:  # Fall back to rule-based
+            logger.warning("ONNX model load failed, using rule-based fallback: %s", exc)
             self._session = None
             self._loaded = False
+            self._v1_fallback_reason = classify_slm_load_error(str(exc))
+            self._v1_load_error = str(exc)[:MAX_LOAD_ERROR_CHARS]
 
     def _load_onnx_v2(self, model_path: str) -> None:
         if not _ONNX_AVAILABLE:
-            return
+            return  # pragma: no cover - guarded by __init__
         try:
             self._session_v2 = ort.InferenceSession(model_path)
             self._v2_loaded = True
@@ -143,10 +174,12 @@ class LanguageModule:
                     )
                 except (ValueError, OSError, json.JSONDecodeError):
                     pass
-        except Exception:  # Fall back to v1/rules
-            logger.warning("ONNX v2 model load failed, using fallback")
+        except Exception as exc:  # Fall back to v1/rules
+            logger.warning("ONNX v2 model load failed, using fallback: %s", exc)
             self._session_v2 = None
             self._v2_loaded = False
+            self._v2_fallback_reason = classify_slm_load_error(str(exc))
+            self._v2_load_error = str(exc)[:MAX_LOAD_ERROR_CHARS]
 
     def _rule_based_intent(self, text: str) -> tuple[str, float]:
         text_lower = text.lower()
@@ -263,6 +296,29 @@ class LanguageModule:
     @property
     def is_loaded(self) -> bool:
         return self._loaded or self._v2_loaded
+
+    @property
+    def backend(self) -> str:
+        """Load-time SLM backend: ``onnx_v2``, ``onnx_v1`` or ``rules``."""
+        if self._v2_loaded:
+            return "onnx_v2"
+        if self._loaded:
+            return "onnx_v1"
+        return "rules"
+
+    @property
+    def fallback_reason(self) -> str | None:
+        """Reason the ONNX v2 path is not active (``None`` when active)."""
+        if self._v2_loaded:
+            return None
+        return self._v2_fallback_reason or "model_not_loaded"
+
+    @property
+    def load_error(self) -> str | None:
+        """Short load error detail for the ONNX v2 path, if any."""
+        if self._v2_loaded:
+            return None
+        return self._v2_load_error
 
     def subscribe_to_bus(self, bus: Any) -> None:
         """Subscribe to the cognitive bus for LANGUAGE domain."""

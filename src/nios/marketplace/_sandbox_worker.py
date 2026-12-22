@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import tempfile
+import types
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,19 @@ from typing import Any
 _SRC_ROOT = str(Path(__file__).resolve().parents[2])
 if _SRC_ROOT not in sys.path:
     sys.path.insert(0, _SRC_ROOT)  # pragma: no cover
+
+# Register lightweight package stubs so the child imports only the sandbox
+# pieces it needs. Importing the full ``nios`` package pulls torch/scipy and
+# can exceed the default 5s sandbox timeout on slow machines.
+_NIOS_DIR = Path(_SRC_ROOT) / "nios"
+for _package_name, _package_dir in (
+    ("nios", _NIOS_DIR),
+    ("nios.marketplace", _NIOS_DIR / "marketplace"),
+):
+    if _package_name not in sys.modules:
+        _stub = types.ModuleType(_package_name)
+        _stub.__path__ = [str(_package_dir)]
+        sys.modules[_package_name] = _stub
 
 try:
     from nios.marketplace.sandbox import dict_to_packet

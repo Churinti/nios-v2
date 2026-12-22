@@ -238,3 +238,14 @@ Validar tudo, configurar CI/CD e preparar release público.
 - [x] CLI Agentic síncrona com dry-run padrão e adaptador Mock: `nios agent run --task ... --adapter mock --dry-run`, `resolve_intent` local com templates determinísticos, `external` por plano JSON local (`--endpoint`), contrato de eventos estável `nios-agentic-event`, tier 4 bloqueado, sem `encode()`; `tests/test_agentic_cli.py`.
 - [x] Dashboard consumindo o mesmo fluxo de eventos: página "🤖 Agente" chama `run_agent` e mostra plano, decisões, bloqueios, rollback e trajetória; `tests/test_agentic_dashboard.py`.
 - [x] Release v2.15.0 focada em confiabilidade, calibração e superfície Agentic mínima: versão 2.15.0 em `pyproject.toml` e `nios.__version__`, CHANGELOG `[2.15.0]`, tag `v2.15.0` e benchmark agêntico validado no CI.
+
+## v2.16.0 — Frentes 6, 8, 10, 11 e locale (planejado, sem bump de versão)
+
+Plano completo em `docs/specs/V2_16_PLAN.md`. Contrato e testes primeiro; sem commit/tag/push até autorização explícita do release.
+
+- [ ] Entrega 1 — Dockerfile/locale: `ENV LANG=C.UTF-8 LC_ALL=C.UTF-8`; container carrega `language_slm_v2.onnx` via ONNX v2 (fallback explicitado com razão se a dependência nativa impedir); `nios doctor --json` expõe `slm.backend`, `loaded` e `fallback_reason`; smoke test falha se o backend não for `onnx_v2`.
+- [ ] Frente 11 — validação estatística pareada: Wilcoxon signed-rank + permutação; agregação por sujeito; schema com dataset, coorte, N, unidade e método; pares excluídos registrados sem imputação; diferença mediana pareada e rank-biserial; IC bootstrap pareado (seed/reamostragens); Holm com valor-p bruto; amostra pequena com `insufficient_evidence`; exportação analysis-ready primeiro (relatórios atuais têm `per_subject` baseline/EA, falta coorte explícita em alguns); gate valida schema/pareamento/reprodutibilidade, não significância; alegações só com dataset/coorte/N/método.
+- [ ] Frente 6 — contrato de degradação: relação explícita gap → janela inválida descartada → estado → auditoria; limiares, transições e recuperação; testes determinísticos com `FaultyStreamSource`.
+- [ ] Frente 10 — explicabilidade canal/banda descritiva (não causal), com método declarado e schema próprio; UI só depois do backend e dos testes.
+- [ ] Frente 8 — perfis `ganglion_4ch` e `unicorn_8ch`; aviso topográfico para canais motores não mapeáveis; rótulo "perfil de montagem; não validado em hardware físico".
+- [ ] Release v2.16.0 (somente após autorização explícita).

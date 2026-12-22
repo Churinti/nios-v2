@@ -112,3 +112,14 @@ erro com `threshold_for_error_rate()`.
 4. CLI Agentic síncrona: feita (`nios agent run --task ... --adapter mock --dry-run`; dry-run padrão, `--no-dry-run` executa, `--endpoint` lê plano JSON local no adaptador externo, `resolve_intent` local com templates determinísticos, contrato de eventos `nios-agentic-event`, tier 4 sempre bloqueado, sem `encode()`; testes em `tests/test_agentic_cli.py`).
 5. Dashboard consumindo o mesmo fluxo de eventos: feita (página "🤖 Agente" chama `run_agent` e mostra plano, decisões, bloqueios, rollback e trajetória; `tests/test_agentic_dashboard.py`).
 6. Release v2.15.0: feita (versão 2.15.0, CHANGELOG `[2.15.0]`, tag `v2.15.0`, benchmark agêntico no CI; gancho `LatencyProfiler` e contribuição canal/banda seguem como futuros documentados). Fora de escopo agora: micro-containers e rodada científica cara.
+
+## v2.16.0 — Ordem acordada (planejada, sem bump de versão)
+
+Plano completo em `docs/specs/V2_16_PLAN.md`. Contrato e testes primeiro em cada frente; sem commit/tag/push até autorização explícita do release.
+
+1. Dockerfile/locale e smoke test: `ENV LANG=C.UTF-8 LC_ALL=C.UTF-8`; validar `language_slm_v2.onnx` no container pelo caminho ONNX v2; registrar fallback e razão se a dependência nativa impedir; `nios doctor --json` expõe o backend real do SLM (`slm.backend`, `loaded`, `fallback_reason`).
+2. Frente 11 — validação estatística pareada: Wilcoxon signed-rank e permutação; agregação por sujeito (não trial, salvo justificativa); dataset, coorte, N, unidade e método no schema; pares excluídos com motivo e sem imputação silenciosa; diferença mediana pareada e rank-biserial; IC bootstrap pareado com seed/reamostragens; Holm com valor-p bruto preservado; amostra pequena com `insufficient_evidence`; gate valida schema, pareamento, reprodutibilidade e execução dos testes, não significância; alegações sempre com dataset/coorte/N/método; primeiro passo é exportação analysis-ready (os relatórios atuais já têm `per_subject` com baseline/EA, mas nem todos têm coorte explícita).
+3. Frente 6 + 10 — degradação e diagnóstico: contrato antes da implementação; relação explícita entre gap, janela descartada, estado de degradação e auditoria; explicabilidade canal/banda sempre descritiva e não causal; UI só depois do backend e dos testes determinísticos.
+4. Frente 8 — perfis de montagem: `ganglion_4ch` e `unicorn_8ch`; aviso topográfico quando os canais motores não forem mapeáveis; texto explícito "perfil de montagem; não validado em hardware físico".
+
+Fora de escopo: hardware físico, micro-containers, rodada científica cara, "tempo real" sem medição, atribuição causal e superioridade clínica a partir de significância.

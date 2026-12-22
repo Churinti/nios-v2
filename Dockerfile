@@ -24,7 +24,9 @@ FROM python:${PYTHON_VERSION}-slim AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPATH=/app/src
+    PYTHONPATH=/app/src \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
 
 WORKDIR /app
 
@@ -35,7 +37,13 @@ COPY --from=builder /usr/local /usr/local
 COPY src ./src
 COPY models ./models
 
-RUN mkdir -p data/memory data/marketplace config models logs \
+# The ONNX v2 tokenizer requests the en_US.UTF-8 locale even when the process
+# runs under C.UTF-8, so generate it explicitly in the runtime image.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends locales \
+ && localedef -i en_US -f UTF-8 en_US.UTF-8 \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p data/memory data/marketplace config models logs \
  && useradd --create-home --shell /bin/bash nios \
  && chown -R nios:nios /app
 

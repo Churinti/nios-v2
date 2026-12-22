@@ -34,7 +34,17 @@ jobs:
       - name: Smoke test container
         run: |
           docker run --rm nios:edge-smoke nios --version
-          docker run --rm nios:edge-smoke nios doctor --json
+          docker run --rm nios:edge-smoke nios doctor --json > doctor.json || true
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("doctor.json").read_text(encoding="utf-8"))
+          slm = report["slm"]
+          assert report["ok"] is True, report
+          assert slm["backend"] == "onnx_v2", f"SLM fallback: {slm}"
+          print("SLM backend:", slm["backend"])
+          PY
 
   publish:
     runs-on: ubuntu-latest
