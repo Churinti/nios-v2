@@ -415,3 +415,45 @@ def test_cli_agent_run_execute_and_rejections(
     output = capsys.readouterr().out
     assert code == 1
     assert "outcome=invalid_plan" in output
+
+
+def test_cli_agent_run_fusion_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(
+        [
+            "agent",
+            "run",
+            "--task",
+            "escrever relatório de status",
+            "--adapter",
+            "mock",
+            "--fusion",
+            "--dry-run",
+            "--consent",
+            "write_only",
+        ]
+    )
+    assert code == 1
+    output = capsys.readouterr().out
+    assert "fused_intent" in output
+    assert "fusion_inputs_missing" in output
+
+
+def test_run_agent_fusion_released_then_tier4_blocked() -> None:
+    run = run_agent(
+        "estimulação tier 4",
+        adapter="mock",
+        fusion=True,
+        fusion_inputs={
+            "motor_prediction": "idle",
+            "motor_margin": 0.5,
+            "motor_readiness": 0.8,
+            "motor_veto": False,
+            "degradation_state": "NORMAL",
+            "risk_tier": 4,
+            "consent_level": ConsentLevel.FULL,
+        },
+        consent="full",
+        classifier=_classifier(),
+    )
+    assert run.metadata["fused_intent"]["status"] == "released"
+    assert run.blocks and run.blocks[0]["reason"] == "tier_4_human_only"

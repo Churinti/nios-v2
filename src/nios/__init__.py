@@ -165,6 +165,11 @@ from nios.marketplace.manager import MarketplaceManager
 from nios.marketplace.registry import ModuleRegistry
 from nios.memory.smfs import SiliconMemoryFS
 from nios.modules.language import LanguageModule
+from nios.multimodal_fusion import (
+    FusedIntent,
+    FusionConfig,
+    MultimodalFusionEngine,
+)
 from nios.neural_api import (
     STIMULATION_SAFETY_LOCK,
     NeuralAPI,
@@ -270,6 +275,8 @@ __all__ = [
     "ExternalAgentAdapter",
     "FirewallPolicy",
     "FirewallRule",
+    "FusedIntent",
+    "FusionConfig",
     "GrammarMatch",
     "GuidedCalibrationProtocol",
     "HardwareProfileError",
@@ -291,6 +298,7 @@ __all__ = [
     "ModeChoice",
     "ModuleRegistry",
     "MotorCoverage",
+    "MultimodalFusionEngine",
     "NeuralAPI",
     "NeuralBridgeClient",
     "NeuralBridgeServer",

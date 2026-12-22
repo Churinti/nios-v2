@@ -1959,6 +1959,23 @@ def render_agent_result(result: dict[str, Any]) -> None:
     else:
         st.caption("Nenhum rollback.")
 
+    metadata = result.get("metadata")
+    fused = None
+    if isinstance(metadata, dict):
+        fused = metadata.get("fused_intent")
+    if isinstance(fused, dict):
+        st.subheader("🔀 Fusão multimodal")
+        st.write(
+            f"**Intenção fundida:** `{fused.get('fused_intent')}` · "
+            f"**status:** `{fused.get('status')}` · "
+            f"**regra:** `{fused.get('arbitration_rule')}` · "
+            f"**confiança:** `{fused.get('multimodal_confidence')}`"
+        )
+        if fused.get("hold_reason"):
+            st.caption(f"hold_reason: {fused.get('hold_reason')}")
+        if fused.get("abstention_reason"):
+            st.caption(f"abstention_reason: {fused.get('abstention_reason')}")
+
     st.subheader("🧾 Trajetória")
     events = result.get("events") or []
     if events:
@@ -2007,6 +2024,9 @@ def page_agent(s: System) -> None:
     dry_run = st.checkbox(
         "Dry-run (não executa)", value=True, key="agent_dry_run"
     )
+    fusion = st.checkbox(
+        "Fusão multimodal (veto biológico)", value=False, key="agent_fusion"
+    )
     consent = st.selectbox(
         "Consentimento",
         options=["read_only", "write_only", "full", "none"],
@@ -2021,6 +2041,7 @@ def page_agent(s: System) -> None:
                 dry_run=bool(dry_run),
                 consent=str(consent),
                 source="dashboard",
+                fusion=bool(fusion),
             )
         except (OSError, ValueError) as exc:
             st.error(f"Agente: {exc}")

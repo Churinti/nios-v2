@@ -260,3 +260,14 @@ def test_agent_page_is_registered_in_pages(fake_st: _FakeStreamlit) -> None:
     info = [args for name, args, _ in fake_st.calls if name == "info"]
     assert info and "Nenhuma execução" in str(info[0])
     assert json.dumps(fake_st.session_state) == "{}"
+
+
+def test_agent_page_runs_with_fusion_enabled(fake_st: _FakeStreamlit) -> None:
+    fake_st.text_inputs["agent_task"] = "escrever relatório de status"
+    fake_st.checkboxes["agent_fusion"] = True
+    fake_st.button_keys = {"agent_run_button"}
+
+    dashboard.page_agent(_system())
+
+    result = fake_st.session_state["agent_run"]
+    assert result["metadata"].get("fused_intent") is not None

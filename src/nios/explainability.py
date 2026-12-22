@@ -17,7 +17,7 @@ EXPLANATION_METHOD = (
     "time (measured value vs configured threshold); no post-hoc attribution "
     "and no causal claim"
 )
-EXPLANATION_DECISIONS = ("abstained", "blocked")
+EXPLANATION_DECISIONS = ("released", "denied", "hold", "abstained", "blocked")
 
 
 def make_explanation(  # noqa: PLR0913
@@ -28,6 +28,7 @@ def make_explanation(  # noqa: PLR0913
     details: dict[str, Any] | None = None,
     method: str = EXPLANATION_METHOD,
     diagnostic_attribution: dict[str, Any] | None = None,
+    multimodal_arbitration: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a JSON-serializable explanation for one abstention/block event."""
     if decision not in EXPLANATION_DECISIONS:
@@ -50,5 +51,8 @@ def make_explanation(  # noqa: PLR0913
             dict(diagnostic_attribution)
             if isinstance(diagnostic_attribution, dict)
             else unavailable_diagnostic()
+        ),
+        "multimodal_arbitration": (
+            dict(multimodal_arbitration) if isinstance(multimodal_arbitration, dict) else None
         ),
     }

@@ -381,10 +381,53 @@ def run_agent(  # noqa: PLR0911, PLR0913 - explicit pipeline for CLI/dashboard
     registry: ToolRegistry | None = None,
     classifier: LanguageModule | None = None,
     report_dir: str | Path | None = None,
+    fusion: bool = False,
+    fusion_inputs: dict[str, Any] | None = None,
 ) -> AgentRun:
     """Roda o fluxo agêntico síncrono em dry-run (padrão) ou execução real."""
     consent_level = _coerce_consent(consent)
     resolution = resolve_intent(task_text, classifier=classifier)
+
+    fused_intent = None
+    if fusion:
+        from nios.multimodal_fusion import FusedIntent, MultimodalFusionEngine  # noqa: PLC0415
+
+        if not fusion_inputs:
+            fused_intent = FusedIntent(
+                fused_intent=resolution.slm_intent or resolution.intent,
+                multimodal_confidence=0.0,
+                arbitration_rule="fusion_inputs_missing",
+                unimodal={
+                    "language": {
+                        "intent": resolution.slm_intent or resolution.intent,
+                        "probability": (
+                            resolution.slm_confidence
+                            if resolution.slm_confidence > 0.0
+                            else 0.5
+                        ),
+                    },
+                    "motor": None,
+                },
+                status="abstained",
+                abstention_reason="fusion_inputs_missing",
+            )
+        else:
+            inputs = {
+                "language_intent": resolution.slm_intent or resolution.intent,
+                "language_probability": (
+                    resolution.slm_confidence if resolution.slm_confidence > 0.0 else 0.5
+                ),
+                "motor_prediction": None,
+                "motor_margin": 0.0,
+                "motor_readiness": 0.0,
+                "motor_veto": False,
+                "degradation_state": "NORMAL",
+                "risk_tier": 2,
+                "consent_level": consent_level,
+            }
+            inputs.update(fusion_inputs)
+            fused_intent = MultimodalFusionEngine().fuse(inputs)
+
     active_adapter = build_adapter(adapter, endpoint)
     active_registry = registry or build_default_registry(report_dir=report_dir)
     task = AgentTask(
@@ -403,6 +446,43 @@ def run_agent(  # noqa: PLR0911, PLR0913 - explicit pipeline for CLI/dashboard
     )
 
     if not dry_run:
+        if fused_intent is not None and fused_intent.status != "released":
+            outcome = (
+                PlanOutcome.DENIED.value
+                if fused_intent.status == "denied"
+                else PlanOutcome.ABORTED.value
+            )
+            return AgentRun(
+                dry_run=False,
+                adapter_id=str(getattr(active_adapter, "adapter_id", "unknown")),
+                validated=False,
+                outcome=outcome,
+                intent=resolution.intent,
+                template=resolution.template,
+                intent_method=resolution.method,
+                slm_intent=resolution.slm_intent,
+                slm_confidence=resolution.slm_confidence,
+                plan_hash="",
+                task_id=str(task.task_id),
+                plan_id=None,
+                steps=(),
+                blocks=(),
+                rollback=(),
+                events=(),
+                answer=f"Fusion {fused_intent.status}: {fused_intent.arbitration_rule}.",
+                metadata={
+                    "pending_human_actions": [],
+                    "plan_hash": "",
+                    "adapter_id": str(getattr(active_adapter, "adapter_id", "unknown")),
+                    "reason": f"fusion_{fused_intent.status}",
+                    "fused_intent": {
+                        "fused_intent": fused_intent.fused_intent,
+                        "multimodal_confidence": fused_intent.multimodal_confidence,
+                        "arbitration_rule": fused_intent.arbitration_rule,
+                        "status": fused_intent.status,
+                    },
+                },
+            )
         result = AgenticCore(active_registry, active_adapter).submit(task)
         events = events_from_result(result)
         steps = tuple(_step_view(step) for step in result.steps)
@@ -434,7 +514,14 @@ def run_agent(  # noqa: PLR0911, PLR0913 - explicit pipeline for CLI/dashboard
             rollback=rollback,
             events=events,
             answer=result.answer,
-            metadata=dict(result.metadata),
+            metadata={**dict(result.metadata), "fused_intent": (
+                None if fused_intent is None else {
+                    "fused_intent": fused_intent.fused_intent,
+                    "multimodal_confidence": fused_intent.multimodal_confidence,
+                    "arbitration_rule": fused_intent.arbitration_rule,
+                    "status": fused_intent.status,
+                }
+            )},
         )
 
     raw_events: list[dict[str, Any]] = []
@@ -498,6 +585,14 @@ def run_agent(  # noqa: PLR0911, PLR0913 - explicit pipeline for CLI/dashboard
                 "plan_hash": plan_hash,
                 "adapter_id": str(getattr(active_adapter, "adapter_id", "unknown")),
                 "reason": reason,
+                "fused_intent": (
+                    None if fused_intent is None else {
+                        "fused_intent": fused_intent.fused_intent,
+                        "multimodal_confidence": fused_intent.multimodal_confidence,
+                        "arbitration_rule": fused_intent.arbitration_rule,
+                        "status": fused_intent.status,
+                    }
+                ),
             },
         )
 
@@ -512,6 +607,19 @@ def run_agent(  # noqa: PLR0911, PLR0913 - explicit pipeline for CLI/dashboard
             reason=reason,
             answer=f"Plan rejected: {reason}.",
             plan_hash="",
+        )
+
+    if fused_intent is not None and fused_intent.status != "released":
+        outcome = (
+            PlanOutcome.DENIED.value
+            if fused_intent.status == "denied"
+            else PlanOutcome.ABORTED.value
+        )
+        return finish_run(
+            validated=False,
+            outcome=outcome,
+            reason=f"fusion_{fused_intent.status}",
+            answer=f"Fusion {fused_intent.status}: {fused_intent.arbitration_rule}.",
         )
 
     try:

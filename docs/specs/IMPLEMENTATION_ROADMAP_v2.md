@@ -257,3 +257,14 @@ Plano em `docs/specs/V2_17_PLAN.md`. Versão continua `2.16.0` até a etapa de r
 - [x] Frente 13 — harness de caos determinístico: contrato aprovado em `docs/specs/CHAOS_BENCHMARK_CONTRACT_v2.md`, 27 testes em `tests/test_chaos_benchmark.py` (18 cenários parametrizados + 9 extras), módulo `src/nios/chaos_benchmark.py` exportado em `nios`, invariantes I1–I6 com espiões em camada dupla (I2 em `NeuralAPI.encode` + `AutonomyEngine.authorize_execution`/handler), `AutonomyEngine.clock`/`wall_clock`, relatório `reports/chaos_benchmark.json` v1, CLI `nios benchmark chaos`, script `scripts/run_chaos_benchmark.py`, seis pisos no baseline e CI antes do gate.
 - [x] Frente 9 — EDF+/BIDS: escritor e leitor EDF+ em Python puro (`src/nios/data/edf.py`), exportador completo da árvore BIDS-EEG (`src/nios/data/bids.py`), custódia criptográfica fail-closed (`CryptographicCustodyError`), fachada em `src/nios/interop.py`, CLI `export-bids` com erro JSON, 15 testes em `tests/test_bids_edf_export.py`.
 - [x] Release v2.17.0 (somente após autorização explícita) e Frente 7 na v2.18.
+
+## v2.18.0 — Frente 7 (fusão multimodal) (em andamento)
+
+Plano em `docs/specs/V2_18_PLAN.md`. Contrato em `docs/specs/MULTIMODAL_FUSION_CONTRACT_v2.md`. Versão continua `2.17.0` até a etapa de release; sem commit/tag/push até autorização.
+
+- [ ] Contrato aprovado.
+- [ ] `src/nios/multimodal_fusion.py`: `MultimodalFusionEngine`, `FusedIntent`, constantes de gating.
+- [ ] Extensão de `src/nios/explainability.py` (`multimodal_arbitration`).
+- [ ] Extensão do `TamperEvidentAuditLog` (`multimodal_fusion_decision`).
+- [ ] Testes em `tests/test_multimodal_fusion.py`.
+- [ ] Release v2.18.0 (somente após autorização explícita).

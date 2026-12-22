@@ -132,3 +132,14 @@ Plano completo em `docs/specs/V2_17_PLAN.md`. Contrato e testes primeiro em cada
 2. Frente 9 — EDF+/BIDS: escritor e leitor EDF+ em Python puro (`src/nios/data/edf.py`), exportador completo da árvore BIDS-EEG (`src/nios/data/bids.py`), custódia criptográfica fail-closed (`CryptographicCustodyError`), fachada em `src/nios/interop.py`, CLI `export-bids` com erro JSON, 15 testes em `tests/test_bids_edf_export.py`.
 
 Fora de escopo: hardware físico, micro-containers, rodada científica cara, "tempo real" sem medição, atribuição causal e superioridade clínica a partir de significância.
+
+## v2.18.0 — Frente 7 (fusão multimodal) (em andamento)
+
+Plano em `docs/specs/V2_18_PLAN.md`. Contrato em `docs/specs/MULTIMODAL_FUSION_CONTRACT_v2.md`.
+
+1. Fusão multimodal adaptativa (Language SLM v2 + prontidão motora / veto biológico).
+2. Gating de prontidão, desambiguação linguística, degradação segura.
+3. Explicabilidade e auditoria (`multimodal_arbitration`, evento `multimodal_fusion_decision`).
+4. Invariantes de segurança F1–F7.
+
+Fora de escopo: hardware físico, micro-containers, rodada científica cara, "tempo real" sem medição.

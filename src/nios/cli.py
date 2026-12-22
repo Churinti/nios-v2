@@ -64,7 +64,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     chaos = benchmark_sub.add_parser(
         "chaos", help="run the deterministic in-process chaos benchmark"
     )
-    chaos.add_argument("--all", action="store_true", help="run all 18 scenarios")
+    chaos.add_argument("--all", action="store_true", help="run all 22 scenarios")
     chaos.add_argument("--json", action="store_true", help="emit JSON")
     chaos.add_argument(
         "--check",
@@ -203,6 +203,11 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     )
     agent_run.add_argument("--user-id", default="cli", help="consent owner")
     agent_run.add_argument("--json", action="store_true", help="emit JSON")
+    agent_run.add_argument(
+        "--fusion",
+        action="store_true",
+        help="enable multimodal fusion (language + motor readiness)",
+    )
 
     return parser
 
@@ -743,6 +748,7 @@ def _run_agent_run(args: argparse.Namespace) -> int:
             consent=args.consent,
             user_id=args.user_id,
             source="cli",
+            fusion=bool(getattr(args, "fusion", False)),
         )
     except (OSError, ValueError) as exc:
         return _fail(f"agent run failed: {exc}")
@@ -759,6 +765,14 @@ def _run_agent_run(args: argparse.Namespace) -> int:
         )
         if run.plan_hash:
             print(f"  plan_hash: {run.plan_hash}")
+        fused = run.metadata.get("fused_intent")
+        if isinstance(fused, dict):
+            print(
+                f"  fused_intent: {fused.get('fused_intent')} "
+                f"status={fused.get('status')} "
+                f"rule={fused.get('arbitration_rule')} "
+                f"conf={fused.get('multimodal_confidence')}"
+            )
         for step in run.steps:
             decision = (
                 "ALLOW" if step["allowed"] else f"BLOCK({step['reason']})"
