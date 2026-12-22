@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Em andamento — Entrega 1 implementada e validada localmente (sem commit); Frentes 11, 6+10 e 8 planejadas |
+| **Status** | Em andamento — Entrega 1 commitada; Frente 11 implementada e validada localmente (sem commit); Frentes 6+10 e 8 planejadas |
 | **Data** | 2026-12-21 |
 | **Versão alvo** | v2.16.0 |
 | **Versão atual** | 2.15.0 (sem bump até a etapa de release) |
@@ -113,13 +113,15 @@ Campo novo em `doctor_report()`:
   valores pareados baseline/EA; a validação do schema vem antes dos testes de
   hipótese.
 
-### Contrato do relatório (proposto)
+### Contrato do relatório
 
-Schema `nios-paired-statistics-report`, versão 1:
+Contrato completo em `docs/specs/PAIRED_STATISTICAL_VALIDATION_CONTRACT_v2.md`.
+Schema `nios-paired-validation-report`, versão 1 (arquivos
+`reports/paired_validation_<dataset>_<cohort>.json`):
 
 | Campo | Conteúdo |
 |-------|----------|
-| `schema` / `version` | `nios-paired-statistics-report` / `1` |
+| `schema` / `version` | `nios-paired-validation-report` / `1` |
 | `dataset` / `cohort` | origem dos dados em todo relatório |
 | `unit_of_analysis` | `subject` (padrão); outro valor exige `unit_justification` |
 | `n` | número de pares válidos |
@@ -168,13 +170,18 @@ Regras do contrato:
 
 ### Entregáveis
 
-- Exportação analysis-ready a partir dos relatórios existentes.
-- Módulo/script de estatística pareada (Wilcoxon + permutação + bootstrap +
-  Holm).
-- Relatórios `reports/paired_statistics_*.json` com schema validado.
-- Testes determinísticos (fixtures, pares excluídos, múltiplas coortes, N
-  pequeno, reprodutibilidade do bootstrap/permutação).
-- Relatório de integridade no gate; nenhuma exigência de p-valor.
+- [x] Exportação analysis-ready a partir dos relatórios existentes
+      (`nios.paired_validation.export_records`).
+- [x] Módulo/script de estatística pareada (Wilcoxon + permutação + bootstrap
+      + Holm) em `src/nios/paired_validation.py` e
+      `scripts/run_paired_validation.py`.
+- [x] Relatórios `reports/paired_validation_<dataset>_<cohort>.json` e resumo
+      `reports/paired_validation_summary.json` com schema v1 validado.
+- [x] Testes determinísticos em `tests/test_paired_statistical_validation.py`
+      (fixtures, pares excluídos, múltiplas coortes, N pequeno/degenerado,
+      reprodutibilidade bit-wise do bootstrap/permutação).
+- [x] Validador `scripts/validate_paired_reports.py` chamado pelo gate
+      (schema, integridade, reprodutibilidade); nenhuma exigência de p-valor.
 
 ---
 
@@ -260,6 +267,11 @@ Critérios de aceitação:
 - Entrega 1 implementada localmente e validada em container: `doctor --json`
   reporta `slm.backend = "onnx_v2"` com `fallback_reason = null`; smoke test
   falha se o backend não for `onnx_v2`.
-- Frentes 11, 6+10 e 8 ainda não iniciadas.
+- Frente 11 implementada localmente: relatórios pareados gerados para as
+  quatro coortes (`bnci2014_001` within/cross, `physionetmi` within,
+  `lee2019` cross); `lee2019` com N=20 fica `ok`, as demais com N<10 ficam
+  `insufficient_evidence` (motivos `small_n` e `wide_ci`). Holm aplicado sobre
+  os p-valores brutos do Wilcoxon (família de 4 coortes).
+- Frentes 6+10 e 8 ainda não iniciadas.
 - Commit, tag, push e release da v2.16.0 somente após autorização explícita da
   etapa final.
