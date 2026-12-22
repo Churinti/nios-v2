@@ -77,6 +77,11 @@ class LatencyProfiler:
         self.set_deadline_budget(deadline_budget_ms)
         self._deadline_misses = 0
         self._deadline_total = 0
+        self._degradation_current_state = "NORMAL"
+        self._degradation_transitions = 0
+        self._degradation_by_state: dict[str, int] = {}
+        self._degradation_by_reason: dict[str, int] = {}
+        self._degradation_last_reason: str | None = None
 
     def set_deadline_budget(self, budget_ms: float | None) -> None:
         """Set processing budget in ms (``None`` or <= 0 disables misses)."""
@@ -141,6 +146,34 @@ class LatencyProfiler:
             "jitter_ms": round(self.jitter_ms(), 3),
         }
 
+    def record_degradation_transition(
+        self, from_state: Any, to_state: Any, reason: str
+    ) -> None:
+        """Count one execution-degradation state transition."""
+        source = str(getattr(from_state, "value", from_state))
+        target = str(getattr(to_state, "value", to_state))
+        clean_reason = str(reason)
+        self._degradation_current_state = target
+        self._degradation_transitions += 1
+        self._degradation_by_state[target] = (
+            self._degradation_by_state.get(target, 0) + 1
+        )
+        self._degradation_by_reason[clean_reason] = (
+            self._degradation_by_reason.get(clean_reason, 0) + 1
+        )
+        self._degradation_last_reason = clean_reason
+        _ = source
+
+    def degradation_stats(self) -> dict[str, Any]:
+        """Counters for execution-degradation transitions (no timing claim)."""
+        return {
+            "current_state": self._degradation_current_state,
+            "transitions_total": self._degradation_transitions,
+            "transitions_by_state": dict(self._degradation_by_state),
+            "transitions_by_reason": dict(self._degradation_by_reason),
+            "last_reason": self._degradation_last_reason,
+        }
+
     def summary(self, stage: str) -> LatencySummary | None:
         history = self._stages.get(stage)
         if not history:
@@ -169,3 +202,8 @@ class LatencyProfiler:
         self._stages.clear()
         self._deadline_misses = 0
         self._deadline_total = 0
+        self._degradation_current_state = "NORMAL"
+        self._degradation_transitions = 0
+        self._degradation_by_state.clear()
+        self._degradation_by_reason.clear()
+        self._degradation_last_reason = None

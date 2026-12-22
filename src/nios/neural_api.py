@@ -202,7 +202,12 @@ class NeuralAPI:
     FOCUS_THRESHOLD: ClassVar[float] = 0.5
     REST_THRESHOLD: ClassVar[float] = -0.5
 
-    def __init__(self, config: NeuralAPIConfig | None = None) -> None:
+    def __init__(
+        self,
+        config: NeuralAPIConfig | None = None,
+        *,
+        degradation_controller: Any = None,
+    ) -> None:
         self.config = config or NeuralAPIConfig()
         self._model: Any = None
         self._onnx: MotorImageryModel | None = None
@@ -220,6 +225,7 @@ class NeuralAPI:
         self._last_clean_ratio: float = 1.0
         self._last_quality_reason: str | None = None
         self._last_explanation: dict[str, Any] | None = None
+        self.degradation_controller = degradation_controller
         self._last_rate: float = 0.0
         self._ea_windows: int = 0
         self._ea_reference_count: int = 0
@@ -771,6 +777,41 @@ class NeuralAPI:
     def quality_ok(self, signal: NeuralSignal) -> bool:
         return self.check_signal_quality(signal)
 
+    def _diagnostic_for_signal(self, signal: NeuralSignal) -> dict[str, Any]:
+        """Compute the descriptive channel/band diagnostic for the window."""
+        from nios.channel_diagnostics import (  # noqa: PLC0415
+            compute_channel_band_diagnostic,
+            unavailable_diagnostic,
+        )
+
+        rate = float(signal.sample_rate or self._last_rate or 250.0)
+        window: Any = None
+        try:
+            window = self.alignment_window()
+        except Exception:
+            window = None
+        if window is None:
+            buffer: Any = None
+            if self._calib_buffer:
+                buffer = self._calib_buffer
+            elif self._buffer:
+                buffer = self._buffer
+            if buffer is not None:
+                try:
+                    window = np.asarray(buffer, dtype=float).T
+                except Exception:
+                    window = None
+        if window is None:
+            channels = [float(value) for value in signal.channels]
+            if not channels:
+                return unavailable_diagnostic()
+            window = np.asarray(channels, dtype=float)[:, np.newaxis]
+        return compute_channel_band_diagnostic(
+            window,
+            sampling_rate=rate,
+            channel_names=signal.channel_names,
+        )
+
     def decode(  # noqa: PLR0912, PLR0915
         self,
         signal: NeuralSignal,
@@ -783,9 +824,23 @@ class NeuralAPI:
         self._last_explanation = None
         packet = self._decode_impl(signal, consent)
         packet.metadata = dict(packet.metadata or {})
+        if self.degradation_controller is not None:
+            controller = self.degradation_controller
+            state_value = str(getattr(controller.state, "value", controller.state))
+            if state_value != "NORMAL":
+                packet.metadata["degradation"] = controller.degradation_metadata()
         inherited = packet.metadata.get("explanation")
         if isinstance(inherited, dict):
-            self._last_explanation = dict(inherited)
+            explanation = dict(inherited)
+            current_diag = explanation.get("diagnostic_attribution")
+            if not isinstance(current_diag, dict) or current_diag.get(
+                "reason"
+            ) in (None, "not_provided"):
+                explanation["diagnostic_attribution"] = self._diagnostic_for_signal(
+                    signal
+                )
+            packet.metadata["explanation"] = explanation
+            self._last_explanation = dict(explanation)
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         self._last_decode_ms = elapsed_ms
         self.profiler.set_deadline_budget(
@@ -857,6 +912,7 @@ class NeuralAPI:
                     "threshold": threshold,
                     "temperature": temperature,
                 },
+                diagnostic_attribution=self._diagnostic_for_signal(signal),
             )
             packet.metadata["explanation"] = explanation
             self._last_explanation = dict(explanation)
@@ -882,6 +938,14 @@ class NeuralAPI:
         if consent == ConsentLevel.NONE:
             msg = "Consentimento necessário para decodificação neural."
             raise PermissionError(msg)
+
+        controller = self.degradation_controller
+        if controller is not None and controller.should_abstain:
+            diagnostic = self._diagnostic_for_signal(signal)
+            fallback: CognitivePacket = controller.fallback_packet(
+                consent, diagnostic_attribution=diagnostic
+            )
+            return fallback
 
         if self.signal_has_artifact(signal):
             reason, metrics = self.artifact_reason(signal)
@@ -1375,6 +1439,11 @@ class NeuralAPI:
             return
         if self.deadline_degradation is not None or self._last_ea_skipped:
             return
+        if (
+            self.degradation_controller is not None
+            and not self.degradation_controller.allow_reference_update
+        ):
+            return
         margin = min(1.0, max(0.0, 2.0 * float(confidence) - 1.0))
         if margin < float(self.config.online_adaptation_min_margin):
             return
@@ -1443,7 +1512,10 @@ class NeuralAPI:
                     window = window * np.asarray(result.weights, dtype=float)[:, np.newaxis]
                 except Exception:  # noqa: S110
                     pass
-        freeze_ea = self.deadline_degradation == "skip_ea"
+        freeze_ea = self.deadline_degradation == "skip_ea" or (
+            self.degradation_controller is not None
+            and not self.degradation_controller.allow_reference_update
+        )
         if freeze_ea:
             self._last_ea_skipped = True
         started = time.perf_counter()
@@ -1888,7 +1960,10 @@ class NeuralAPI:
         self, window: Any, model: MotorImageryModel | None
     ) -> Any:
         """Apply session EA (and Layer A tracking) to a calibrated window."""
-        freeze_ea = self.deadline_degradation == "skip_ea"
+        freeze_ea = self.deadline_degradation == "skip_ea" or (
+            self.degradation_controller is not None
+            and not self.degradation_controller.allow_reference_update
+        )
         if model is not None and len(model.channels) == self._calibrated_channel_count:
             if freeze_ea:
                 self._last_ea_skipped = True

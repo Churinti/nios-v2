@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from nios.channel_diagnostics import unavailable_diagnostic
+
 EXPLANATION_SCHEMA = "nios-decision-explanation"
 EXPLANATION_METHOD = (
     "declared_rule_trace: deterministic gate comparison recorded at decision "
@@ -18,13 +20,14 @@ EXPLANATION_METHOD = (
 EXPLANATION_DECISIONS = ("abstained", "blocked")
 
 
-def make_explanation(
+def make_explanation(  # noqa: PLR0913
     decision: str,
     reason: str,
     gate: str,
     *,
     details: dict[str, Any] | None = None,
     method: str = EXPLANATION_METHOD,
+    diagnostic_attribution: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a JSON-serializable explanation for one abstention/block event."""
     if decision not in EXPLANATION_DECISIONS:
@@ -43,4 +46,9 @@ def make_explanation(
         "gate": str(gate),
         "method": str(method),
         "details": dict(details or {}),
+        "diagnostic_attribution": (
+            dict(diagnostic_attribution)
+            if isinstance(diagnostic_attribution, dict)
+            else unavailable_diagnostic()
+        ),
     }

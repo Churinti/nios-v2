@@ -52,6 +52,13 @@ from nios.calibration import (
     load_subject_profile,
     save_subject_profile,
 )
+from nios.channel_diagnostics import (
+    DIAGNOSTIC_METHOD,
+    DIAGNOSTIC_SCHEMA,
+    DIAGNOSTIC_WARNING,
+    compute_channel_band_diagnostic,
+    unavailable_diagnostic,
+)
 from nios.closed_loop import CenterOutTask, NeurofeedbackEngine
 from nios.confidence import (
     TemperatureCalibrator,
@@ -82,6 +89,12 @@ from nios.drivers import create_driver
 from nios.drivers.base import BaseBCIDriver
 from nios.drivers.lsl import LSLReceiver, LSLSender
 from nios.drivers.simulated import SimulatedBCIDriver
+from nios.execution_degradation import (
+    DegradationConfig,
+    DegradationController,
+    ExecutionDegradationState,
+    ingest_stream_event,
+)
 from nios.explainability import (
     EXPLANATION_METHOD,
     EXPLANATION_SCHEMA,
@@ -181,6 +194,9 @@ from nios.types import (
 )
 
 __all__ = [
+    "DIAGNOSTIC_METHOD",
+    "DIAGNOSTIC_SCHEMA",
+    "DIAGNOSTIC_WARNING",
     "EXPLANATION_METHOD",
     "EXPLANATION_SCHEMA",
     "HEADSET_PROFILES",
@@ -229,7 +245,10 @@ __all__ = [
     "DecoderDescriptor",
     "DecoderRegistry",
     "DecoderScore",
+    "DegradationConfig",
+    "DegradationController",
     "ErrorFeedback",
+    "ExecutionDegradationState",
     "ExecutionTarget",
     "ExternalAgentAdapter",
     "FirewallPolicy",
@@ -298,6 +317,7 @@ __all__ = [
     "brier_score",
     "build_default_registry",
     "calibrate_from_protocol",
+    "compute_channel_band_diagnostic",
     "create_driver",
     "evaluate_calibrator",
     "expected_calibration_error",
@@ -309,6 +329,7 @@ __all__ = [
     "generate_deterministic_scenario",
     "get_headset_profile",
     "import_external_bids",
+    "ingest_stream_event",
     "list_headset_profiles",
     "list_protocols",
     "load_bids_session",
@@ -324,6 +345,7 @@ __all__ = [
     "save_subject_profile",
     "synthetic_packets",
     "threshold_for_error_rate",
+    "unavailable_diagnostic",
     "validate_plan",
     "validate_protocol",
     "wilson_interval",

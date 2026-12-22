@@ -121,6 +121,10 @@ ignore = ["S101", "S311"]
 # Validação pareada: limiares, N e fixtures explícitos nos testes.
 "tests/test_paired_statistical_validation.py" = ["PLR0913", "PLR2004", "E501"]
 "tests/test_paired_validation_errors.py" = ["PLR0913", "PLR2004", "E501"]
+# Degradação do stream e diagnóstico canal/banda: limiares e N explícitos.
+"tests/test_execution_degradation.py" = ["PLR2004", "E501"]
+"tests/test_channel_band_diagnostic.py" = ["PLR2004", "E501"]
+"tests/test_degradation_explainability.py" = ["PLR2004", "E501"]
 # Páginas Streamlit são longas por natureza (renderização sequencial de UI).
  "dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
 # Wrapper do stream resiliente: leitura/reconexão tem ramos explícitos e estado.

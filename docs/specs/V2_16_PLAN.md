@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Em andamento — Entrega 1 commitada; Frente 11 implementada e validada localmente (sem commit); Frentes 6+10 e 8 planejadas |
+| **Status** | Em andamento — Entrega 1 e Frente 11 commitadas; Frentes 6+10 implementadas localmente (sem commit); Frente 8 planejada |
 | **Data** | 2026-12-21 |
 | **Versão alvo** | v2.16.0 |
 | **Versão atual** | 2.15.0 (sem bump até a etapa de release) |
@@ -187,8 +187,11 @@ Regras do contrato:
 
 ## 5. Frente 6 + 10 — degradação do stream e diagnóstico canal/banda
 
-**Contrato antes da implementação.** Nenhum código de runtime ou UI antes de
-fechar o contrato e os testes determinísticos.
+**Contrato aprovado e implementado** em
+`docs/specs/STREAM_DEGRADATION_EXPLAINABILITY_CONTRACT_v2.md`
+(`src/nios/execution_degradation.py`, `src/nios/channel_diagnostics.py`,
+`diagnostic_attribution` em `make_explanation`/`NeuralAPI`, SVG em
+`dashboard.render_channel_band_diagnostic`).
 
 ### Frente 6 — gaps → degradação → auditoria
 
@@ -211,10 +214,10 @@ definir explicitamente:
 
 Critérios de aceitação:
 
-- [ ] Contrato escrito e revisado antes do código.
-- [ ] Testes determinísticos com `FaultyStreamSource` cobrindo cada transição,
+- [x] Contrato escrito e revisado antes do código.
+- [x] Testes determinísticos com `FaultyStreamSource` cobrindo cada transição,
       limiar, descarte de janela, fallback e recuperação.
-- [ ] Auditoria verificável (eventos e encadeamento) em cada transição.
+- [x] Auditoria verificável (eventos e encadeamento) em cada transição.
 
 ### Frente 10 — explicabilidade por canal/banda
 
@@ -272,6 +275,16 @@ Critérios de aceitação:
   `lee2019` cross); `lee2019` com N=20 fica `ok`, as demais com N<10 ficam
   `insufficient_evidence` (motivos `small_n` e `wide_ci`). Holm aplicado sobre
   os p-valores brutos do Wilcoxon (família de 4 coortes).
-- Frentes 6+10 e 8 ainda não iniciadas.
+- Frentes 6+10 implementadas localmente (sem commit): máquina de estados
+  `ExecutionDegradationState` (NORMAL/FREEZE_ADAPTATION/HEURISTIC_FALLBACK/
+  RECOVERY; K1=2, K2=5, M=3), abstenção determinística `insufficient_data`
+  no fallback, contadores no `LatencyProfiler`, eventos e auditoria por
+  transição, diagnóstico canal/banda descritivo (theta/alpha/beta, variância
+  normalizada), `diagnostic_attribution` obrigatório no
+  `nios-decision-explanation` com aviso de não-causalidade e SVG leve no
+  dashboard. Testes em `tests/test_execution_degradation.py`,
+  `tests/test_channel_band_diagnostic.py` e
+  `tests/test_degradation_explainability.py`.
+- Frente 8 ainda não iniciada.
 - Commit, tag, push e release da v2.16.0 somente após autorização explícita da
   etapa final.

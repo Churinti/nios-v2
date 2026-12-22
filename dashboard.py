@@ -1099,6 +1099,68 @@ def page_marketplace(s: System) -> None:
                     st.rerun()
 
 
+def render_channel_band_diagnostic(diagnostic: dict[str, Any] | None) -> None:
+    """Renderiza o diagnóstico descritivo canal/banda em SVG leve."""
+    from nios.channel_diagnostics import DIAGNOSTIC_WARNING  # noqa: PLC0415
+
+    if not isinstance(diagnostic, dict):
+        st.caption("Sem diagnóstico canal/banda.")
+        return
+    warning = str(diagnostic.get("warning") or DIAGNOSTIC_WARNING)
+    if not diagnostic.get("available"):
+        reason = str(diagnostic.get("reason") or "unavailable")
+        st.warning(f"Diagnóstico canal/banda indisponível · motivo: `{reason}`")
+        st.caption(warning)
+        return
+    channels = diagnostic.get("channels")
+    if not isinstance(channels, list) or not channels:
+        st.warning("Diagnóstico canal/banda sem canais.")
+        st.caption(warning)
+        return
+    band_names = ("theta", "alpha", "beta")
+    band_colors = {"theta": "#4c78a8", "alpha": "#f58518", "beta": "#54a24b"}
+    row_height = 92
+    width = 640
+    height = 28 + row_height * len(channels)
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+        f'height="{height}" viewBox="0 0 {width} {height}" '
+        'role="img" aria-label="Diagnóstico descritivo canal/banda" '
+        'style="background:#ffffff;border:1px solid #d9d9d9">'
+    ]
+    for index, item in enumerate(channels):
+        name = html.escape(str(item.get("channel", f"ch{index}")))
+        power = item.get("relative_band_power")
+        power_dict = power if isinstance(power, dict) else {}
+        variance = float(item.get("normalized_variance", 0.0) or 0.0)
+        y = 24 + index * row_height
+        parts.append(
+            f'<text x="12" y="{y}" font-size="14" font-weight="bold">{name}</text>'
+        )
+        for band_index, band in enumerate(band_names):
+            value = float(power_dict.get(band, 0.0) or 0.0)
+            value = min(max(value, 0.0), 1.0)
+            bar_width = round(value * 360, 2)
+            bar_y = y + 12 + band_index * 18
+            parts.append(
+                f'<text x="12" y="{bar_y + 12}" font-size="11">{band}</text>'
+                f'<rect x="64" y="{bar_y}" width="{bar_width}" height="12" '
+                f'fill="{band_colors[band]}" aria-label="{name} {band} '
+                f'{value:.2f}"></rect>'
+                f'<text x="{64 + bar_width + 6}" y="{bar_y + 11}" '
+                f'font-size="11">{value:.2f}</text>'
+            )
+        var_width = round(min(max(variance, 0.0), 1.0) * 360, 2)
+        parts.append(
+            f'<text x="440" y="{y + 12}" font-size="11">variância</text>'
+            f'<rect x="500" y="{y}" width="{var_width}" height="12" '
+            f'fill="#7f7f7f" aria-label="{name} variância {variance:.2f}"></rect>'
+        )
+    parts.append("</svg>")
+    st.markdown("".join(parts), unsafe_allow_html=True)
+    st.caption(warning)
+
+
 def render_decision_explanation(
     explanation: dict[str, Any] | None,
     *,
@@ -1129,6 +1191,9 @@ def render_decision_explanation(
             for key, value in details.items()
         ]
         st.dataframe(detail_rows, hide_index=True)
+    attribution = explanation.get("diagnostic_attribution")
+    if isinstance(attribution, dict):
+        render_channel_band_diagnostic(attribution)
     with st.expander("Explicação (JSON)"):
         st.code(json.dumps(explanation, ensure_ascii=False, indent=2, sort_keys=True))
 
