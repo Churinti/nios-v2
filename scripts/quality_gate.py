@@ -46,10 +46,16 @@ def compare_reports(
         payload = reports.get(path)
         field = spec.get("field")
         minimum = float(spec.get("min", 0.0))
+        maximum = spec.get("max")
         actual: Any = None
         if payload is not None and field is not None:
             actual = _dig(payload, field)
-        ok = isinstance(actual, (int, float)) and float(actual) >= minimum
+        numeric = isinstance(actual, (int, float)) and not isinstance(actual, bool)
+        if maximum is not None:
+            # Pisos "exatos zero" (Frente 13): falha se o valor for maior que 0.
+            ok = numeric and float(actual) <= float(maximum)
+        else:
+            ok = numeric and float(actual) >= minimum
         results.append(
             {
                 "metric": name,

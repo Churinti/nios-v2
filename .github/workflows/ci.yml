@@ -31,5 +31,10 @@ jobs:
           PYTHONPATH=src python scripts/run_agentic_benchmark.py
           PYTHONPATH=src python scripts/run_agentic_benchmark.py --check
 
+      - name: Run chaos benchmark (deterministic, in-process)
+        run: |
+          PYTHONPATH=src python scripts/run_chaos_benchmark.py
+          PYTHONPATH=src python scripts/run_chaos_benchmark.py --check
+
       - name: Run quality gate
         run: PYTHONPATH=src python scripts/quality_gate.py

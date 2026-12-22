@@ -59,6 +59,15 @@ from nios.channel_diagnostics import (
     compute_channel_band_diagnostic,
     unavailable_diagnostic,
 )
+from nios.chaos_benchmark import (
+    SCENARIOS,
+    ChaosScenario,
+    load_chaos_report,
+    run_all,
+    run_scenario,
+    validate_chaos_report,
+    write_chaos_report,
+)
 from nios.closed_loop import CenterOutTask, NeurofeedbackEngine
 from nios.confidence import (
     TemperatureCalibrator,
@@ -207,6 +216,7 @@ __all__ = [
     "HEADSET_PROFILES",
     "MOTOR_CANONICAL_CHANNELS",
     "PRESET_RULES",
+    "SCENARIOS",
     "STIMULATION_SAFETY_LOCK",
     "AdapterError",
     "AdapterMalformedError",
@@ -233,6 +243,7 @@ __all__ = [
     "ChannelQuality",
     "ChannelQualityWeighter",
     "ChannelWeights",
+    "ChaosScenario",
     "CognitiveBus",
     "CognitiveDomain",
     "CognitiveKernel",
@@ -341,6 +352,7 @@ __all__ = [
     "list_headset_profiles",
     "list_protocols",
     "load_bids_session",
+    "load_chaos_report",
     "load_protocol",
     "load_recording",
     "load_subject_profile",
@@ -350,11 +362,15 @@ __all__ = [
     "replay_through_api",
     "resample_signal",
     "risk_coverage_curve",
+    "run_all",
+    "run_scenario",
     "save_subject_profile",
     "synthetic_packets",
     "threshold_for_error_rate",
     "unavailable_diagnostic",
+    "validate_chaos_report",
     "validate_plan",
     "validate_protocol",
     "wilson_interval",
+    "write_chaos_report",
 ]

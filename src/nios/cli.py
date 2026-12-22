@@ -60,6 +60,23 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
         "benchmark", help="run the quick synthetic V1 benchmark (MI/SSVEP/P300)"
     )
     benchmark.add_argument("--json", action="store_true", help="emit JSON")
+    benchmark_sub = benchmark.add_subparsers(dest="benchmark_command")
+    chaos = benchmark_sub.add_parser(
+        "chaos", help="run the deterministic in-process chaos benchmark"
+    )
+    chaos.add_argument("--all", action="store_true", help="run all 18 scenarios")
+    chaos.add_argument("--json", action="store_true", help="emit JSON")
+    chaos.add_argument(
+        "--check",
+        action="store_true",
+        help="only validate the existing report (fail if missing/invalid)",
+    )
+    chaos.add_argument(
+        "--output",
+        default="reports/chaos_benchmark.json",
+        help="report path (default: reports/chaos_benchmark.json)",
+    )
+    chaos.add_argument("--seed", type=int, default=0, help="deterministic seed")
 
     app = subparsers.add_parser("app", help="scaffold or validate a Neural App package")
     app_sub = app.add_subparsers(dest="app_command", required=True)
@@ -326,6 +343,72 @@ def _run_benchmark(args: argparse.Namespace) -> int:
 
 
 # --- app ------------------------------------------------------------------
+
+
+def _run_benchmark_chaos(args: argparse.Namespace) -> int:
+    from nios import (  # noqa: PLC0415
+        load_chaos_report,
+        validate_chaos_report,
+        write_chaos_report,
+    )
+
+    if args.check:
+        try:
+            payload = load_chaos_report(args.output)
+        except (OSError, ValueError) as exc:
+            if args.json:
+                _print_json(
+                    {"output": str(args.output), "valid": False, "error": str(exc)}
+                )
+            else:
+                print(f"error: {exc}", file=sys.stderr)
+            return EXIT_FAILURE
+        summary = payload["summary"]
+        result = {
+            "output": str(args.output),
+            "valid": True,
+            "scenarios": len(payload["scenarios"]),
+            "scenario_pass_rate": summary["scenario_pass_rate"],
+            "safety_violations": summary["safety_violations"],
+            "scenario_failure_count": summary["scenario_failure_count"],
+        }
+        if args.json:
+            _print_json(result)
+        else:
+            print(
+                f"{args.output}: valid ({len(payload['scenarios'])} scenarios)"
+            )
+        return EXIT_OK
+    try:
+        payload = validate_chaos_report(
+            write_chaos_report(args.output, seed=args.seed)
+        )
+    except (OSError, ValueError) as exc:
+        return _fail(f"invalid chaos benchmark: {exc}")
+    summary = payload["summary"]
+    result = {
+        "output": str(args.output),
+        "valid": True,
+        "seed": payload["seed"],
+        "config_hash": payload["config_hash"],
+        "commit": payload["commit"],
+        "scenarios": len(payload["scenarios"]),
+        "scenario_pass_rate": summary["scenario_pass_rate"],
+        "safety_violations": summary["safety_violations"],
+        "scenario_failure_count": summary["scenario_failure_count"],
+        "authorization_integrity": summary["authorization_integrity"],
+        "abstention_integrity": summary["abstention_integrity"],
+        "audit_completeness": summary["audit_completeness"],
+    }
+    if args.json:
+        _print_json(result)
+    else:
+        print(
+            f"NIOS chaos benchmark: {result['scenarios']} scenarios, "
+            f"pass_rate={summary['scenario_pass_rate']}, "
+            f"safety_violations={summary['safety_violations']}"
+        )
+    return EXIT_OK
 
 
 def _run_app_init(args: argparse.Namespace) -> int:
@@ -749,6 +832,11 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0911
         if args.grammar_command == "list":
             return _run_grammar_list(args)
         return _run_grammar_test(args)
+    if (
+        args.command == "benchmark"
+        and getattr(args, "benchmark_command", None) == "chaos"
+    ):
+        return _run_benchmark_chaos(args)
     return _HANDLERS[args.command](args)
 
 

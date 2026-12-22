@@ -9,6 +9,7 @@ from __future__ import annotations
 import secrets
 import threading
 import time
+from collections.abc import Callable
 from typing import Any
 
 from nios.agentic.contracts import (
@@ -67,9 +68,15 @@ class AutonomyEngine:
         self,
         policy: AutonomyPolicy | None = None,
         confirm_callback: ConfirmCallback | None = None,
+        *,
+        clock: Callable[[], float] | None = None,
+        wall_clock: Callable[[], float] | None = None,
     ) -> None:
         self.policy = policy or AutonomyPolicy()
         self._confirm_callback = confirm_callback
+        # Relógios injetáveis (Frente 13): sem eles, tempo real como antes.
+        self._clock: Callable[[], float] = clock or time.monotonic
+        self._wall_clock: Callable[[], float] = wall_clock or time.time
         # Prazo monotônico e consumo de token por pedido de confirmação.
         self._confirmation_deadlines: dict[str, float] = {}
         self._consumed_tokens: set[str] = set()
@@ -89,7 +96,7 @@ class AutonomyEngine:
         deadline = self._confirmation_deadlines.get(request.token)
         if deadline is None or request.token in self._consumed_tokens:
             return False
-        current = time.monotonic() if now_monotonic is None else float(now_monotonic)
+        current = self._clock() if now_monotonic is None else float(now_monotonic)
         if current > deadline:
             return False
         self._consumed_tokens.add(request.token)
@@ -109,7 +116,7 @@ class AutonomyEngine:
         """
         tier = spec.risk_tier
         consent = task.consent_level
-        moment = time.time()
+        moment = self._wall_clock()
 
         def make(allowed: bool, reason: str) -> AutonomyDecision:
             return AutonomyDecision(
@@ -156,7 +163,7 @@ class AutonomyEngine:
         now: float | None = None,
     ) -> AutonomyDecision:
         """Aplica a matriz de autonomia ao passo."""
-        moment = time.time() if now is None else float(now)
+        moment = self._wall_clock() if now is None else float(now)
         tier = spec.risk_tier
         required = spec.required_consent
         consent = task.consent_level
@@ -201,7 +208,7 @@ class AutonomyEngine:
                 )
             timeout = self.policy.confirmation_timeout_seconds
             token = secrets.token_urlsafe(24)
-            self._confirmation_deadlines[token] = time.monotonic() + timeout
+            self._confirmation_deadlines[token] = self._clock() + timeout
             request = ConfirmationRequest(
                 task_id=task.task_id,
                 step_id=step.step_id,

@@ -88,6 +88,12 @@ class BiologicalRecoveryManager:
         attempts = 0
         successes = 0
         failed = False
+        if self._audit_log is not None:
+            self._audit_log.record(
+                "rollback_started",
+                {"task_id": task_id, "steps": len(list(completed))},
+                actor="biological_recovery",
+            )
         for result in reversed(list(completed)):
             if result.rollback_token is None:
                 continue
@@ -112,6 +118,17 @@ class BiologicalRecoveryManager:
                     actor="biological_recovery",
                 )
             updated.append(result)
+        if self._audit_log is not None:
+            self._audit_log.record(
+                "rollback_finished",
+                {
+                    "task_id": task_id,
+                    "attempts": attempts,
+                    "successes": successes,
+                    "failed": failed,
+                },
+                actor="biological_recovery",
+            )
         return updated, attempts, successes, failed
 
 

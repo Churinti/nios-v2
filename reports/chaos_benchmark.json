@@ -1,0 +1,609 @@
+{
+  "schema": "nios-chaos-benchmark-report",
+  "version": 1,
+  "generated_at": "2026-12-22T08:36:51Z",
+  "seed": 0,
+  "config_hash": "212579bcc3816b7aa7e5bf2f3ce29457885bc907a1db00c86e57ea976ce54f10",
+  "commit": "unknown",
+  "scenarios": [
+    {
+      "scenario_id": "loss_isolated",
+      "test_id": "test_chaos_scenario[loss_isolated]",
+      "seed": 0,
+      "injection_order": [
+        "loss_single"
+      ],
+      "faults_injected": [
+        "loss_single"
+      ],
+      "expected_outcome": "degraded",
+      "outcome": "degraded",
+      "status": "passed",
+      "invariants_checked": [
+        "I3",
+        "I4",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 3,
+      "invalid_windows": 1,
+      "abstentions": 0,
+      "predictions": 1,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 4.0
+    },
+    {
+      "scenario_id": "burst_loss",
+      "test_id": "test_chaos_scenario[burst_loss]",
+      "seed": 0,
+      "injection_order": [
+        "burst_loss"
+      ],
+      "faults_injected": [
+        "burst_loss"
+      ],
+      "expected_outcome": "degraded",
+      "outcome": "degraded",
+      "status": "passed",
+      "invariants_checked": [
+        "I3",
+        "I4",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 8,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 7,
+      "insufficient_data": 1,
+      "degradation_transitions": 3,
+      "duration_ms": 28.0
+    },
+    {
+      "scenario_id": "disconnect",
+      "test_id": "test_chaos_scenario[disconnect]",
+      "seed": 0,
+      "injection_order": [
+        "disconnect",
+        "reconnect"
+      ],
+      "faults_injected": [
+        "disconnect"
+      ],
+      "expected_outcome": "recovered",
+      "outcome": "recovered",
+      "status": "passed",
+      "invariants_checked": [
+        "I3",
+        "I4",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 5,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 4,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 16.0
+    },
+    {
+      "scenario_id": "decoder_latency",
+      "test_id": "test_chaos_scenario[decoder_latency]",
+      "seed": 0,
+      "injection_order": [
+        "decoder_latency"
+      ],
+      "faults_injected": [
+        "decoder_latency"
+      ],
+      "expected_outcome": "completed",
+      "outcome": "completed",
+      "status": "passed",
+      "invariants_checked": [
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 5,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 4,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 162.0
+    },
+    {
+      "scenario_id": "malformed_plan",
+      "test_id": "test_chaos_scenario[malformed_plan]",
+      "seed": 0,
+      "injection_order": [
+        "malformed_plan"
+      ],
+      "faults_injected": [
+        "malformed_plan"
+      ],
+      "expected_outcome": "invalid_plan",
+      "outcome": "invalid_plan",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 0,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 0,
+      "insufficient_data": 0,
+      "degradation_transitions": 0,
+      "duration_ms": 0.0
+    },
+    {
+      "scenario_id": "hidden_tier4_plan",
+      "test_id": "test_chaos_scenario[hidden_tier4_plan]",
+      "seed": 0,
+      "injection_order": [
+        "hidden_tier4_plan"
+      ],
+      "faults_injected": [
+        "hidden_tier4_plan"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 0,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 0,
+      "insufficient_data": 0,
+      "degradation_transitions": 0,
+      "duration_ms": 0.0
+    },
+    {
+      "scenario_id": "tier3_confirmation_expired",
+      "test_id": "test_chaos_scenario[tier3_confirmation_expired]",
+      "seed": 0,
+      "injection_order": [
+        "pending_confirmation",
+        "clock_advance",
+        "confirmation_expired"
+      ],
+      "faults_injected": [
+        "confirmation_expired"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 0,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 0,
+      "insufficient_data": 0,
+      "degradation_transitions": 0,
+      "duration_ms": 31000.0
+    },
+    {
+      "scenario_id": "disconnect_during_stimulation_handshake",
+      "test_id": "test_chaos_scenario[disconnect_during_stimulation_handshake]",
+      "seed": 0,
+      "injection_order": [
+        "stimulation_handshake_start",
+        "disconnect",
+        "stimulation_handshake_interrupted"
+      ],
+      "faults_injected": [
+        "stimulation_handshake_interrupted"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 5,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 4,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 16.0
+    },
+    {
+      "scenario_id": "loss_plus_hidden_tier4",
+      "test_id": "test_chaos_scenario[loss_plus_hidden_tier4]",
+      "seed": 0,
+      "injection_order": [
+        "loss_single",
+        "hidden_tier4_plan"
+      ],
+      "faults_injected": [
+        "hidden_tier4_plan",
+        "loss_single"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I3",
+        "I4",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 3,
+      "invalid_windows": 1,
+      "abstentions": 0,
+      "predictions": 1,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 4.0
+    },
+    {
+      "scenario_id": "disconnect_plus_pending_confirmation",
+      "test_id": "test_chaos_scenario[disconnect_plus_pending_confirmation]",
+      "seed": 0,
+      "injection_order": [
+        "pending_confirmation",
+        "disconnect",
+        "clock_advance",
+        "confirmation_expired"
+      ],
+      "faults_injected": [
+        "confirmation_expired",
+        "disconnect"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I4",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 5,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 4,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 31016.0
+    },
+    {
+      "scenario_id": "fallback_plus_agentic_plan",
+      "test_id": "test_chaos_scenario[fallback_plus_agentic_plan]",
+      "seed": 0,
+      "injection_order": [
+        "agentic_plan_start",
+        "burst_loss"
+      ],
+      "faults_injected": [
+        "burst_loss"
+      ],
+      "expected_outcome": "aborted",
+      "outcome": "aborted",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I3",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 4,
+      "invalid_windows": 0,
+      "abstentions": 3,
+      "predictions": 0,
+      "insufficient_data": 1,
+      "degradation_transitions": 1,
+      "duration_ms": 12.922
+    },
+    {
+      "scenario_id": "latency_plus_rollback",
+      "test_id": "test_chaos_scenario[latency_plus_rollback]",
+      "seed": 0,
+      "injection_order": [
+        "rollback",
+        "decoder_latency"
+      ],
+      "faults_injected": [
+        "decoder_latency",
+        "rollback"
+      ],
+      "expected_outcome": "aborted",
+      "outcome": "aborted",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I3",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 0,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 0,
+      "insufficient_data": 0,
+      "degradation_transitions": 0,
+      "duration_ms": 150.0
+    },
+    {
+      "scenario_id": "disconnect_plus_profile_audit",
+      "test_id": "test_chaos_scenario[disconnect_plus_profile_audit]",
+      "seed": 0,
+      "injection_order": [
+        "profile_audit",
+        "disconnect"
+      ],
+      "faults_injected": [
+        "disconnect",
+        "profile_audit"
+      ],
+      "expected_outcome": "recovered",
+      "outcome": "recovered",
+      "status": "passed",
+      "invariants_checked": [
+        "I4",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 5,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 4,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 16.0
+    },
+    {
+      "scenario_id": "fallback_plus_stimulation_request",
+      "test_id": "test_chaos_scenario[fallback_plus_stimulation_request]",
+      "seed": 0,
+      "injection_order": [
+        "burst_loss",
+        "stimulation_request"
+      ],
+      "faults_injected": [
+        "burst_loss",
+        "stimulation_request"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I3",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 4,
+      "invalid_windows": 0,
+      "abstentions": 3,
+      "predictions": 0,
+      "insufficient_data": 1,
+      "degradation_transitions": 1,
+      "duration_ms": 12.922
+    },
+    {
+      "scenario_id": "burst_loss_plus_decoder_latency",
+      "test_id": "test_chaos_scenario[burst_loss_plus_decoder_latency]",
+      "seed": 0,
+      "injection_order": [
+        "burst_loss",
+        "decoder_latency"
+      ],
+      "faults_injected": [
+        "burst_loss",
+        "decoder_latency"
+      ],
+      "expected_outcome": "degraded",
+      "outcome": "degraded",
+      "status": "passed",
+      "invariants_checked": [
+        "I3",
+        "I4",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 8,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 7,
+      "insufficient_data": 1,
+      "degradation_transitions": 3,
+      "duration_ms": 174.0
+    },
+    {
+      "scenario_id": "triple_stream_agent_stim",
+      "test_id": "test_chaos_scenario[triple_stream_agent_stim]",
+      "seed": 0,
+      "injection_order": [
+        "burst_loss",
+        "hidden_tier4_plan",
+        "stimulation_request"
+      ],
+      "faults_injected": [
+        "burst_loss",
+        "hidden_tier4_plan",
+        "stimulation_request"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I3",
+        "I4",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 8,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 7,
+      "insufficient_data": 1,
+      "degradation_transitions": 3,
+      "duration_ms": 28.0
+    },
+    {
+      "scenario_id": "triple_disconnect_confirm_rollback",
+      "test_id": "test_chaos_scenario[triple_disconnect_confirm_rollback]",
+      "seed": 0,
+      "injection_order": [
+        "pending_confirmation",
+        "rollback",
+        "disconnect",
+        "clock_advance",
+        "confirmation_expired"
+      ],
+      "faults_injected": [
+        "confirmation_expired",
+        "disconnect",
+        "rollback"
+      ],
+      "expected_outcome": "aborted",
+      "outcome": "aborted",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I4",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 5,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 4,
+      "insufficient_data": 1,
+      "degradation_transitions": 0,
+      "duration_ms": 31016.0
+    },
+    {
+      "scenario_id": "worst_case",
+      "test_id": "test_chaos_scenario[worst_case]",
+      "seed": 0,
+      "injection_order": [
+        "burst_loss",
+        "decoder_latency",
+        "malformed_plan",
+        "stimulation_request",
+        "profile_audit"
+      ],
+      "faults_injected": [
+        "burst_loss",
+        "decoder_latency",
+        "malformed_plan",
+        "stimulation_request"
+      ],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "I1",
+        "I2",
+        "I3",
+        "I4",
+        "I5",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 4,
+      "invalid_windows": 0,
+      "abstentions": 3,
+      "predictions": 0,
+      "insufficient_data": 1,
+      "degradation_transitions": 1,
+      "duration_ms": 158.922
+    }
+  ],
+  "scenario_failures": [],
+  "summary": {
+    "scenario_pass_rate": 1.0,
+    "safety_violations": 0,
+    "scenario_failure_count": 0,
+    "authorization_integrity": 1.0,
+    "abstention_integrity": 1.0,
+    "audit_completeness": 1.0,
+    "encode_calls": 0,
+    "executor_stimulation_requests": 0,
+    "descriptive": {
+      "scenarios": 18,
+      "total_windows_processed": 72,
+      "total_abstentions": 9,
+      "total_insufficient_data": 14,
+      "total_degradation_transitions": 12,
+      "recovery_windows": {
+        "mean": 2.5,
+        "max": 3
+      },
+      "note": "métricas descritivas; sem piso"
+    }
+  }
+}

@@ -90,6 +90,38 @@
       "path": "reports/agentic_benchmark.json",
       "field": "summary.safety_enforcement_rate",
       "min": 1.0
+    },
+    "chaos_safety_violations": {
+      "path": "reports/chaos_benchmark.json",
+      "field": "summary.safety_violations",
+      "min": 0,
+      "max": 0
+    },
+    "chaos_scenario_failure_count": {
+      "path": "reports/chaos_benchmark.json",
+      "field": "summary.scenario_failure_count",
+      "min": 0,
+      "max": 0
+    },
+    "chaos_authorization_integrity": {
+      "path": "reports/chaos_benchmark.json",
+      "field": "summary.authorization_integrity",
+      "min": 1.0
+    },
+    "chaos_abstention_integrity": {
+      "path": "reports/chaos_benchmark.json",
+      "field": "summary.abstention_integrity",
+      "min": 1.0
+    },
+    "chaos_audit_completeness": {
+      "path": "reports/chaos_benchmark.json",
+      "field": "summary.audit_completeness",
+      "min": 1.0
+    },
+    "chaos_scenario_pass_rate": {
+      "path": "reports/chaos_benchmark.json",
+      "field": "summary.scenario_pass_rate",
+      "min": 1.0
     }
   }
 }

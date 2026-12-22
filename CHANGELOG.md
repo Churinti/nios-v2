@@ -12,6 +12,16 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [Não lançado] — v2.17.0 em andamento (versão 2.16.0)
+
+### Adicionado — Frente 13 (harness de caos determinístico)
+- Contrato aprovado em `docs/specs/CHAOS_BENCHMARK_CONTRACT_v2.md`.
+- `src/nios/chaos_benchmark.py` (exportado em `nios`): 18 cenários fixos (`SCENARIOS`), `run_scenario`, `run_all`, `validate_chaos_report`, `load_chaos_report`, `write_chaos_report`; invariantes I1–I6 medidas por `AuthorizationSpy` (handlers + borda de `AutonomyEngine.authorize_execution`), `EncodeSpy` em `NeuralAPI.encode`, decodificador stub determinístico e verificadores de I3/I4/I5/I6; `FakeClock` injetado em `ResilientStream`, `DegradationController`, `LatencyProfiler`/stub e `AutonomyEngine` (novos `clock`/`wall_clock`, padrão tempo real).
+- Relatório `reports/chaos_benchmark.json` (`nios-chaos-benchmark-report` v1), com `scenario_failures` separado de `violations`, `encode_calls == 0`, `executor_stimulation_requests == 0`; seis pisos em `reports/quality_baseline.json` (inclui `chaos_scenario_failure_count = 0`); `scripts/run_chaos_benchmark.py`, CLI `nios benchmark chaos --all --json`/`--check`, CI antes do gate.
+- `AutonomyEngine` aceita `clock`/`wall_clock`; rollback agêntico audita `rollback_started`/`rollback_finished`.
+- 27 testes em `tests/test_chaos_benchmark.py` (18 parametrizados + 9 extras); `docs/specs/V2_17_PLAN.md`.
+- Regenerados os relatórios pareados (`reports/paired_validation_*.json`) a partir do `reports/cross_session_lee2019.json` atual (N=5); expectativas antigas de N=20/39 registros ajustadas em `tests/test_paired_statistical_validation.py`.
+
 ## [2.16.0] — 2026-12-22
 
 ### Resumo da v2.16.0
