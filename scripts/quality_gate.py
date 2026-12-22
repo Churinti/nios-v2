@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -94,9 +95,19 @@ def load_reports(baseline: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return reports
 
 
-def _run_command(command: Sequence[str]) -> dict[str, Any]:
+def _run_command(
+    command: Sequence[str], *, extra_env: dict[str, str] | None = None
+) -> dict[str, Any]:
+    env = os.environ.copy()
+    if extra_env:
+        env.update(extra_env)
     proc = subprocess.run(  # noqa: S603 - comandos fixos definidos neste script
-        list(command), cwd=str(ROOT), capture_output=True, text=True, check=False
+        list(command),
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
     )
     tail = (proc.stdout + proc.stderr).strip().splitlines()[-8:]
     return {
@@ -127,6 +138,12 @@ def main(argv: list[str] | None = None) -> int:
 
     commands: list[dict[str, Any]] = []
     env_note = f"PYTHONPATH={ROOT / 'src'}"
+    commands.append(
+        _run_command(
+            [sys.executable, "scripts/validate_paired_reports.py"],
+            extra_env={"PYTHONPATH": str(ROOT / "src")},
+        )
+    )
     if not args.skip_tests:
         commands.append(
             _run_command(

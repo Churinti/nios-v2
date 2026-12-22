@@ -1,0 +1,86 @@
+{
+  "schema": "nios-paired-validation-report",
+  "version": 1,
+  "dataset": "bnci2014_001",
+  "cohort": "cross_session_ea",
+  "variable": "kappa",
+  "unit_of_analysis": "subject",
+  "n_subjects": 5,
+  "n_pairs_excluded": 0,
+  "wilcoxon_statistic": 0.0,
+  "wilcoxon_pvalue": 0.0625,
+  "permutation_pvalue": 0.0625,
+  "holm_adjusted_pvalue": 0.125,
+  "median_difference": 0.25,
+  "rank_biserial": 1.0,
+  "ci_95_bootstrap": {
+    "method": "percentile",
+    "level": 0.95,
+    "lower": 0.11111111111111116,
+    "upper": 0.75,
+    "seed": 20261222,
+    "resamples": 10000,
+    "statistic": "median_difference",
+    "dataset": "bnci2014_001",
+    "cohort": "cross_session_ea"
+  },
+  "method": "Wilcoxon signed-rank bilateral (zero_method=wilcox, correction=False, method=auto); permutação de sinais bilateral (exact, n_permutations=32, seed=20261222); IC 95% bootstrap pareado percentil (resamples=10000, seed=20261222); Holm-Bonferroni sobre p-valores brutos do Wilcoxon quando há mais de uma coorte.",
+  "seed": 20261222,
+  "excluded_pairs": [],
+  "correction": "holm",
+  "family": [
+    {
+      "dataset": "bnci2014_001",
+      "cohort": "cross_session_ea"
+    },
+    {
+      "dataset": "bnci2014_001",
+      "cohort": "within_session_ea"
+    },
+    {
+      "dataset": "lee2019",
+      "cohort": "cross_session_ea"
+    },
+    {
+      "dataset": "physionetmi",
+      "cohort": "within_session_ea"
+    }
+  ],
+  "wilcoxon_config": {
+    "test": "wilcoxon_signed_rank",
+    "zero_method": "wilcox",
+    "alternative": "two-sided",
+    "correction": false,
+    "method": "auto",
+    "wilcoxon_n_nonzero": 5
+  },
+  "permutation_config": {
+    "mode": "exact",
+    "n_permutations": 32,
+    "seed": 20261222,
+    "alternative": "two-sided",
+    "statistic": "sum_of_differences"
+  },
+  "small_n": true,
+  "ci_width": 0.6388888888888888,
+  "status": "insufficient_evidence",
+  "insufficient_evidence_reasons": [
+    "small_n",
+    "wide_ci"
+  ],
+  "descriptive": {
+    "n_subjects": 5,
+    "median_difference": 0.25,
+    "mean_difference": 0.3777777777777778,
+    "min_difference": 0.11111111111111116,
+    "max_difference": 0.75,
+    "n_positive": 5,
+    "n_negative": 0,
+    "n_zero": 0
+  },
+  "interpretation": "Estimativa pareada por sujeito (unidade de análise = sujeito), com N e IC declarados. Resultado descritivo; não implica superioridade clínica nem garantia de efeito. insufficient_evidence indica incerteza alta (N pequeno, IC largo, Wilcoxon indefinido ou degenerado); ok indica estimativa reportável, não superioridade.",
+  "source_reports": [
+    "reports/cross_session_bnci.json"
+  ],
+  "created_at": "2026-12-22T03:26:12+00:00"
+}

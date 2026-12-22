@@ -118,6 +118,9 @@ ignore = ["S101", "S311"]
 "tests/test_calibration_dashboard.py" = ["PLR2004", "E501", "S105", "S106", "PLC0415"]
 # Explicabilidade: limiares e medidas de teste explícitos.
 "tests/test_explainability.py" = ["PLR2004", "E501"]
+# Validação pareada: limiares, N e fixtures explícitos nos testes.
+"tests/test_paired_statistical_validation.py" = ["PLR0913", "PLR2004", "E501"]
+"tests/test_paired_validation_errors.py" = ["PLR0913", "PLR2004", "E501"]
 # Páginas Streamlit são longas por natureza (renderização sequencial de UI).
  "dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
 # Wrapper do stream resiliente: leitura/reconexão tem ramos explícitos e estado.

@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
-[![Tests](https://img.shields.io/badge/tests-982%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-1012%20passed-brightgreen)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](tests/)
 [![Support the project](https://img.shields.io/badge/Support%20the%20project-Pix%20%7C%20BMC-ff69b4?style=flat-square)](docs/SUPPORT.md)
 

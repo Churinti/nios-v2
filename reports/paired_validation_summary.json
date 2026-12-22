@@ -1,0 +1,64 @@
+{
+  "schema": "nios-paired-validation-summary",
+  "version": 1,
+  "correction": "holm",
+  "family": [
+    {
+      "dataset": "bnci2014_001",
+      "cohort": "cross_session_ea"
+    },
+    {
+      "dataset": "bnci2014_001",
+      "cohort": "within_session_ea"
+    },
+    {
+      "dataset": "lee2019",
+      "cohort": "cross_session_ea"
+    },
+    {
+      "dataset": "physionetmi",
+      "cohort": "within_session_ea"
+    }
+  ],
+  "seed": 20261222,
+  "resamples": 10000,
+  "reports": [
+    {
+      "dataset": "bnci2014_001",
+      "cohort": "cross_session_ea",
+      "report": "reports/paired_validation_bnci2014_001_cross_session_ea.json",
+      "n_subjects": 5,
+      "wilcoxon_pvalue": 0.0625,
+      "holm_adjusted_pvalue": 0.125,
+      "status": "insufficient_evidence"
+    },
+    {
+      "dataset": "bnci2014_001",
+      "cohort": "within_session_ea",
+      "report": "reports/paired_validation_bnci2014_001_within_session_ea.json",
+      "n_subjects": 9,
+      "wilcoxon_pvalue": 0.00390625,
+      "holm_adjusted_pvalue": 0.01171875,
+      "status": "insufficient_evidence"
+    },
+    {
+      "dataset": "lee2019",
+      "cohort": "cross_session_ea",
+      "report": "reports/paired_validation_lee2019_cross_session_ea.json",
+      "n_subjects": 20,
+      "wilcoxon_pvalue": 0.0006386112041971715,
+      "holm_adjusted_pvalue": 0.002554444816788686,
+      "status": "ok"
+    },
+    {
+      "dataset": "physionetmi",
+      "cohort": "within_session_ea",
+      "report": "reports/paired_validation_physionetmi_within_session_ea.json",
+      "n_subjects": 5,
+      "wilcoxon_pvalue": 0.625,
+      "holm_adjusted_pvalue": 0.625,
+      "status": "insufficient_evidence"
+    }
+  ],
+  "created_at": "2026-12-22T03:26:12+00:00"
+}
