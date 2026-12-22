@@ -133,7 +133,7 @@ Plano completo em `docs/specs/V2_17_PLAN.md`. Contrato e testes primeiro em cada
 
 Fora de escopo: hardware físico, micro-containers, rodada científica cara, "tempo real" sem medição, atribuição causal e superioridade clínica a partir de significância.
 
-## v2.18.0 — Frente 7 (fusão multimodal) (em andamento)
+## v2.18.0 — Frente 7 (fusão multimodal) (concluída)
 
 Plano em `docs/specs/V2_18_PLAN.md`. Contrato em `docs/specs/MULTIMODAL_FUSION_CONTRACT_v2.md`.
 

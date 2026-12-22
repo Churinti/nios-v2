@@ -12,6 +12,28 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [2.18.0] — 2026-12-22
+
+### Adicionado — Frente 7 (Fusão Multimodal Adaptativa)
+- Contrato aprovado em `docs/specs/MULTIMODAL_FUSION_CONTRACT_v2.md`.
+- `src/nios/multimodal_fusion.py`: `MultimodalFusionEngine`, `FusedIntent`, `FusionConfig`; invariantes F1–F9 (veto biológico absoluto, gating de prontidão motora, degradação segura, abstenção por ambiguidade, curto-circuito F9).
+- Integração no runner (`run_agent` aceita `fusion`/`fusion_inputs`, curto-circuito quando `fused_intent.status != "released"`); CLI `nios agent run --fusion`; painel "Fusão multimodal" no dashboard.
+- Explicabilidade e auditoria: schema `multimodal_arbitration` em `make_explanation` e evento `multimodal_fusion_decision` no log auditável.
+- `src/nios/agentic/recovery.py`: `rollback_hook` opcional em `BiologicalRecoveryManager`.
+- 33 testes em `tests/test_multimodal_fusion.py`; 13 em `tests/test_agentic_cli.py` (inclui `--fusion` e curto-circuito tier 4); 6 em `tests/test_agentic_dashboard.py`.
+
+### Adicionado — Extensão do Chaos Benchmark (Cenários 19–22)
+- `src/nios/chaos_benchmark.py`: 4 cenários com fusão ativa sob estresse (gap de stream, veto motor com confirmação pendente, degradação durante rollback com `rollback_hook`, limiar de recuperação elevado), controles positivos e verificação da cadeia de auditoria (I6).
+- Relatório `reports/chaos_benchmark.json` regenerado com 22 cenários (`safety_violations = 0`, `chaos_scenario_failure_count = 0`).
+- `docs/specs/CHAOS_BENCHMARK_CONTRACT_v2.md` atualizado para rev 1.1.
+
+### Alterado
+- `degradation_safe_mode` para comandos de ação passa a produzir `abstained` / `abstention_reason = degraded_stream` (contrato v1.1).
+- `pyproject.toml`: per-file-ignores para os novos arquivos; `PLR2004` em `chaos_benchmark.py`.
+
+### Verificação
+- Gate: `result: ok` (1131 testes, cobertura ≥93%, ruff + mypy limpos).
+
 ## [2.17.0] — 2026-12-22
 
 ### Adicionado — Frente 13 (harness de caos determinístico)
