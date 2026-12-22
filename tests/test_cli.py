@@ -168,7 +168,7 @@ def _recording(path: Path, *, password: str | None = None) -> Path:
             "left_hand" if index % 2 == 0 else "right_hand",
             confidence=0.8,
             artifact_gate=index == 0,
-            timestamp=float(index),
+            timestamp=recorder._started_at + float(index) / 250.0,
         )
     recording = recorder.stop()
     recording.save(path, password=password)

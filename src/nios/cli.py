@@ -600,6 +600,9 @@ def _run_export_bids(args: argparse.Namespace) -> int:
             password=args.password,
         )
     except (OSError, TypeError, ValueError) as exc:
+        if getattr(args, "json", False):
+            _print_json({"ok": False, "error": str(exc)})
+            return EXIT_FAILURE
         return _fail(f"could not export BIDS: {exc}")
     payload = export.to_dict()
     if args.json:

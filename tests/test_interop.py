@@ -53,6 +53,7 @@ def test_export_creates_bids_tree(tmp_path: Path) -> None:
         subject_id=SUBJECT,
         session_id=SESSION,
         task=TASK,
+        format="npy",
     )
     assert isinstance(export, BidsExport)
     assert export.root == tmp_path
@@ -86,7 +87,7 @@ def test_export_creates_bids_tree(tmp_path: Path) -> None:
 
     events = export.events_file.read_text().splitlines()
     assert events[0].startswith("onset\tduration\tsample")
-    assert len(events) == FRAMES + 1
+    assert len(events) == 2 * FRAMES + 1
     assert events[1].split("\t")[3] == "left_hand"
     assert events[1].split("\t")[5] == "1"
 
@@ -185,7 +186,7 @@ def test_load_without_session_and_ambiguous_sessions(tmp_path: Path) -> None:
 
 def test_load_supports_npz(tmp_path: Path) -> None:
     export = export_bids_session(
-        _recording(), tmp_path, subject_id=SUBJECT, session_id=SESSION, task=TASK
+        _recording(), tmp_path, subject_id=SUBJECT, session_id=SESSION, task=TASK, format="npy"
     )
     npz = export.eeg_file.with_suffix(".npz")
     np.savez(npz, data=np.load(export.eeg_file))
@@ -205,7 +206,7 @@ def test_load_reports_missing_bids_pieces(tmp_path: Path) -> None:
         _recording(), tmp_path, subject_id=SUBJECT, session_id=SESSION, task=TASK
     )
     events = export.events_file.read_text().splitlines()
-    export.events_file.write_text("\n".join(events[:-1]) + "\n")
+    export.events_file.write_text("\n".join(events[:1] + events[2:]) + "\n")
     with pytest.raises(InteropError, match="do not match"):
         load_bids_session(tmp_path, subject_id=SUBJECT, session_id=SESSION)
 
