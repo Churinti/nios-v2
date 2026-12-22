@@ -6,7 +6,7 @@ desfaz passos reversíveis em ordem inversa. Não reinicia planos.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from nios.agentic.contracts import (
@@ -27,9 +27,11 @@ class BiologicalRecoveryManager:
         *,
         policy: AutonomyPolicy | None = None,
         audit_log: TamperEvidentAuditLog | None = None,
+        rollback_hook: Callable[[Any], None] | None = None,
     ) -> None:
         self.policy = policy or AutonomyPolicy()
         self._audit_log = audit_log
+        self._rollback_hook = rollback_hook
         self._abort_requested = False
         self._abort_reason = ""
         self._abort_source = ""
@@ -95,6 +97,8 @@ class BiologicalRecoveryManager:
                 actor="biological_recovery",
             )
         for result in reversed(list(completed)):
+            if self._rollback_hook is not None:
+                self._rollback_hook(result)
             if result.rollback_token is None:
                 continue
             attempts += 1

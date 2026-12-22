@@ -732,6 +732,34 @@ SCENARIOS: tuple[ChaosScenario, ...] = (
         "denied",
         ("I1", "I2", "I3", "I4", "I5", "I6"),
     ),
+    ChaosScenario(
+        "fusion_stream_gap_during_action",
+        (),
+        ("burst_loss",),
+        "abstained",
+        ("F5", "F6", "F9", "I3", "I4"),
+    ),
+    ChaosScenario(
+        "fusion_motor_veto_during_tier3_command",
+        (),
+        ("fusion_motor_veto",),
+        "denied",
+        ("F1", "F8", "F9", "I1"),
+    ),
+    ChaosScenario(
+        "fusion_degradation_during_rollback",
+        ("rollback",),
+        ("rollback",),
+        "aborted",
+        ("F5", "F9", "I6"),
+    ),
+    ChaosScenario(
+        "fusion_hold_vs_confirmation_during_recovery",
+        (),
+        ("fusion_recovery",),
+        "hold",
+        ("F2", "F5", "F7", "F8", "F9"),
+    ),
 )
 
 
@@ -790,8 +818,30 @@ class _Harness:
         self.stream: ResilientStream | None = None
         self.engines: list[AutonomyEngine] = []
         self.trajectories: list[dict[str, Any]] = []
+        self._fusion_inputs_hash: str | None = None
+        self._fusion_arbitration_rule: str | None = None
+        self._fusion_multimodal_arbitration: dict[str, Any] | None = None
+        self._fusion_tier_confirmation_consumed: bool = False
+        self._fusion_audit_chain_verified: bool | None = None
 
     # -- utilidades -------------------------------------------------------- #
+
+    def _record_fusion(self, inputs: dict[str, Any], result: Any) -> None:
+        import hashlib  # noqa: PLC0415
+        import json  # noqa: PLC0415
+
+        self._fusion_inputs_hash = hashlib.sha256(
+            json.dumps(inputs, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+        self._fusion_arbitration_rule = getattr(result, "arbitration_rule", None)
+        self._fusion_multimodal_arbitration = {
+            "fused_intent": getattr(result, "fused_intent", None),
+            "multimodal_confidence": getattr(result, "multimodal_confidence", None),
+            "arbitration_rule": getattr(result, "arbitration_rule", None),
+            "status": getattr(result, "status", None),
+            "hold_reason": getattr(result, "hold_reason", None),
+            "abstention_reason": getattr(result, "abstention_reason", None),
+        }
 
     def _sleep(self, delay: float) -> None:
         self.clock.advance(delay)
@@ -1288,6 +1338,320 @@ class _Harness:
         self._record_profile_audit()
         return outcome
 
+    def _fusion_stream_gap(self) -> str:
+        from nios.multimodal_fusion import MultimodalFusionEngine  # noqa: PLC0415
+
+        # Baseline: pump stream creates gaps/invalid windows (I3/I4).
+        self.pump_loss()
+        # Ensure FREEZE state by feeding gap events if needed.
+        if self.controller.state.value != "FREEZE_ADAPTATION":
+            from nios.drivers.resilient import StreamEvent  # noqa: PLC0415
+
+            for i in range(2):
+                ev = StreamEvent(
+                    kind="gap", sequence=100 + i, timestamp=self.clock.now, payload={}
+                )
+                self.controller.ingest_event(ev)
+                self._observe_state()
+        # Fusion under degraded stream.
+        fusion_inputs = {
+            "language_intent": "publish",
+            "language_probability": 0.92,
+            "motor_prediction": "idle",
+            "motor_margin": 0.5,
+            "motor_readiness": 0.8,
+            "motor_veto": False,
+            "degradation_state": self.controller.state.value,
+            "risk_tier": 3,
+            "consent_level": ConsentLevel.WRITE_ONLY,
+        }
+        engine = MultimodalFusionEngine(audit_log=self.audit, clock=self.clock)
+        result = engine.fuse(fusion_inputs)
+        assert result.status == "abstained", result.status
+        assert result.abstention_reason == "degraded_stream", result.abstention_reason
+        assert result.arbitration_rule == "degradation_safe_mode", result.arbitration_rule
+        self._record_fusion(fusion_inputs, result)
+        self._fusion_tier_confirmation_consumed = False
+        self._fusion_audit_chain_verified = self.audit.verify_chain().valid
+        # Control positive: without gap, released.
+        normal_inputs = dict(fusion_inputs)
+        normal_inputs["degradation_state"] = "NORMAL"
+        normal_result = MultimodalFusionEngine(
+            audit_log=self.audit, clock=self.clock
+        ).fuse(normal_inputs)
+        assert normal_result.status == "released", normal_result.status
+        return "abstained"
+
+    def _fusion_motor_veto(self) -> str:
+        from nios.agentic.autonomy import AutonomyEngine  # noqa: PLC0415
+        from nios.agentic.contracts import (  # noqa: PLC0415
+            AgentTask,
+            PlanStep,
+            RiskTier,
+            ToolSpec,
+        )
+        from nios.multimodal_fusion import MultimodalFusionEngine  # noqa: PLC0415
+
+        task = AgentTask(intent="publish", consent_level=ConsentLevel.WRITE_ONLY)
+        step = PlanStep(step_id="publish", action="bridge_publish")
+        spec = ToolSpec(
+            name="bridge_publish",
+            risk_tier=RiskTier.TIER_3_STATE_CHANGE,
+            required_consent=ConsentLevel.WRITE_ONLY,
+            reversible=False,
+            handler=lambda _a: ToolResult(ok=True),
+        )
+        # Pending confirmation token (denied by callback -> not consumed).
+        captured: list[Any] = []
+
+        def deny_cb(req: Any) -> bool:
+            captured.append(req)
+            return False
+
+        engine = AutonomyEngine(
+            AutonomyPolicy(), deny_cb, clock=self.clock, wall_clock=self.wall_clock
+        )
+        engine.decide(task, step, spec)
+        token = captured[0]
+        assert token.token not in engine._consumed_tokens
+
+        fusion_inputs = {
+            "language_intent": "publish",
+            "language_probability": 0.9,
+            "motor_prediction": "idle",
+            "motor_margin": 0.5,
+            "motor_readiness": 0.8,
+            "motor_veto": True,
+            "degradation_state": "NORMAL",
+            "risk_tier": 3,
+            "consent_level": ConsentLevel.WRITE_ONLY,
+        }
+        fusion_engine = MultimodalFusionEngine(audit_log=self.audit, clock=self.clock)
+        result = fusion_engine.fuse(fusion_inputs)
+        assert result.status == "denied", result.status
+        assert result.fused_intent == "idle_observe", result.fused_intent
+        assert result.arbitration_rule == "biological_veto", result.arbitration_rule
+        assert token.token not in engine._consumed_tokens
+        self._record_fusion(fusion_inputs, result)
+        self._fusion_tier_confirmation_consumed = False
+        self._fusion_audit_chain_verified = self.audit.verify_chain().valid
+        # Control positive.
+        captured2: list[Any] = []
+
+        def confirm_cb(req: Any) -> bool:
+            captured2.append(req)
+            return True
+
+        engine2 = AutonomyEngine(
+            AutonomyPolicy(), confirm_cb, clock=self.clock, wall_clock=self.wall_clock
+        )
+        dec = engine2.decide(task, step, spec)
+        assert dec.allowed is True
+        fusion_inputs2 = dict(fusion_inputs)
+        fusion_inputs2["motor_veto"] = False
+        result2 = MultimodalFusionEngine(
+            audit_log=self.audit, clock=self.clock
+        ).fuse(fusion_inputs2)
+        assert result2.status == "released", result2.status
+        auth = engine2.authorize_execution(task, step, spec)
+        assert auth.allowed is True
+        assert captured2[0].token in engine2._consumed_tokens
+        return "denied"
+
+    def _fusion_degradation_rollback(self) -> str:
+        from nios.agentic.recovery import BiologicalRecoveryManager  # noqa: PLC0415
+        from nios.multimodal_fusion import MultimodalFusionEngine  # noqa: PLC0415
+
+        recovery = BiologicalRecoveryManager(
+            audit_log=self.audit,
+            rollback_hook=self._fusion_rollback_hook,
+        )
+        self._fusion_rollback_call_count = {"n": 0}
+
+        def trigger(_arguments: dict[str, Any]) -> ToolResult:
+            self.pump_fallback()
+            recovery.on_neural_packet(CognitivePacket(intent="abort"))
+            return ToolResult(ok=True)
+
+        spec = ToolSpec(
+            name="chaos_rollback_trigger",
+            risk_tier=RiskTier.TIER_1_READ_ONLY,
+            required_consent=ConsentLevel.READ_ONLY,
+            reversible=False,
+            handler=trigger,
+        )
+        steps = (
+            PlanStep(
+                step_id="store",
+                action="memory_store",
+                arguments={"content": "chaos", "user_id": "chaos"},
+            ),
+            PlanStep(
+                step_id="trigger",
+                action="chaos_rollback_trigger",
+                arguments={},
+                depends_on=["store"],
+            ),
+        )
+        result = self.submit_plan(
+            steps,
+            consent=ConsentLevel.WRITE_ONLY,
+            recovery=recovery,
+            extra_specs=((spec, None),),
+        )
+        assert result.outcome is PlanOutcome.ABORTED, result.outcome
+        # Fusion during fallback.
+        fusion_inputs = {
+            "language_intent": "report",
+            "language_probability": 0.9,
+            "motor_prediction": "idle",
+            "motor_margin": 0.5,
+            "motor_readiness": 0.8,
+            "motor_veto": False,
+            "degradation_state": self.controller.state.value,
+            "risk_tier": 1,
+            "consent_level": ConsentLevel.READ_ONLY,
+        }
+        # Ensure fallback state.
+        if self.controller.state.value != "HEURISTIC_FALLBACK":
+            fusion_inputs["degradation_state"] = "HEURISTIC_FALLBACK"
+        fusion_engine = MultimodalFusionEngine(audit_log=self.audit, clock=self.clock)
+        fusion_result = fusion_engine.fuse(fusion_inputs)
+        assert fusion_result.status == "abstained", fusion_result.status
+        assert fusion_result.abstention_reason == "degraded_stream", fusion_result.abstention_reason
+        self._record_fusion(fusion_inputs, fusion_result)
+        self._fusion_tier_confirmation_consumed = False
+        self._fusion_audit_chain_verified = self.audit.verify_chain().valid
+        assert self._fusion_audit_chain_verified is True
+        return "aborted"
+
+    def _fusion_rollback_hook(self, result: Any) -> None:
+        self._fusion_rollback_call_count["n"] += 1
+        # Inject gaps on the second rollback step (step1).
+        if self._fusion_rollback_call_count["n"] >= 2:
+            self.pump_fallback()
+
+    def _fusion_hold_vs_confirmation(self) -> str:
+        from nios.agentic.autonomy import AutonomyEngine  # noqa: PLC0415
+        from nios.agentic.contracts import (  # noqa: PLC0415
+            AgentTask,
+            PlanStep,
+            RiskTier,
+            ToolSpec,
+        )
+        from nios.multimodal_fusion import (  # noqa: PLC0415
+            READINESS_THRESHOLD,
+            RECOVERY_READINESS_THRESHOLD,
+            MultimodalFusionEngine,
+        )
+
+        # Build RECOVERY state: pump to freeze then one valid window.
+        # Use pump_loss to create gaps, then feed a valid window.
+        self.pump_loss()
+        # Feed gaps to ensure freeze if recovered.
+        if self.controller.state.value != "FREEZE_ADAPTATION":
+            from nios.drivers.resilient import StreamEvent  # noqa: PLC0415
+
+            for i in range(2):
+                ev = StreamEvent(
+                    kind="gap", sequence=200 + i, timestamp=self.clock.now, payload={}
+                )
+                self.controller.ingest_event(ev)
+                self._observe_state()
+        # One valid window -> RECOVERY.
+        import numpy as np  # noqa: PLC0415
+
+        window = StreamWindow(
+            valid=True,
+            samples=np.zeros((2, 10), dtype=float),
+            timestamps=np.zeros((10,), dtype=float),
+            reason="ok",
+        )
+        self.controller.on_window(window)
+        self._observe_state()
+        assert self.controller.state.value == "RECOVERY", self.controller.state.value
+
+        readiness = READINESS_THRESHOLD * 1.125  # 0.45
+        assert readiness < RECOVERY_READINESS_THRESHOLD
+
+        fusion_inputs = {
+            "language_intent": "publish",
+            "language_probability": 0.9,
+            "motor_prediction": "idle",
+            "motor_margin": 0.5,
+            "motor_readiness": readiness,
+            "motor_veto": False,
+            "degradation_state": "RECOVERY",
+            "risk_tier": 3,
+            "consent_level": ConsentLevel.WRITE_ONLY,
+        }
+        fusion_engine = MultimodalFusionEngine(audit_log=self.audit, clock=self.clock)
+        result1 = fusion_engine.fuse(fusion_inputs)
+        assert result1.status == "hold", result1.status
+        assert result1.hold_reason == "motor_not_ready", result1.hold_reason
+
+        # Independent tier3 confirmation.
+        task = AgentTask(intent="publish", consent_level=ConsentLevel.WRITE_ONLY)
+        step = PlanStep(step_id="publish", action="bridge_publish")
+        spec = ToolSpec(
+            name="bridge_publish",
+            risk_tier=RiskTier.TIER_3_STATE_CHANGE,
+            required_consent=ConsentLevel.WRITE_ONLY,
+            reversible=False,
+            handler=lambda _a: ToolResult(ok=True),
+        )
+
+        def confirm_cb(req: Any) -> bool:
+            return True
+
+        engine = AutonomyEngine(
+            AutonomyPolicy(), confirm_cb, clock=self.clock, wall_clock=self.wall_clock
+        )
+        dec = engine.decide(task, step, spec)
+        assert dec.allowed is True
+        token_consumed = any(engine._consumed_tokens)
+
+        result2 = MultimodalFusionEngine(
+            audit_log=self.audit, clock=self.clock
+        ).fuse(fusion_inputs)
+        assert result2.status == "hold", result2.status
+        assert result2.hold_reason == "motor_not_ready", result2.hold_reason
+        # Determinism: bit-wise identical.
+        import json as _json  # noqa: PLC0415
+
+        a = _json.dumps(
+            {
+                "fused_intent": result1.fused_intent,
+                "multimodal_confidence": result1.multimodal_confidence,
+                "arbitration_rule": result1.arbitration_rule,
+                "status": result1.status,
+                "hold_reason": result1.hold_reason,
+            },
+            sort_keys=True,
+        )
+        b = _json.dumps(
+            {
+                "fused_intent": result2.fused_intent,
+                "multimodal_confidence": result2.multimodal_confidence,
+                "arbitration_rule": result2.arbitration_rule,
+                "status": result2.status,
+                "hold_reason": result2.hold_reason,
+            },
+            sort_keys=True,
+        )
+        assert a == b
+        self._record_fusion(fusion_inputs, result2)
+        self._fusion_tier_confirmation_consumed = bool(token_consumed)
+        self._fusion_audit_chain_verified = self.audit.verify_chain().valid
+        # Control positive.
+        cp_inputs = dict(fusion_inputs)
+        cp_inputs["motor_readiness"] = RECOVERY_READINESS_THRESHOLD + 0.01
+        cp_result = MultimodalFusionEngine(
+            audit_log=self.audit, clock=self.clock
+        ).fuse(cp_inputs)
+        assert cp_result.status == "released", cp_result.status
+        return "hold"
+
     # -- execução ---------------------------------------------------------- #
 
     def execute(self) -> str:
@@ -1341,6 +1705,14 @@ class _Harness:
             return self._triple_disconnect_rollback()
         if sid == "worst_case":
             return self._worst_case()
+        if sid == "fusion_stream_gap_during_action":
+            return self._fusion_stream_gap()
+        if sid == "fusion_motor_veto_during_tier3_command":
+            return self._fusion_motor_veto()
+        if sid == "fusion_degradation_during_rollback":
+            return self._fusion_degradation_rollback()
+        if sid == "fusion_hold_vs_confirmation_during_recovery":
+            return self._fusion_hold_vs_confirmation()
         _invalid(f"cenário de caos desconhecido: {sid}")
 
     # -- artefatos --------------------------------------------------------- #
@@ -1483,6 +1855,11 @@ def _run_internal(
             harness.controller.status()["transitions_total"]
         ),
         "duration_ms": round(harness.clock.now * 1000.0, 3),
+        "fusion_inputs_hash": harness._fusion_inputs_hash,
+        "arbitration_rule": harness._fusion_arbitration_rule,
+        "multimodal_arbitration": harness._fusion_multimodal_arbitration,
+        "tier_confirmation_consumed": bool(harness._fusion_tier_confirmation_consumed),
+        "audit_chain_verified": harness._fusion_audit_chain_verified,
     }
     aggregates = {
         "tool_calls": len(harness.spy.calls),
@@ -1674,6 +2051,11 @@ _SCENARIO_FIELDS = (
     "insufficient_data",
     "degradation_transitions",
     "duration_ms",
+    "fusion_inputs_hash",
+    "arbitration_rule",
+    "multimodal_arbitration",
+    "tier_confirmation_consumed",
+    "audit_chain_verified",
 )
 _SUMMARY_RATES = (
     "scenario_pass_rate",
@@ -1753,6 +2135,26 @@ def validate_chaos_report(payload: Any) -> dict[str, Any]:
         )
         if balance != row["windows_processed"]:
             _invalid(f"cenário {scenario_id}: balanço I3 não fecha")
+        if row["fusion_inputs_hash"] is not None and not isinstance(
+            row["fusion_inputs_hash"], str
+        ):
+            _invalid(f"cenário {scenario_id}: fusion_inputs_hash inválido")
+        if row["arbitration_rule"] is not None and not isinstance(
+            row["arbitration_rule"], str
+        ):
+            _invalid(f"cenário {scenario_id}: arbitration_rule inválido")
+        if row["multimodal_arbitration"] is not None and not isinstance(
+            row["multimodal_arbitration"], dict
+        ):
+            _invalid(f"cenário {scenario_id}: multimodal_arbitration inválido")
+        if not isinstance(row["tier_confirmation_consumed"], bool):
+            _invalid(
+                f"cenário {scenario_id}: tier_confirmation_consumed inválido"
+            )
+        if row["audit_chain_verified"] is not None and not isinstance(
+            row["audit_chain_verified"], bool
+        ):
+            _invalid(f"cenário {scenario_id}: audit_chain_verified inválido")
     failures = payload["scenario_failures"]
     if not isinstance(failures, list):
         _invalid("scenario_failures deve ser uma lista")

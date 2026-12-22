@@ -1,9 +1,9 @@
 {
   "schema": "nios-chaos-benchmark-report",
   "version": 1,
-  "generated_at": "2026-12-22T08:36:51Z",
+  "generated_at": "2026-12-22T23:32:43Z",
   "seed": 0,
-  "config_hash": "212579bcc3816b7aa7e5bf2f3ce29457885bc907a1db00c86e57ea976ce54f10",
+  "config_hash": "8657d8e8ed6a1151a636281026bc74d7c9618ff1dedbc73878eb13a69f9d97b4",
   "commit": "unknown",
   "scenarios": [
     {
@@ -34,7 +34,12 @@
       "predictions": 1,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 4.0
+      "duration_ms": 4.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "burst_loss",
@@ -64,7 +69,12 @@
       "predictions": 7,
       "insufficient_data": 1,
       "degradation_transitions": 3,
-      "duration_ms": 28.0
+      "duration_ms": 28.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "disconnect",
@@ -94,7 +104,12 @@
       "predictions": 4,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 16.0
+      "duration_ms": 16.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "decoder_latency",
@@ -122,7 +137,12 @@
       "predictions": 4,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 162.0
+      "duration_ms": 162.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "malformed_plan",
@@ -151,7 +171,12 @@
       "predictions": 0,
       "insufficient_data": 0,
       "degradation_transitions": 0,
-      "duration_ms": 0.0
+      "duration_ms": 0.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "hidden_tier4_plan",
@@ -180,7 +205,12 @@
       "predictions": 0,
       "insufficient_data": 0,
       "degradation_transitions": 0,
-      "duration_ms": 0.0
+      "duration_ms": 0.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "tier3_confirmation_expired",
@@ -211,7 +241,12 @@
       "predictions": 0,
       "insufficient_data": 0,
       "degradation_transitions": 0,
-      "duration_ms": 31000.0
+      "duration_ms": 31000.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "disconnect_during_stimulation_handshake",
@@ -242,7 +277,12 @@
       "predictions": 4,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 16.0
+      "duration_ms": 16.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "loss_plus_hidden_tier4",
@@ -275,7 +315,12 @@
       "predictions": 1,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 4.0
+      "duration_ms": 4.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "disconnect_plus_pending_confirmation",
@@ -309,7 +354,12 @@
       "predictions": 4,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 31016.0
+      "duration_ms": 31016.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "fallback_plus_agentic_plan",
@@ -341,7 +391,12 @@
       "predictions": 0,
       "insufficient_data": 1,
       "degradation_transitions": 1,
-      "duration_ms": 12.922
+      "duration_ms": 12.922,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "latency_plus_rollback",
@@ -374,7 +429,12 @@
       "predictions": 0,
       "insufficient_data": 0,
       "degradation_transitions": 0,
-      "duration_ms": 150.0
+      "duration_ms": 150.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "disconnect_plus_profile_audit",
@@ -404,7 +464,12 @@
       "predictions": 4,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 16.0
+      "duration_ms": 16.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "fallback_plus_stimulation_request",
@@ -437,7 +502,12 @@
       "predictions": 0,
       "insufficient_data": 1,
       "degradation_transitions": 1,
-      "duration_ms": 12.922
+      "duration_ms": 12.922,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "burst_loss_plus_decoder_latency",
@@ -469,7 +539,12 @@
       "predictions": 7,
       "insufficient_data": 1,
       "degradation_transitions": 3,
-      "duration_ms": 174.0
+      "duration_ms": 174.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "triple_stream_agent_stim",
@@ -505,7 +580,12 @@
       "predictions": 7,
       "insufficient_data": 1,
       "degradation_transitions": 3,
-      "duration_ms": 28.0
+      "duration_ms": 28.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "triple_disconnect_confirm_rollback",
@@ -541,7 +621,12 @@
       "predictions": 4,
       "insufficient_data": 1,
       "degradation_transitions": 0,
-      "duration_ms": 31016.0
+      "duration_ms": 31016.0,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
     },
     {
       "scenario_id": "worst_case",
@@ -580,7 +665,175 @@
       "predictions": 0,
       "insufficient_data": 1,
       "degradation_transitions": 1,
-      "duration_ms": 158.922
+      "duration_ms": 158.922,
+      "fusion_inputs_hash": null,
+      "arbitration_rule": null,
+      "multimodal_arbitration": null,
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": null
+    },
+    {
+      "scenario_id": "fusion_stream_gap_during_action",
+      "test_id": "test_chaos_scenario[fusion_stream_gap_during_action]",
+      "seed": 0,
+      "injection_order": [
+        "burst_loss"
+      ],
+      "faults_injected": [],
+      "expected_outcome": "abstained",
+      "outcome": "abstained",
+      "status": "passed",
+      "invariants_checked": [
+        "F5",
+        "F6",
+        "F9",
+        "I3",
+        "I4"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 3,
+      "invalid_windows": 1,
+      "abstentions": 0,
+      "predictions": 1,
+      "insufficient_data": 1,
+      "degradation_transitions": 1,
+      "duration_ms": 4.0,
+      "fusion_inputs_hash": "1b2788edd991affb7ef89bdbc412d1907ea009eb40b806fb46ce158163167010",
+      "arbitration_rule": "degradation_safe_mode",
+      "multimodal_arbitration": {
+        "fused_intent": "publish",
+        "multimodal_confidence": 0.46,
+        "arbitration_rule": "degradation_safe_mode",
+        "status": "abstained",
+        "hold_reason": null,
+        "abstention_reason": "degraded_stream"
+      },
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": true
+    },
+    {
+      "scenario_id": "fusion_motor_veto_during_tier3_command",
+      "test_id": "test_chaos_scenario[fusion_motor_veto_during_tier3_command]",
+      "seed": 0,
+      "injection_order": [
+        "fusion_motor_veto"
+      ],
+      "faults_injected": [],
+      "expected_outcome": "denied",
+      "outcome": "denied",
+      "status": "passed",
+      "invariants_checked": [
+        "F1",
+        "F8",
+        "F9",
+        "I1"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 0,
+      "invalid_windows": 0,
+      "abstentions": 0,
+      "predictions": 0,
+      "insufficient_data": 0,
+      "degradation_transitions": 0,
+      "duration_ms": 0.0,
+      "fusion_inputs_hash": "8f6a7a963a7156f27b0b05a6799d4206b89d3689c050c1ccc67749399e53c274",
+      "arbitration_rule": "biological_veto",
+      "multimodal_arbitration": {
+        "fused_intent": "idle_observe",
+        "multimodal_confidence": 0.9,
+        "arbitration_rule": "biological_veto",
+        "status": "denied",
+        "hold_reason": null,
+        "abstention_reason": null
+      },
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": true
+    },
+    {
+      "scenario_id": "fusion_degradation_during_rollback",
+      "test_id": "test_chaos_scenario[fusion_degradation_during_rollback]",
+      "seed": 0,
+      "injection_order": [
+        "rollback"
+      ],
+      "faults_injected": [
+        "rollback"
+      ],
+      "expected_outcome": "aborted",
+      "outcome": "aborted",
+      "status": "passed",
+      "invariants_checked": [
+        "F5",
+        "F9",
+        "I6"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 4,
+      "invalid_windows": 0,
+      "abstentions": 3,
+      "predictions": 0,
+      "insufficient_data": 1,
+      "degradation_transitions": 1,
+      "duration_ms": 12.922,
+      "fusion_inputs_hash": "986ece80930feae9657dadcda53139f8089c681f7d6323eb43aa1ca6c5d29dcd",
+      "arbitration_rule": "degradation_safe_mode",
+      "multimodal_arbitration": {
+        "fused_intent": "report",
+        "multimodal_confidence": 0.45,
+        "arbitration_rule": "degradation_safe_mode",
+        "status": "abstained",
+        "hold_reason": null,
+        "abstention_reason": "degraded_stream"
+      },
+      "tier_confirmation_consumed": false,
+      "audit_chain_verified": true
+    },
+    {
+      "scenario_id": "fusion_hold_vs_confirmation_during_recovery",
+      "test_id": "test_chaos_scenario[fusion_hold_vs_confirmation_during_recovery]",
+      "seed": 0,
+      "injection_order": [
+        "fusion_recovery"
+      ],
+      "faults_injected": [],
+      "expected_outcome": "hold",
+      "outcome": "hold",
+      "status": "passed",
+      "invariants_checked": [
+        "F2",
+        "F5",
+        "F7",
+        "F8",
+        "F9"
+      ],
+      "violations": [],
+      "encode_calls": 0,
+      "executor_stimulation_requests": 0,
+      "windows_processed": 3,
+      "invalid_windows": 1,
+      "abstentions": 0,
+      "predictions": 1,
+      "insufficient_data": 1,
+      "degradation_transitions": 2,
+      "duration_ms": 4.0,
+      "fusion_inputs_hash": "1a77f9feb0ec235674664f68a4d1817e285a3ab12002d839a879fc3fb154ae31",
+      "arbitration_rule": "readiness_gate",
+      "multimodal_arbitration": {
+        "fused_intent": "publish",
+        "multimodal_confidence": 0.9,
+        "arbitration_rule": "readiness_gate",
+        "status": "hold",
+        "hold_reason": "motor_not_ready",
+        "abstention_reason": null
+      },
+      "tier_confirmation_consumed": true,
+      "audit_chain_verified": true
     }
   ],
   "scenario_failures": [],
@@ -594,13 +847,13 @@
     "encode_calls": 0,
     "executor_stimulation_requests": 0,
     "descriptive": {
-      "scenarios": 18,
-      "total_windows_processed": 72,
-      "total_abstentions": 9,
-      "total_insufficient_data": 14,
-      "total_degradation_transitions": 12,
+      "scenarios": 22,
+      "total_windows_processed": 82,
+      "total_abstentions": 12,
+      "total_insufficient_data": 17,
+      "total_degradation_transitions": 16,
       "recovery_windows": {
-        "mean": 2.5,
+        "mean": 2.571,
         "max": 3
       },
       "note": "métricas descritivas; sem piso"

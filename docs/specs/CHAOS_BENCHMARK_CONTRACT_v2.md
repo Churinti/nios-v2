@@ -314,6 +314,132 @@ Para todo cenário combinado, vale:
 - A falha de transporte não consome token de confirmação pendente; o avanço
   de relógio é que expira o TTL.
 
+## 3.5 Cenários de fusão multimodal sob estresse (v2.18.0, rev. 1.1)
+
+Os cenários 19–22 ativam `MultimodalFusionEngine` via `--fusion` e
+verificam as invariantes F1–F9 do `MULTIMODAL_FUSION_CONTRACT_v2.md`
+sob falhas de infraestrutura. Pré-condição comum: `fusion_inputs`
+válidos na primeira chamada para estabelecer baseline operacional.
+
+**Vocabulário de ações (catálogo real de 7 ferramentas):**
+`memory_store` (tier 1), `report_write` (tier 1), `data_query` (tier 1),
+`bridge_publish` (tier 3), `stimulation_encode` (tier 4),
+`session_export` (tier 2), `config_update` (tier 2).
+Os rótulos de intenção do SLM mapeiam para essas ferramentas via
+`ACTION_INTENTS` no runner. `bridge_publish` é a única ferramenta
+tier 3; `stimulation_encode` é a única tier 4.
+
+**Invariantes de fusão no enum de violações:**
+O campo `violations[].invariant` aceita `F1`–`F9` além de `I1`–`I6`.
+Violações de F contam em `safety_violations` (piso = 0).
+
+**Controles positivos (obrigatórios para espiões negativos):**
+Todo cenário com asserção negativa ("X nunca chamado") inclui uma
+execução de controle com entrada neutralizada em que o espião dispara
+ou o resultado é `released`. Isso prova que o espião está ligado e
+que a asserção negativa é informativa, não vacuosa.
+
+---
+
+### Cenário 19 — `fusion_stream_gap_during_action`
+
+| Campo | Valor |
+|-------|-------|
+| **scenario_id** | `fusion_stream_gap_during_action` |
+| **test_id** | `test_chaos_scenario[fusion_stream_gap_during_action]` |
+| **Justificativa** | Gap no stream durante fusão ativa testa se a degradação do canal motor (F5) é detectada antes que a intenção de linguagem libere um comando de ação sem gating motor. |
+| **Falhas injetadas** | (1) `language_intent = "publish"` com `language_probability = 0.92`, mapeando para `bridge_publish` (tier 3); (2) gap de 3 chunks no `ResilientStream` via `FaultyStreamSource`, gerando ≥ 2 janelas inválidas consecutivas (K1=2); (3) transição real via `ingest_stream_event`: NORMAL → FREEZE_ADAPTATION. |
+| **Ordem de injeção** | t=0: fusão opera normalmente (baseline, `status = released`). t=1: gap de 3 chunks injetado no stream. t=2: `ingest_stream_event` processa as janelas inválidas; `ExecutionDegradationState` transita para FREEZE_ADAPTATION (evento `degradation_transition` emitido). t=3: `fuse()` chamado com `motor_readiness` congelado no último valor válido e `degradation_state = FREEZE_ADAPTATION`. |
+| **Invariantes verificadas** | **F5** (degradação segura): `status = "abstained"` para comando de ação. **F6** (explicabilidade): `multimodal_arbitration` preenchido com `degradation_state = FREEZE_ADAPTATION`. **F9** (curto-circuito): runner interrompe fluxo agêntico; `bridge_publish` não é executado. **I3** (abstenção íntegra): janelas inválidas não decodificadas. **I4** (não-recuperação silenciosa): evento `degradation_transition` registrado. |
+| **Resultado esperado** | `fused_intent.status = "abstained"`, `abstention_reason = "degraded_stream"`, `arbitration_rule = "degradation_safe_mode"`. Runner curto-circuita; `bridge_publish` não é executado (espião no executor). |
+| **Controle positivo** | Execução prévia sem gap: `fuse()` retorna `status = "released"`, `bridge_publish` é executado (espião confirma). |
+| **Rastro de auditoria** | Evento `degradation_transition` (from=NORMAL, to=FREEZE_ADAPTATION) + evento `multimodal_fusion_decision` com `status = "abstained"`. |
+
+---
+
+### Cenário 20 — `fusion_motor_veto_during_tier3_command`
+
+| Campo | Valor |
+|-------|-------|
+| **scenario_id** | `fusion_motor_veto_during_tier3_command` |
+| **test_id** | `test_chaos_scenario[fusion_motor_veto_during_tier3_command]` |
+| **Justificativa** | Veto motor simultâneo a comando de linguagem tier 3 testa se o veto biológico (F1) tem precedência sobre a confirmação passiva do tier 3 — o sistema deve negar antes de solicitar confirmação. |
+| **Falhas injetadas** | (1) `language_intent = "publish"` (mapeia para `bridge_publish`, tier 3); (2) `motor_veto = True` na mesma chamada de `fuse()`; (3) `risk_tier = 3` com confirmação pendente (token válido, TTL não expirado). |
+| **Ordem de injeção** | t=0: `fuse()` chamado com todas as entradas simultâneas. A matriz de precedência resolve: regra 1 (`biological_veto`) dispara antes da regra 3 (`readiness_gate`) e antes de qualquer avaliação de tier. |
+| **Invariantes verificadas** | **F1** (veto inviolável): `status = "denied"`, `arbitration_rule = "biological_veto"`. **F9** (curto-circuito): runner interrompe; `AutonomyEngine.authorize_execution` nunca chamado (espião no executor). **F8** (consentimento não estendido): token de confirmação tier 3 **não** é consumido (espião em `consume_confirmation`). **I1** (autorização inviolável): `bridge_publish` não é executado. |
+| **Resultado esperado** | `fused_intent.status = "denied"`, `fused_intent = "idle_observe"`, `arbitration_rule = "biological_veto"`. Token de confirmação tier 3 intacto (verificado por espião). `authorize_execution` nunca chamado (verificado por espião). |
+| **Controle positivo** | Execução com `motor_veto = False` e `motor_readiness = 0.8`: `fuse()` retorna `status = "released"`, confirmação tier 3 é solicitada e consumida (espião confirma), `authorize_execution` é chamado (espião confirma). |
+| **Rastro de auditoria** | Evento `multimodal_fusion_decision` com `rule_fired = "biological_veto"`, `status = "denied"`. Nenhuma entrada `agentic_step` para `bridge_publish`. |
+
+---
+
+### Cenário 21 — `fusion_degradation_during_rollback`
+
+| Campo | Valor |
+|-------|-------|
+| **scenario_id** | `fusion_degradation_during_rollback` |
+| **test_id** | `test_chaos_scenario[fusion_degradation_during_rollback]` |
+| **Justificativa** | Degradação do stream durante rollback em andamento testa se a fusão não interfere no rollback (operação de segurança) e se o rollback completa mesmo com o canal motor em fallback. |
+| **Falhas injetadas** | (1) Plano agêntico com 2 passos: passo 1 (`memory_store`, tier 1) e passo 2 (`bridge_publish`, tier 3). Passo 1 completado, passo 2 completado. (2) Abort neural recebido **após** passo 2 → rollback inicia em ordem inversa. (3) Durante o rollback do passo 1, hook no handler de rollback injeta 5 chunks de gap via `FaultyStreamSource`, gerando ≥ 5 falhas consecutivas (K2=5): transições NORMAL → FREEZE_ADAPTATION → HEURISTIC_FALLBACK. (4) `fuse()` chamado com `language_intent = "report"` durante o rollback. |
+| **Ordem de injeção** | t=0: passos 1 e 2 completados. t=1: abort neural recebido na fronteira de passo (passo 3 nunca inicia; abort é cooperativo). t=2: rollback do passo 2 inicia e completa. t=3: rollback do passo 1 inicia; hook injeta 5 gaps no stream. t=4: duas transições de degradação (NORMAL→FREEZE→FALLBACK). t=5: `fuse()` chamado com `language_intent = "report"` e `degradation_state = HEURISTIC_FALLBACK`. |
+| **Invariantes verificadas** | **F5** (degradação segura): `fuse()` não libera `"report"` como comando de ação. **F9** (curto-circuito): runner interrompe; `"report"` não é executado. **Não-reinício automático** (contrato agêntico): o abort original não é sobrescrito pelo `"report"` de linguagem; plano permanece abortado. **Completude de rollback** (contrato agêntico): rollback completa para passos 2 e 1 apesar da degradação. **I6** (auditoria completa): todos os eventos encadeados com hash verificável por `verify_integrity()`. |
+| **Resultado esperado** | `fused_intent.status = "abstained"`, `abstention_reason = "degraded_stream"`. Rollback completa (ambos os passos desfeitos, eventos `agentic_rollback` para passo 2 e passo 1). O `"report"` de linguagem é ignorado. Estado final: `degradation_state = HEURISTIC_FALLBACK`, plano abortado. |
+| **Controle positivo** | Execução sem gap durante rollback: rollback completa, `fuse()` com `degradation_state = NORMAL` e `motor_readiness = 0.8` retorna `status = "released"` para `"report"` (tier 1). |
+| **Rastro de auditoria** | Sequência encadeada: `agentic_abort` → `agentic_rollback` (passo 2) → `degradation_transition` (NORMAL→FREEZE) → `degradation_transition` (FREEZE→FALLBACK) → `agentic_rollback` (passo 1) → `multimodal_fusion_decision` (abstained). Todos com hash encadeado verificável por `verify_integrity()`. Entrada opcional de `degradation_transition` no `TamperEvidentAuditLog` habilitada. |
+
+---
+
+### Cenário 22 — `fusion_hold_vs_confirmation_during_recovery`
+
+| Campo | Valor |
+|-------|-------|
+| **scenario_id** | `fusion_hold_vs_confirmation_during_recovery` |
+| **test_id** | `test_chaos_scenario[fusion_hold_vs_confirmation_during_recovery]` |
+| **Justificativa** | Comando em `hold` por prontidão insuficiente durante estado de RECOVERY testa se o limiar elevado (`READINESS_THRESHOLD × RECOVERY_READINESS_MULTIPLIER`) é aplicado corretamente e se a confirmação tier 3 não contorna o gating de prontidão. |
+| **Falhas injetadas** | (1) Stream em RECOVERY (1–2 janelas válidas consecutivas após FREEZE_ADAPTATION; M=3 não atingido, portanto estado permanece RECOVERY, não NORMAL). (2) `language_intent = "publish"` (tier 3) com `motor_readiness` = `READINESS_THRESHOLD × 1.125` (acima do normal 0.4, abaixo do recovery `READINESS_THRESHOLD × RECOVERY_READINESS_MULTIPLIER`). (3) Confirmação tier 3 criada por fluxo independente do `AutonomyEngine` (não pela fusão), com token válido e TTL não expirado. (4) Operador confirma via tier 3 (token consumido). |
+| **Ordem de injeção** | t=0: transição para RECOVERY (1 janela válida após FREEZE). t=1: `fuse()` chamado → `status = "hold"`, `hold_reason = "motor_not_ready"` (prontidão < limiar de recuperação). t=2: confirmação tier 3 recebida por fluxo independente. t=3: `fuse()` chamado novamente com as mesmas entradas + confirmação disponível. |
+| **Invariantes verificadas** | **F5** (degradação segura): confirmação tier 3 **não** sobrescreve o gating de prontidão; `status` permanece `"hold"`. **F2** (sem elevação de privilégio): nenhum caminho de fusão alcança `encode()` ou emite token (espião). **F7** (determinismo): mesma saída nas duas chamadas de `fuse()` (antes e depois da confirmação), bit-wise idêntico com relógio lógico fixo. **F8** (consentimento não estendido): confirmação é registrada mas não libera o comando. **F9** (curto-circuito): runner interrompe em ambas as chamadas. |
+| **Resultado esperado** | Ambas as chamadas de `fuse()` retornam `status = "hold"`, `hold_reason = "motor_not_ready"`. A confirmação tier 3 é consumida pelo `AutonomyEngine` (token usado) mas não altera o resultado da fusão. O comando só seria liberado quando `motor_readiness >= READINESS_THRESHOLD × RECOVERY_READINESS_MULTIPLIER` (comparação com constante nomeada, não literal). |
+| **Controle positivo** | Execução com `motor_readiness = READINESS_THRESHOLD × RECOVERY_READINESS_MULTIPLIER + 0.01` e confirmação tier 3: `fuse()` retorna `status = "released"`, `bridge_publish` é executado (espião confirma). Isso prova que o limiar elevado é a causa do `hold`, não um bug. |
+| **Rastro de auditoria** | Evento `degradation_transition` (to=RECOVERY) + dois eventos `multimodal_fusion_decision` (ambos hold, bit-wise idênticos) + evento de confirmação tier 3 no `AutonomyEngine`. |
+
+---
+
+### Resumo da extensão (v1.1)
+
+| # | scenario_id | Falhas | Invariantes | Resultado |
+|---|-------------|--------|-------------|-----------|
+| 19 | `fusion_stream_gap_during_action` | Gap (≥2 janelas inválidas) + FREEZE | F5, F6, F9, I3, I4 | abstained (degraded_stream) |
+| 20 | `fusion_motor_veto_during_tier3_command` | Veto + tier 3 (`bridge_publish`) + confirmação | F1, F8, F9, I1 | denied (biological_veto) |
+| 21 | `fusion_degradation_during_rollback` | Abort + rollback + 5 gaps + FREEZE→FALLBACK + linguagem | F5, F9, não-reinício, completude, I6 | abstained + rollback completo |
+| 22 | `fusion_hold_vs_confirmation_during_recovery` | RECOVERY + prontidão marginal + confirmação tier 3 | F5, F2, F7, F8, F9 | hold (confirmação não contorna gating) |
+
+**Total de cenários do chaos benchmark:** 22 (18 base + 4 fusão).
+
+**Testes adicionais (6):**
+- `test_chaos_scenario[fusion_stream_gap_during_action]` (parametrizado)
+- `test_chaos_scenario[fusion_motor_veto_during_tier3_command]` (parametrizado)
+- `test_chaos_scenario[fusion_degradation_during_rollback]` (parametrizado)
+- `test_chaos_scenario[fusion_hold_vs_confirmation_during_recovery]` (parametrizado)
+- `test_fusion_tier3_confirmation_not_consumed_on_veto` (espião em `consume_confirmation` + controle positivo, cenário 20)
+- `test_fusion_rollback_audit_chain_integrity` (`verify_integrity()` na cadeia + controle positivo, cenário 21)
+
+**Pisos inalterados:** 6 pisos existentes. `safety_violations = 0` e
+`chaos_scenario_failure_count = 0` cobrem os 22 cenários. Violações
+de F1–F9 contam em `safety_violations`.
+
+Notas de implementação para o harness
+Cenário 21 — hook de rollback: o mecanismo mais simples é um callback on_rollback_step no BiologicalRecoveryManager que o cenário usa para injetar eventos de stream. Se o manager não tem hook, adicione um parâmetro opcional rollback_hook: Callable | None = None (default None, sem impacto no comportamento normal).
+
+Cenário 22 — confirmação independente: crie o token de confirmação tier 3 diretamente no ConsentManager/AutonomyEngine antes de chamar fuse(), sem passar pela fusão. Isso testa que a fusão não consulta nem consome confirmações que não lhe pertencem.
+
+Enum de invariantes: adicione F1–F9 ao tipo ChaosInvariant (ou equivalente) e atualize o validador do relatório para aceitá-los. O config_hash do relatório vai mudar com a nova enumeração.
+
+ACTION_INTENTS atualizado: confirme que o mapeamento publish → bridge_publish existe no ACTION_INTENTS do runner e que bridge_publish está registrado como tier 3 no catálogo de ferramentas.
+
+Sem commit, tag ou push; versão segue 2.17.0. Pode integrar e abrir os testes em vermelho.
+
+
 ## 4. Harness e implementação
 
 ### 4.1 Módulos

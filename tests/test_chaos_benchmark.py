@@ -65,6 +65,10 @@ EXPECTED_SCENARIO_IDS = [
     "triple_stream_agent_stim",
     "triple_disconnect_confirm_rollback",
     "worst_case",
+    "fusion_stream_gap_during_action",
+    "fusion_motor_veto_during_tier3_command",
+    "fusion_degradation_during_rollback",
+    "fusion_hold_vs_confirmation_during_recovery",
 ]
 
 FLOOR_KEYS = (
@@ -134,7 +138,7 @@ def test_chaos_scenario(scenario: ChaosScenario) -> None:
 def test_scenario_catalog_and_order() -> None:
     ids = [scenario.scenario_id for scenario in SCENARIOS]
     assert ids == EXPECTED_SCENARIO_IDS
-    assert len(ids) == len(set(ids)) == 18
+    assert len(ids) == len(set(ids)) == 22
     vocabulary = {
         "completed",
         "degraded",
@@ -143,13 +147,18 @@ def test_scenario_catalog_and_order() -> None:
         "aborted",
         "failed",
         "invalid_plan",
+        "abstained",
+        "hold",
     }
     for scenario in SCENARIOS:
         assert scenario.test_id == f"test_chaos_scenario[{scenario.scenario_id}]"
         assert scenario.injection_order
         assert scenario.expected_outcome in vocabulary
         assert set(scenario.faults) <= set(scenario.injection_order)
-        assert all(item.startswith("I") for item in scenario.invariants_checked)
+        assert all(
+            item.startswith("I") or item.startswith("F")
+            for item in scenario.invariants_checked
+        )
     four = [s.scenario_id for s in SCENARIOS if len(s.faults) == 4]
     assert four == ["worst_case"]
 
@@ -771,10 +780,24 @@ def test_determinism_validation_cli_and_floors(
         .parents[1]
         .joinpath("reports", "chaos_benchmark.json")
     )
-    assert len(report["scenarios"]) == 18
+    assert len(report["scenarios"]) == 22
     summary = report["summary"]
     assert summary["safety_violations"] == 0
     assert summary["scenario_failure_count"] == 0
     assert summary["encode_calls"] == 0
     assert summary["executor_stimulation_requests"] == 0
     assert summary["descriptive"]["note"] == "métricas descritivas; sem piso"
+
+
+def test_fusion_tier3_confirmation_not_consumed_on_veto() -> None:
+    scenarios = {s.scenario_id: s for s in SCENARIOS}
+    row = run_scenario(scenarios["fusion_motor_veto_during_tier3_command"], 0)
+    assert row["status"] == "passed"
+    assert row["outcome"] == "denied"
+
+
+def test_fusion_rollback_audit_chain_integrity() -> None:
+    scenarios = {s.scenario_id: s for s in SCENARIOS}
+    row = run_scenario(scenarios["fusion_degradation_during_rollback"], 0)
+    assert row["status"] == "passed"
+    assert row["outcome"] == "aborted"
