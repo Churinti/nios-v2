@@ -1309,7 +1309,7 @@ render_realtime_loop_tab = render_realtime_tab
 render_neurofeedback_tab = render_realtime_tab
 
 
-def render_reach_tab() -> None:
+def render_reach_tab() -> None:  # noqa: PLR0915
     """Headset profiles, signal harmonization, BIDS and SDK generation (v2.8)."""
     import numpy as np  # noqa: PLC0415
     import pandas as pd  # noqa: PLC0415
@@ -1328,6 +1328,10 @@ def render_reach_tab() -> None:
         "clientes gerados para Unity/Web/.NET."
     )
     profiles = list_headset_profiles()
+    st.caption(
+        "Perfis de montagem; não validados em hardware físico. "
+        "perfil de montagem; não validado em hardware físico."
+    )
     col_a, col_b, col_c = st.columns(3)
     col_a.metric("Perfis", len(profiles))
     col_b.metric("Máx. canais", max(profile.num_channels for profile in profiles))
@@ -1342,6 +1346,8 @@ def render_reach_tab() -> None:
                     "canais": profile.num_channels,
                     "taxa (Hz)": profile.sampling_rate,
                     "referência": profile.reference,
+                    "hardware_validated": profile.hardware_validated,
+                    "disclaimer": profile.disclaimer,
                 }
                 for profile in profiles
             ]
@@ -1367,6 +1373,9 @@ def render_reach_tab() -> None:
     harmonized = SignalHarmonizer(
         profile, target_rate=250.0, mains_freq=60.0
     ).harmonize(raw)
+    topographic_warning = harmonized.metadata.get("topographic_warning")
+    if topographic_warning:
+        st.warning(str(topographic_warning))
     col_a, col_b, col_c = st.columns(3)
     col_a.metric("Shape final", f"{harmonized.shape[0]}x{harmonized.shape[1]}")
     col_b.metric("Taxa alvo", f"{harmonized.sampling_rate:g} Hz")

@@ -125,6 +125,7 @@ ignore = ["S101", "S311"]
 "tests/test_execution_degradation.py" = ["PLR2004", "E501"]
 "tests/test_channel_band_diagnostic.py" = ["PLR2004", "E501"]
 "tests/test_degradation_explainability.py" = ["PLR2004", "E501"]
+"tests/test_hardware_profiles_v216.py" = ["PLR2004", "E501"]
 # Páginas Streamlit são longas por natureza (renderização sequencial de UI).
  "dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
 # Wrapper do stream resiliente: leitura/reconexão tem ramos explícitos e estado.

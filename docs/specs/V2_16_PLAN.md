@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Em andamento — Entrega 1 e Frente 11 commitadas; Frentes 6+10 implementadas localmente (sem commit); Frente 8 planejada |
+| **Status** | Em andamento — Entregas 1, Frente 11 e Frentes 6+10 commitadas; Frente 8 implementada localmente (sem commit); release pendente de autorização |
 | **Data** | 2026-12-21 |
 | **Versão alvo** | v2.16.0 |
 | **Versão atual** | 2.15.0 (sem bump até a etapa de release) |
@@ -247,11 +247,11 @@ Critérios de aceitação:
 
 ### Critérios de aceitação
 
-- [ ] Perfis válidos com canais, taxa de amostragem e montagem declarados.
-- [ ] `SignalHarmonizer` emite aviso de incompatibilidade topográfica quando os
+- [x] Perfis válidos com canais, taxa de amostragem e montagem declarados.
+- [x] `SignalHarmonizer` emite aviso de incompatibilidade topográfica quando os
       canais motores não são mapeáveis, sem interpolar silenciosamente.
-- [ ] Testes de perfil, harmonização e mensagem de aviso.
-- [ ] Nenhuma alegação de validação em hardware físico.
+- [x] Testes de perfil, harmonização e mensagem de aviso.
+- [x] Nenhuma alegação de validação em hardware físico.
 
 ---
 
@@ -285,6 +285,14 @@ Critérios de aceitação:
   dashboard. Testes em `tests/test_execution_degradation.py`,
   `tests/test_channel_band_diagnostic.py` e
   `tests/test_degradation_explainability.py`.
-- Frente 8 ainda não iniciada.
+- Frente 8 implementada localmente (sem commit): perfis `ganglion_4ch` e
+  `unicorn_8ch`; metadados `hardware_validated=False` e `disclaimer` em todo
+  perfil; `assess_motor_coverage` e `motor_mode` no `SignalHarmonizer` com
+  `incompatible_motor_montage` fail-closed sem canal motor; aviso topográfico
+  em metadata; CLI `devices` e aba de alcance com rótulo de montagem não
+  validada. Contrato em `docs/specs/HARDWARE_PROFILES_MAPPING_CONTRACT_v2.md`;
+  testes em `tests/test_hardware_profiles_v216.py`.
+- Release v2.16.0 (bump, tag, push, GitHub Release e workflow Docker) pendente
+  de autorização explícita.
 - Commit, tag, push e release da v2.16.0 somente após autorização explícita da
   etapa final.

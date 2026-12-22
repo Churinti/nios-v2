@@ -22,7 +22,7 @@ SECONDS = 2.0
 MAINS_FREQ = 60.0
 SIGNAL_FREQ = 10.0
 SAMPLES = int(SAMPLING_RATE * SECONDS)
-EXPECTED_PROFILES = 6
+EXPECTED_PROFILES = 8
 CYTON_CHANNELS = 8
 TOLERANCE = 0.1
 
@@ -52,6 +52,8 @@ def test_catalog_contains_required_headsets() -> None:
         "emotiv_epoc_14",
         "neurosity_crown_8",
         "standard_10_20_22ch",
+        "ganglion_4ch",
+        "unicorn_8ch",
     }
     assert len(profiles) == EXPECTED_PROFILES
     for profile in profiles:

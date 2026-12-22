@@ -242,9 +242,12 @@ def test_devices_json_and_text(capsys: pytest.CaptureFixture[str]) -> None:
     payload = _payload(capsys)
     assert payload["count"] == len(payload["profiles"])
     assert payload["count"] >= MIN_DEVICE_PROFILES
-    assert {"openbci_cyton_8", "muse_4ch"} <= {
+    assert {"openbci_cyton_8", "muse_4ch", "ganglion_4ch", "unicorn_8ch"} <= {
         profile["profile_id"] for profile in payload["profiles"]
     }
+    for profile in payload["profiles"]:
+        assert profile["hardware_validated"] is False
+        assert profile["disclaimer"]
 
     assert main(["devices"]) == 0
     output = capsys.readouterr().out

@@ -476,21 +476,27 @@ def _run_serve(args: argparse.Namespace) -> int:
 
 
 def _run_devices(args: argparse.Namespace) -> int:
-    from nios.hardware_profiles import list_headset_profiles  # noqa: PLC0415
+    from nios.hardware_profiles import (  # noqa: PLC0415
+        DEFAULT_MONTAGE_DISCLAIMER,
+        list_headset_profiles,
+    )
 
     profiles = list_headset_profiles()
     payload = {
         "count": len(profiles),
+        "disclaimer": DEFAULT_MONTAGE_DISCLAIMER,
         "profiles": [profile.to_dict() for profile in profiles],
     }
     if args.json:
         _print_json(payload)
     else:
         print(f"supported headsets ({payload['count']})")
+        print(DEFAULT_MONTAGE_DISCLAIMER)
         for profile in profiles:
             print(
                 f"  {profile.profile_id}: {profile.name} - "
-                f"{profile.num_channels}ch @ {profile.sampling_rate:g} Hz"
+                f"{profile.num_channels}ch @ {profile.sampling_rate:g} Hz "
+                "[perfil de montagem; não validado em hardware físico]"
             )
     return EXIT_OK
 

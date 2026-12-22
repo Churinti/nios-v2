@@ -13,12 +13,15 @@ that turns any of them into the decoder's canonical format:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, Literal
 
 import numpy as np
 import numpy.typing as npt
+
+from nios.data.motor_imagery import RIEMANN_CHANNELS
 
 DEFAULT_MAINS_FREQ = 60.0
 DEFAULT_TARGET_RATE = 250.0
@@ -37,6 +40,23 @@ STATUS_OK = "ok"
 STATUS_FLATLINE = "flatline"
 STATUS_RAILED = "railed"
 STATUS_MAINS = "mains_noise"
+
+DEFAULT_MONTAGE_DISCLAIMER = (
+    "Perfil de montagem teórica 10-20; não validado em bancada física."
+)
+MOTOR_CANONICAL_CHANNELS: tuple[str, ...] = RIEMANN_CHANNELS
+MOTOR_STATUS_FULL = "full"
+MOTOR_STATUS_PARTIAL = "partial"
+MOTOR_STATUS_NONE = "none"
+INCOMPATIBLE_MOTOR_MONTAGE = "incompatible_motor_montage"
+TOPOGRAPHIC_WARNING_PARTIAL = (
+    "Cobertura motora parcial: o perfil de montagem não cobre todos os canais "
+    "motores canônicos; use apenas os canais disponíveis."
+)
+TOPOGRAPHIC_WARNING_NONE = (
+    "Sem canais motores canônicos neste perfil de montagem; não usar para "
+    "imagética motora."
+)
 
 ResampleMethod = Literal["linear", "poly"]
 
@@ -66,8 +86,16 @@ class HeadsetProfile:
     sampling_rate: float
     reference: str = "linked_mastoids"
     notes: str = ""
+    hardware_validated: bool = False
+    disclaimer: str = DEFAULT_MONTAGE_DISCLAIMER
 
     def __post_init__(self) -> None:
+        if not isinstance(self.hardware_validated, bool):
+            msg = f"{self.profile_id}: hardware_validated must be a bool"
+            raise HardwareProfileError(msg)
+        if not str(self.disclaimer).strip():
+            msg = f"{self.profile_id}: disclaimer must not be empty"
+            raise HardwareProfileError(msg)
         if not self.profile_id.strip():
             msg = "profile_id must not be empty"
             raise HardwareProfileError(msg)
@@ -95,6 +123,8 @@ class HeadsetProfile:
             "sampling_rate": self.sampling_rate,
             "reference": self.reference,
             "notes": self.notes,
+            "hardware_validated": self.hardware_validated,
+            "disclaimer": self.disclaimer,
         }
 
 
@@ -208,6 +238,29 @@ HEADSET_PROFILES: tuple[HeadsetProfile, ...] = (
         reference="average",
         notes="Montagem laboratorial completa em 10-20.",
     ),
+    HeadsetProfile(
+        profile_id="ganglion_4ch",
+        name="OpenBCI Ganglion 4-channel",
+        manufacturer="OpenBCI",
+        channels=("Fp1", "Fp2", "O1", "O2"),
+        sampling_rate=200.0,
+        reference="linked_ears",
+        notes=(
+            "Montagem 10-20 frontal/occipital; sem canais motores canônicos, "
+            "não serve para imagética motora no NIOS sem remontagem."
+        ),
+    ),
+    HeadsetProfile(
+        profile_id="unicorn_8ch",
+        name="g.tec Unicorn Hybrid Black 8-channel",
+        manufacturer="g.tec medical engineering",
+        channels=("Fz", "C3", "Cz", "C4", "Pz", "Oz", "PO7", "PO8"),
+        sampling_rate=250.0,
+        reference="linked_ears",
+        notes=(
+            "Montagem 10-20 mista; inclui C3, Cz e C4 (cobertura motora parcial)."
+        ),
+    ),
 )
 
 _PROFILES_BY_ID: dict[str, HeadsetProfile] = {
@@ -218,6 +271,85 @@ _PROFILES_BY_ID: dict[str, HeadsetProfile] = {
 def list_headset_profiles() -> tuple[HeadsetProfile, ...]:
     """Return the built-in headset catalog in declaration order."""
     return HEADSET_PROFILES
+
+
+@dataclass(frozen=True)
+class MotorCoverage:
+    """Cobertura dos canais motores canônicos em um perfil/montagem."""
+
+    available: tuple[str, ...]
+    missing: tuple[str, ...]
+    coverage_ratio: float
+    status: str
+    compatible: bool
+    reason: str | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "available": list(self.available),
+            "missing": list(self.missing),
+            "coverage_ratio": self.coverage_ratio,
+            "status": self.status,
+            "compatible": self.compatible,
+            "reason": self.reason,
+        }
+
+
+def assess_motor_coverage(
+    profile_or_channels: HeadsetProfile | str | Sequence[str],
+) -> MotorCoverage:
+    """Avalia cobertura motora canônica (nomes sem diferenciar maiúsculas)."""
+    if isinstance(profile_or_channels, HeadsetProfile):
+        channels: tuple[str, ...] = profile_or_channels.channels
+    elif isinstance(profile_or_channels, str):
+        channels = get_headset_profile(profile_or_channels).channels
+    else:
+        channels = tuple(str(name) for name in profile_or_channels)
+    if not channels:
+        msg = "at least one channel is required for motor coverage"
+        raise HardwareProfileError(msg)
+    lowered = {name.lower() for name in channels}
+    available = tuple(
+        channel
+        for channel in MOTOR_CANONICAL_CHANNELS
+        if channel.lower() in lowered
+    )
+    missing = tuple(
+        channel
+        for channel in MOTOR_CANONICAL_CHANNELS
+        if channel.lower() not in lowered
+    )
+    ratio = len(available) / len(MOTOR_CANONICAL_CHANNELS)
+    if not available:
+        status = MOTOR_STATUS_NONE
+        reason: str | None = INCOMPATIBLE_MOTOR_MONTAGE
+    elif missing:
+        status = MOTOR_STATUS_PARTIAL
+        reason = None
+    else:
+        status = MOTOR_STATUS_FULL
+        reason = None
+    return MotorCoverage(
+        available=available,
+        missing=missing,
+        coverage_ratio=float(ratio),
+        status=status,
+        compatible=reason is None,
+        reason=reason,
+    )
+
+
+def _incompatible_motor_message(coverage: MotorCoverage) -> str:
+    missing = ", ".join(coverage.missing)
+    return f"{INCOMPATIBLE_MOTOR_MONTAGE}: perfil sem canais motores canônicos (missing: {missing})"
+
+
+def _topographic_warning(coverage: MotorCoverage) -> str | None:
+    if coverage.status == MOTOR_STATUS_NONE:
+        return TOPOGRAPHIC_WARNING_NONE
+    if coverage.status == MOTOR_STATUS_PARTIAL:
+        return TOPOGRAPHIC_WARNING_PARTIAL
+    return None
 
 
 def get_headset_profile(profile: str | HeadsetProfile) -> HeadsetProfile:
@@ -582,6 +714,7 @@ class SignalHarmonizer:
         target_channels: tuple[str, ...] | list[str] | None = None,
         method: ResampleMethod = "poly",
         apply_notch: bool = True,
+        motor_mode: bool = False,
     ) -> None:
         self.profile = get_headset_profile(profile)
         if target_rate <= 0:
@@ -596,11 +729,30 @@ class SignalHarmonizer:
         if method not in ("linear", "poly"):
             msg = f"method must be 'linear' or 'poly', got {method!r}"
             raise HardwareProfileError(msg)
-        requested = tuple(target_channels) if target_channels is not None else self.profile.channels
+        self.motor_mode = bool(motor_mode)
+        if target_channels is not None:
+            requested = tuple(target_channels)
+        elif self.motor_mode:
+            requested = assess_motor_coverage(self.profile).available
+        else:
+            requested = self.profile.channels
         missing = [channel for channel in requested if channel not in self.profile.channels]
         if missing:
             msg = f"channels {missing} are not in {self.profile.profile_id}"
             raise HardwareProfileError(msg)
+        if self.motor_mode:
+            profile_coverage = assess_motor_coverage(self.profile)
+            requested_lower = {channel.lower() for channel in requested}
+            selected = tuple(
+                channel
+                for channel in profile_coverage.available
+                if channel.lower() in requested_lower
+            )
+            if not selected:
+                raise HardwareProfileError(
+                    _incompatible_motor_message(profile_coverage)
+                )
+            requested = selected
         self.target_rate = float(target_rate)
         self.mains_freq = float(mains_freq)
         self.target_channels = requested
@@ -639,6 +791,9 @@ class SignalHarmonizer:
         order = [source_channels.index(channel) for channel in self.target_channels]
         array = array[order]
         aligned = self.target_channels
+        coverage = assess_motor_coverage(aligned)
+        if self.motor_mode and not coverage.compatible:
+            raise HardwareProfileError(_incompatible_motor_message(coverage))
 
         quality = assess_channel_quality(
             array,
@@ -664,5 +819,16 @@ class SignalHarmonizer:
                 "notch": self.apply_notch,
                 "resample_method": self.method,
                 "source_channels": list(self.profile.channels),
+                "motor_mode": self.motor_mode,
+                "motor_status": coverage.status,
+                "motor_channels_available": list(coverage.available),
+                "motor_channels_missing": list(coverage.missing),
+                "motor_coverage_ratio": coverage.coverage_ratio,
+                "motor_channels_selected": (
+                    list(coverage.available) if self.motor_mode else None
+                ),
+                "topographic_warning": _topographic_warning(coverage),
+                "hardware_validated": self.profile.hardware_validated,
+                "disclaimer": self.profile.disclaimer,
             },
         )
