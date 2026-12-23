@@ -21,6 +21,7 @@ import numpy as np
 from pyriemann.geometry.distance import distance as riemann_distance  # type: ignore[import-untyped]
 from pyriemann.geometry.mean import gmean as riemann_gmean  # type: ignore[import-untyped]
 
+from nios.artifact_governance import assess_artifact_contamination
 from nios.confidence import apply_temperature
 from nios.data.cognitive import CognitiveStateDecoder, CognitiveStateResult
 from nios.data.decoders import CovarianceFeatures
@@ -707,10 +708,41 @@ class NeuralAPI:
             return str(self._onnx.metadata.get("version", "motor_imagery_v1"))
         return "heuristic"
 
-    def artifact_reason(
+    def _signal_artifact_window(
+        self, signal: NeuralSignal
+    ) -> np.ndarray[Any, Any] | None:
+        """Converte o sinal em janela (canais x amostras) quando possível."""
+        channels = signal.channel_names
+        n_channels = len(channels) if channels else None
+        values = np.asarray(signal.channels, dtype=float).ravel()
+        if values.size == 0:
+            return None
+        if n_channels is not None and n_channels > 0 and values.size % n_channels == 0:
+            n_samples = values.size // n_channels
+            if n_samples >= 4:  # noqa: PLR2004
+                return values.reshape(n_channels, n_samples)
+        return None
+
+    def _assess_signal_artifact(self, signal: NeuralSignal) -> Any:
+        window = self._signal_artifact_window(signal)
+        if window is None:
+            return None
+        try:
+            return assess_artifact_contamination(
+                window,
+                fs=int(signal.sample_rate),
+                channel_names=signal.channel_names,
+            )
+        except Exception:
+            return None
+
+    def artifact_reason(  # noqa: PLR0911
         self, signal: NeuralSignal
     ) -> tuple[str | None, dict[str, float]]:
         """Detect blink/EMG artifacts and return ``(reason, measured/threshold)``."""
+        assessment = self._assess_signal_artifact(signal)
+        if assessment is not None and not assessment.clean:
+            return str(assessment.rejection_reason), dict(assessment.metrics)
         try:
             arr = np.asarray(signal.channels, dtype=float).ravel()
         except Exception:
@@ -739,6 +771,9 @@ class NeuralAPI:
 
     def signal_has_artifact(self, signal: NeuralSignal) -> bool:
         """Detect blink/EMG artifacts in a single sample frame."""
+        assessment = self._assess_signal_artifact(signal)
+        if assessment is not None:
+            return not assessment.clean
         reason, _metrics = self.artifact_reason(signal)
         return reason is not None
 
@@ -964,6 +999,7 @@ class NeuralAPI:
                 metadata={
                     "backend": "artifact_gate",
                     "artifact_rejected": True,
+                    "gate": "artifact_rejection",
                     "explanation": explanation,
                 },
             )

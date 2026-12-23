@@ -37,6 +37,11 @@ from nios.agentic import (
     build_default_registry,
     validate_plan,
 )
+from nios.artifact_governance import (
+    ArtifactAssessment,
+    ArtifactConfig,
+    assess_artifact_contamination,
+)
 from nios.bridge import (
     BridgePacket,
     NeuralBridgeClient,
@@ -274,6 +279,8 @@ __all__ = [
     "AgenticCore",
     "ArbitrationPolicy",
     "ArbitrationResult",
+    "ArtifactAssessment",
+    "ArtifactConfig",
     "ArtifactType",
     "AuditEntry",
     "AutonomyDecision",
@@ -384,6 +391,7 @@ __all__ = [
     "__version__",
     "apply_calibration_offset",
     "apply_temperature",
+    "assess_artifact_contamination",
     "assess_channel_quality",
     "assess_motor_coverage",
     "brier_score",
