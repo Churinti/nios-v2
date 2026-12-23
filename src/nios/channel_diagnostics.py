@@ -187,5 +187,24 @@ __all__ = [
     "DIAGNOSTIC_VERSION",
     "DIAGNOSTIC_WARNING",
     "compute_channel_band_diagnostic",
+    "compute_motor_readiness",
     "unavailable_diagnostic",
 ]
+
+
+
+# Re-export Frente A (v2.19) for backward-compatible import path.
+from nios.motor_readiness import (  # noqa: E402, F401
+    BETA_BAND_HZ,
+    ERD_BASELINE_ALPHA,
+    ERD_BASELINE_WINDOWS,
+    ERD_READINESS_OFFSET,
+    ERD_READINESS_SCALE,
+    MIN_SAMPLES_FOR_ERD,
+    MOTOR_CANONICAL_CHANNELS,
+    MOTOR_READINESS_DISCLAIMER,
+    MOTOR_READINESS_METHOD,
+    MOTOR_READINESS_SCHEMA,
+    MOTOR_READINESS_VERSION,
+    compute_motor_readiness,
+)
