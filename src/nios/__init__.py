@@ -3,7 +3,7 @@
 A brain-computer interface operating system for cognitive symbiosis.
 """
 
-__version__ = "2.20.0"
+__version__ = "2.21.0"
 __author__ = "NIOS Team"
 __email__ = "team@nios.dev"
 
@@ -78,6 +78,14 @@ from nios.chaos_benchmark import (
     write_chaos_report,
 )
 from nios.closed_loop import CenterOutTask, NeurofeedbackEngine
+from nios.compliance import (
+    ComplianceMatrix,
+    DesignHistoryFile,
+    RiskTraceabilityMatrix,
+    build_compliance_matrix,
+    build_design_history_file,
+    build_risk_traceability_matrix,
+)
 from nios.confidence import (
     TemperatureCalibrator,
     apply_temperature,
@@ -107,6 +115,19 @@ from nios.drivers import create_driver
 from nios.drivers.base import BaseBCIDriver
 from nios.drivers.lsl import LSLReceiver, LSLSender
 from nios.drivers.simulated import SimulatedBCIDriver
+from nios.edge_bundle import (
+    EdgeBundleManifest,
+    ModelManifest,
+    build_edge_bundle,
+    inspect_onnx_model,
+    verify_edge_bundle,
+)
+from nios.errp_decoder import (
+    ErrPConfig,
+    ErrPDecoder,
+    extract_errp_features,
+    generate_errp_signal,
+)
 from nios.execution_degradation import (
     DegradationConfig,
     DegradationController,
@@ -304,6 +325,7 @@ __all__ = [
     "CognitiveResponse",
     "CognitiveStateDecoder",
     "CognitiveStateResult",
+    "ComplianceMatrix",
     "ConfirmationRequest",
     "ConsentLevel",
     "ConsentManager",
@@ -316,6 +338,10 @@ __all__ = [
     "DecoderScore",
     "DegradationConfig",
     "DegradationController",
+    "DesignHistoryFile",
+    "EdgeBundleManifest",
+    "ErrPConfig",
+    "ErrPDecoder",
     "ErrorFeedback",
     "ExecutionDegradationState",
     "ExecutionTarget",
@@ -347,6 +373,7 @@ __all__ = [
     "MetaDecoderScheduler",
     "MockAgentAdapter",
     "ModeChoice",
+    "ModelManifest",
     "ModuleRegistry",
     "MotorCoverage",
     "MultimodalFusionEngine",
@@ -368,6 +395,7 @@ __all__ = [
     "RecorderFrame",
     "ReplayReport",
     "RiskTier",
+    "RiskTraceabilityMatrix",
     "RoutingDecision",
     "SdkBundle",
     "SequenceRule",
@@ -395,7 +423,11 @@ __all__ = [
     "assess_channel_quality",
     "assess_motor_coverage",
     "brier_score",
+    "build_compliance_matrix",
     "build_default_registry",
+    "build_design_history_file",
+    "build_edge_bundle",
+    "build_risk_traceability_matrix",
     "calibrate_from_protocol",
     "compute_channel_band_diagnostic",
     "compute_motor_readiness",
@@ -406,15 +438,18 @@ __all__ = [
     "evaluate_calibrator",
     "expected_calibration_error",
     "export_bids_session",
+    "extract_errp_features",
     "fit_calibrator",
     "fit_temperature",
     "generate_client_sdk",
     "generate_cognitive_trials",
     "generate_deterministic_scenario",
+    "generate_errp_signal",
     "get_headset_profile",
     "import_external_bids",
     "index_of_difficulty",
     "ingest_stream_event",
+    "inspect_onnx_model",
     "list_headset_profiles",
     "list_protocols",
     "load_bids_session",
@@ -441,6 +476,7 @@ __all__ = [
     "validate_fitts_report",
     "validate_plan",
     "validate_protocol",
+    "verify_edge_bundle",
     "wilson_interval",
     "write_chaos_report",
     "write_fitts_report",

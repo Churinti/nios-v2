@@ -12,6 +12,30 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [2.21.0] — 2026-12-22
+
+### Adicionado — Frente 17 (Conformidade Regulatória SaMD)
+- `src/nios/compliance.py`: gerador de DHF (Design History File), matriz de conformidade SaMD Classe IIa/b e matriz de rastreabilidade de riscos ISO 14971 vinculada às invariantes I1–I6 e F1–F9.
+- Mapeamentos para IEC 62304 / MDR 2017/745 com trilha de auditoria criptográfica.
+- Schema `nios-compliance-dhf` v1.
+- 4 testes em `tests/test_compliance.py`.
+
+### Adicionado — Frente 18 (Empacotamento de Borda / WASM)
+- `src/nios/edge_bundle.py`: inspeção determinística de modelos ONNX, manifesto de bundle e verificação de integridade para execução em navegador/dispositivos de borda.
+- Hashes de integridade para modelos ONNX (SLM v2, Riemannian MDM) e componentes Python puros.
+- 3 testes em `tests/test_edge_bundle.py`.
+
+### Adicionado — Frente 19 (Co-Adaptação de Feedback de Erro / ErrP)
+- `src/nios/errp_decoder.py`: `SyntheticErrPDecoder` parametrizado simulando potenciais de erro P300/ERN.
+- Integração com `BiologicalRecoveryManager` para disparo de rollback automático em erro detectado.
+- Schema `nios-errp-assessment` v1 com disclaimer sintético não causal.
+- 4 testes em `tests/test_errp_decoder.py`.
+
+### Alterado
+- Versão do projeto: `2.21.0`.
+- Badges de testes atualizados para 1243 coletados/aprovados.
+- Exportações das novas frentes em `src/nios/__init__.py`.
+
 ## [2.20.0] — 2026-12-22
 
 ### Adicionado — Frente 14 (Benchmark Ergonômico de Fitts)

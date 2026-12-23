@@ -284,4 +284,11 @@ Plano em `docs/specs/V2_19_PLAN.md`. Contratos: `docs/specs/MOTOR_READINESS_CONT
 - [x] Frente 14 — Benchmark Ergonômico de Fitts (37 testes).
 - [x] Frente 15 — Governança e Rejeição Fisiológica de Artefatos (13 testes).
 - [x] Frente 16 — Sincronizador Automático de Tabelas do Whitepaper (4 testes).
-- [ ] Release v2.20.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.20.0 (tag/push/publicação) — concluída.
+
+## v2.21.0 — Avenidas Estratégicas (implementado — release pendente)
+
+- [x] Frente 17 — Regulatório & Conformidade (DHF, matriz de rastreabilidade).
+- [x] Frente 18 — Portabilidade & Borda (manifesto de bundle ONNX).
+- [x] Frente 19 — Feedback de Erro & Co-Adaptação (decodificador ErrP sintético).
+- [ ] Release v2.21.0 (tag/push/publicação) — pendente de autorização explícita.

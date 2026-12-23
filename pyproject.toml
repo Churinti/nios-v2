@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nios"
-version = "2.20.0"
+version = "2.21.0"
 description = "Neural Interface Operating System - Brain-Computer Interface OS"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -110,6 +110,12 @@ ignore = ["S101", "S311"]
 "scripts/_exp_ea.py" = ["E402", "N806", "PLC0415"]
 "scripts/_exp_mdm2.py" = ["N803", "N806", "E501"]
 "tests/test_agentic_*.py" = ["PLR2004", "E501", "S105", "S106", "TRY003", "PLC0415"]
+# v2.21 new fronts: optional import and synthetic temporal windows.
+"src/nios/edge_bundle.py" = ["PLC0415", "TRY003"]
+"src/nios/errp_decoder.py" = ["PLR2004", "B905"]
+"tests/test_edge_bundle.py" = ["PLR2004"]
+"tests/test_errp_decoder.py" = ["PLR2004"]
+"tests/test_compliance.py" = ["PLR2004"]
 # Stream resiliente: injeção de falhas e buffers usam parâmetros numéricos explícitos.
 "tests/test_resilient_stream.py" = ["PLR2004", "E501", "S105", "S101"]
 # Calibração/confiança: senhas de teste literais, métricas e N explícitos.

@@ -2,7 +2,7 @@
   <img src="logo.png" alt="NIOS logo — Neural Interface Operating System" width="420">
 </p>
 
-# 🧠 NIOS v2.20.0 — Neural Interface Operating System
+# 🧠 NIOS v2.21.0 — Neural Interface Operating System
 
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
-[![Tests](https://img.shields.io/badge/tests-1232%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-1243%20passed-brightgreen)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](tests/)
 [![Support the project](https://img.shields.io/badge/Support%20the%20project-Pix%20%7C%20BMC-ff69b4?style=flat-square)](docs/SUPPORT.md)
 
@@ -69,7 +69,7 @@ hardware and live-use claims as work in progress.
 | Field | Value |
 |-------|-------|
 | **Name** | NIOS — Neural Interface Operating System |
-| **Version** | 2.20.0 |
+| **Version** | 2.21.0 |
 | **Description** | Operating system for brain–computer symbiosis, mediating communication between the human nervous system and AI modules |
 | **Problem solved** | Lack of a standardized software layer to translate neural signals into digital cognitive actions, with safety, privacy and user isolation |
 | **Target audience** | BCI researchers, neural interface developers, computational neuroscientists, cognitive AI enthusiasts |
@@ -194,7 +194,7 @@ nios-v2/
 │   ├── benchmark_eegbci.py          # Benchmark on PhysioNet EEGBCI
 │   ├── validate_ea_physionet.py     # EA validation on PhysionetMI (v2.11)
 │   └── quality_gate.py              # Single quality gate (v2.11)
-├── tests/                      # 1232 collected tests (1232 passed, 0 skipped)
+├── tests/                      # 1243 collected tests (1243 passed, 0 skipped)
 │   ├── test_basic.py
 │   ├── test_benchmark.py
 │   ├── test_firewall.py
@@ -749,7 +749,7 @@ print(f'Generated {len(signals)} channels of {len(signals[0])} samples each')
 python -m build
 
 # Production install
-pip install dist/nios-2.20.0-py3-none-any.whl
+pip install dist/nios-2.21.0-py3-none-any.whl
 ```
 
 ---
@@ -799,7 +799,7 @@ pytest tests/test_basic.py -v
 ### Expected result
 
 ```
-1232 collected, 1232 passed in ~74s (0 skipped)
+1243 collected, 1243 passed in ~74s (0 skipped)
 ```
 
 Network/dataset tests are opt-in: the suite runs offline and the real benchmark is run by script.
@@ -1254,7 +1254,7 @@ Detailed status in `docs/specs/IMPLEMENTATION_ROADMAP_v2.md`.
 | P2 | Kernel & Bus v2 | ✅ Done | Hierarchical routing, metrics, domain bus |
 | P3 | Local SLM & privacy | ✅ Done | ONNX SLM + versioned motor imagery artifact + rule-based fallback |
 | P4 | Security, memory & marketplace | ✅ Done | Firewall, AES-256, tamper-evident audit log, subprocess sandbox |
-| P5 | Tests, CI/CD & release | ✅ Done | 1232 tests collected and passed (0 skipped), 93% coverage (93% gate), OpenBCI driver with synthetic serial |
+| P5 | Tests, CI/CD & release | ✅ Done | 1243 tests collected and passed (0 skipped), 93% coverage (93% gate), OpenBCI driver with synthetic serial |
 | v2.5 | BCI Tri-Modal | ✅ Done | SSVEP/CCA zero-shot, P300/xDAWN, hybrid fusion, V1 synthetic generators, Tri-Modal tab and 375 tests at 92.17% |
 | v2.6 | Vault, audit & Flight Recorder | ✅ Done | PBKDF2 + AES-256-GCM/HMAC, crypto shred, SHA-256 audit chain, deterministic replay, Vault & Flight Recorder tab and 447 tests at 92.80% (gate 92) |
 | v2.7 | Full CLI & external Neural Bridge | ✅ Done | Thread-safe local HTTP bridge with token/stream/audit, client, synthetic packets, full CLI with `--json` and CLI & Bridge tab; 489 tests at 93.01% (gate 92) |
