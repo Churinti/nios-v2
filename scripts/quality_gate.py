@@ -150,6 +150,12 @@ def main(argv: list[str] | None = None) -> int:
             extra_env={"PYTHONPATH": str(ROOT / "src")},
         )
     )
+    commands.append(
+        _run_command(
+            [sys.executable, "scripts/sync_whitepaper_tables.py", "--check"],
+            extra_env={"PYTHONPATH": str(ROOT / "src")},
+        )
+    )
     if not args.skip_tests:
         commands.append(
             _run_command(

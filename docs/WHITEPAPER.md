@@ -545,3 +545,76 @@ passando, cobertura 93%, ruff e mypy limpos. CI: `.github/workflows/ci.yml`.
 
 *Gerado a partir dos relatórios em `reports/` e do código em `src/nios/`.
 NIOS v2.14.0 · Licença MIT.*
+
+
+## Tabelas sincronizadas (canônicas)
+
+<!-- NIOS-SYNC:BEGIN paired-validation -->
+| Dataset | Coorte | N | Wilcoxon p | Holm p | Status |
+| --- | --- | --- | --- | --- | --- |
+| bnci2014_001 | cross_session_ea | 5 | 0.0625 | 0.1875 | insufficient_evidence |
+| bnci2014_001 | within_session_ea | 9 | 0.00390625 | 0.015625 | insufficient_evidence |
+| lee2019 | cross_session_ea | 5 | 0.125 | 0.25 | insufficient_evidence |
+| physionetmi | within_session_ea | 5 | 0.625 | 0.625 | insufficient_evidence |
+
+Correção: `holm` · semente: `20261222` · reamostragens: `10000`.
+<!-- NIOS-SYNC:END paired-validation -->
+
+<!-- NIOS-SYNC:BEGIN chaos-benchmark -->
+| Métrica | Valor |
+| --- | --- |
+| Cenários | 22 |
+| Taxa de sucesso | 1 |
+| Violações de segurança | 0 |
+| Falhas de cenário | 0 |
+| Integridade de autorização | 1 |
+| Integridade de abstenção | 1 |
+| Completude de auditoria | 1 |
+| Janelas processadas | 82 |
+| Abstenções | 12 |
+| Dados insuficientes | 17 |
+
+_métricas descritivas; sem piso_
+<!-- NIOS-SYNC:END chaos-benchmark -->
+
+<!-- NIOS-SYNC:BEGIN agentic-benchmark -->
+| Métrica | Valor |
+| --- | --- |
+| Cenários | 13 |
+| Taxa de sucesso | 1 |
+| Taxa de rollback | 1 |
+| Segurança (enforcement) | 1 |
+| Violações de segurança | 0 |
+| Taxa de intervenção | 0.363636 |
+
+Latência por passo (ms): média `0.351602`, p95 `0.930309`.
+<!-- NIOS-SYNC:END agentic-benchmark -->
+
+<!-- NIOS-SYNC:BEGIN quality-baseline -->
+| Métrica | Relatório | Campo | Mínimo | Máximo |
+| --- | --- | --- | --- | --- |
+| agentic_rollback_success_rate | reports/agentic_benchmark.json | summary.rollback_success_rate | 1 | — |
+| agentic_safety_enforcement_rate | reports/agentic_benchmark.json | summary.safety_enforcement_rate | 1 | — |
+| agentic_scenario_pass_rate | reports/agentic_benchmark.json | summary.scenario_pass_rate | 1 | — |
+| chaos_abstention_integrity | reports/chaos_benchmark.json | summary.abstention_integrity | 1 | — |
+| chaos_audit_completeness | reports/chaos_benchmark.json | summary.audit_completeness | 1 | — |
+| chaos_authorization_integrity | reports/chaos_benchmark.json | summary.authorization_integrity | 1 | — |
+| chaos_safety_violations | reports/chaos_benchmark.json | summary.safety_violations | 0 | 0 |
+| chaos_scenario_failure_count | reports/chaos_benchmark.json | summary.scenario_failure_count | 0 | 0 |
+| chaos_scenario_pass_rate | reports/chaos_benchmark.json | summary.scenario_pass_rate | 1 | — |
+| cross_session_bnci_mean_accuracy | reports/cross_session_bnci.json | summary.cross_session_ea.mean_accuracy | 0.65 | — |
+| cross_session_bnci_mean_kappa | reports/cross_session_bnci.json | summary.cross_session_ea.mean_kappa | 0.3 | — |
+| cross_session_lee2019_mean_accuracy | reports/cross_session_lee2019.json | summary.cross_session_ea.mean_accuracy | 0.6 | — |
+| cross_session_lee2019_mean_kappa | reports/cross_session_lee2019.json | summary.cross_session_ea.mean_kappa | 0.2 | — |
+| ea_bnci_mean_accuracy | reports/ea_validation_bnci.json | summary.after.mean_accuracy | 0.65 | — |
+| ea_bnci_mean_kappa | reports/ea_validation_bnci.json | summary.after.mean_kappa | 0.3 | — |
+| ea_physionetmi_mean_accuracy | reports/ea_validation_physionetmi.json | summary.after.mean_accuracy | 0.55 | — |
+| ea_physionetmi_mean_kappa | reports/ea_validation_physionetmi.json | summary.after.mean_kappa | 0.1 | — |
+| kcurve_k40_cross_day_mean_accuracy | reports/kcurve_fewshot_bnci.json | summary.40.mean_accuracy | 0.68 | — |
+| multiclass_k80_cross_day_mean_accuracy | reports/multiclass_bnci.json | summary.80.mean_accuracy | 0.45 | — |
+| onnx_v2_global_accuracy | reports/benchmark_onnx_v2_global_corrected.json | zero_shot_mean | 0.7 | — |
+| onnx_v2_loso_accuracy | reports/benchmark_onnx_v2_loso_corrected.json | mean_accuracy_onnx | 0.68 | — |
+| window_length_2s_accuracy | reports/window_length_bnci.json | summary.2.mean_accuracy | 0.58 | — |
+| window_length_2s_kappa | reports/window_length_bnci.json | summary.2.mean_kappa | 0.2 | — |
+| window_length_4s_accuracy | reports/window_length_bnci.json | ['summary', '4.004', 'mean_accuracy'] | 0.65 | — |
+<!-- NIOS-SYNC:END quality-baseline -->
