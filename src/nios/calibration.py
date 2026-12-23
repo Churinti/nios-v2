@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from nios.motor_readiness import compute_motor_readiness
 from nios.types import CalibrationResult
 
 FloatArray = NDArray[np.float64]
@@ -202,7 +203,7 @@ def calibrate_from_protocol(
     return result
 
 
-def _record_subject_profile_audit(  # noqa: PLR0913 - evento auditável explícito
+def _record_subject_profile_audit(
     audit_log: Any,
     actor: str,
     action: str,
@@ -229,7 +230,7 @@ def _record_subject_profile_audit(  # noqa: PLR0913 - evento auditável explíci
     audit_log.record("subject_profile", payload, actor=actor)
 
 
-def save_subject_profile(  # noqa: PLR0913 - opções de proteção e auditoria
+def save_subject_profile(
     api: Any,
     path: Any,
     *,
@@ -274,7 +275,7 @@ def save_subject_profile(  # noqa: PLR0913 - opções de proteção e auditoria
             )
             if ok:
                 plaintext = temp.read_bytes()
-                from nios.security import NeuralVault  # noqa: PLC0415
+                from nios.security import NeuralVault
 
                 blob = PROFILE_ENCRYPTED_PREFIX + NeuralVault().encrypt(
                     plaintext, password
@@ -323,7 +324,7 @@ def load_subject_profile(
                 message="Load failed: profile is not encrypted",
             )
         else:
-            from nios.security import NeuralVault  # noqa: PLC0415
+            from nios.security import NeuralVault
 
             plaintext = NeuralVault().decrypt(
                 raw[len(PROFILE_ENCRYPTED_PREFIX) :], password
@@ -346,3 +347,247 @@ def load_subject_profile(
         detail=result.message,
     )
     return result
+
+
+# ---------------------------------------------------------------------------
+# Frente B — calibração personalizada de limiares de fusão (offset aditivo)
+# ---------------------------------------------------------------------------
+
+CALIBRATION_OFFSET_MIN: float = -0.2
+CALIBRATION_OFFSET_MAX: float = 0.2
+EFFECTIVE_THRESHOLD_MIN: float = 0.2
+EFFECTIVE_THRESHOLD_MAX: float = 0.6
+CALIBRATION_BASELINE_ENGINEERING: float = 0.4
+CALIBRATION_SCALE: float = 0.5
+
+_REST_LABELS: frozenset[str] = frozenset(
+    {"rest", "idle", "idle_observe", "baseline", "resting"}
+)
+_SAMPLE_KEYS: tuple[str, ...] = ("samples", "window", "data", "signal", "eeg")
+_LABEL_KEYS: tuple[str, ...] = ("label", "cue", "trial_label")
+_FS_KEYS: tuple[str, ...] = ("sampling_rate", "fs", "rate", "sample_rate")
+_CHANNEL_KEYS: tuple[str, ...] = ("channel_names", "channels")
+_READINESS_KEYS: tuple[str, ...] = ("motor_readiness", "readiness")
+
+
+def _clip(value: float, lo: float, hi: float) -> float:
+    return min(max(float(value), lo), hi)
+
+
+def _entry_label(entry: dict[str, Any]) -> str:
+    for key in _LABEL_KEYS:
+        if key in entry and entry[key] is not None:
+            return str(entry[key]).strip().lower()
+    return ""
+
+
+def _entry_samples(entry: dict[str, Any]) -> Any:
+    for key in _SAMPLE_KEYS:
+        if key in entry and entry[key] is not None:
+            return entry[key]
+    return None
+
+
+def _entry_fs(entry: dict[str, Any], default: int) -> float:
+    for key in _FS_KEYS:
+        if key in entry and entry[key] is not None:
+            try:
+                value = float(entry[key])
+                if value > 0.0 and np.isfinite(value):
+                    return value
+            except (TypeError, ValueError):
+                continue
+    return float(default)
+
+
+def _entry_channels(entry: dict[str, Any], default: Any) -> Any:
+    for key in _CHANNEL_KEYS:
+        if key in entry and entry[key] is not None:
+            return entry[key]
+    return default
+
+
+def _entry_readiness(entry: dict[str, Any]) -> float | None:
+    for key in _READINESS_KEYS:
+        if key in entry and entry[key] is not None:
+            try:
+                value = float(entry[key])
+                if np.isfinite(value):
+                    return value
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
+def compute_readiness_offset(
+    calibration_history: list[dict[str, Any]],
+    *,
+    fs: int = 250,
+    channel_names: tuple[str, ...] | None = None,
+) -> float:
+    """Deriva offset aditivo determinístico a partir do histórico de calibração.
+
+    Retorna 0.0 (fail-closed) quando não há trials de repouso válidos.
+    """
+    if not isinstance(calibration_history, (list, tuple)):
+        return 0.0
+    readiness_values: list[float] = []
+    for entry in calibration_history:
+        if not isinstance(entry, dict):
+            continue
+        if _entry_label(entry) not in _REST_LABELS:
+            continue
+        # precomputed readiness
+        pre = _entry_readiness(entry)
+        if pre is not None:
+            if 0.0 <= pre <= 1.0:
+                readiness_values.append(pre)
+            continue
+        samples = _entry_samples(entry)
+        if samples is None:
+            continue
+        entry_fs = _entry_fs(entry, fs)
+        entry_channels = _entry_channels(entry, channel_names)
+        if entry_channels is None:
+            entry_channels = None
+        else:
+            entry_channels = tuple(str(c) for c in entry_channels)
+        try:
+            result = compute_motor_readiness(
+                samples,
+                sampling_rate=entry_fs,
+                channel_names=entry_channels,
+            )
+        except Exception:
+            continue
+        if not isinstance(result, dict) or not result.get("available"):
+            continue
+        try:
+            value = float(result.get("motor_readiness", 0.0))
+        except (TypeError, ValueError):
+            continue
+        if not np.isfinite(value):
+            continue
+        readiness_values.append(min(max(value, 0.0), 1.0))
+
+    if not readiness_values:
+        return 0.0
+    baseline = float(np.mean(readiness_values))
+    if not np.isfinite(baseline):
+        return 0.0
+    offset_raw = (baseline - CALIBRATION_BASELINE_ENGINEERING) * CALIBRATION_SCALE
+    return _clip(offset_raw, CALIBRATION_OFFSET_MIN, CALIBRATION_OFFSET_MAX)
+
+
+def record_fusion_calibration_offset(
+    audit_log: Any,
+    *,
+    subject_id: str,
+    offset_value: float,
+    effective_threshold: float,
+    n_rest_trials: int,
+    baseline_readiness: float,
+    config_hash: str = "",
+    actor: str = "calibration",
+) -> Any:
+    """Registra o evento ``fusion_calibration_offset_applied`` no audit log."""
+    if audit_log is None:
+        return None
+    payload = {
+        "subject_id": str(subject_id),
+        "offset_value": float(offset_value),
+        "effective_threshold": float(effective_threshold),
+        "n_rest_trials": int(n_rest_trials),
+        "baseline_readiness": float(baseline_readiness),
+        "config_hash": str(config_hash),
+    }
+    try:
+        return audit_log.record(
+            "fusion_calibration_offset_applied",
+            payload,
+            actor=actor,
+        )
+    except Exception:
+        try:
+            return audit_log.record(
+                "fusion_calibration_offset_applied", payload
+            )
+        except Exception:
+            return None
+
+
+def apply_calibration_offset(
+    audit_log: Any = None,
+    *,
+    subject_id: str = "",
+    calibration_history: list[dict[str, Any]] | None = None,
+    fs: int = 250,
+    channel_names: tuple[str, ...] | None = None,
+    config_hash: str = "",
+    actor: str = "calibration",
+) -> float:
+    """Calcula o offset, registra no audit log (se fornecido) e retorna o valor."""
+    history = list(calibration_history) if calibration_history is not None else []
+    # baseline readiness for audit
+    readiness_values: list[float] = []
+    for entry in history:
+        if not isinstance(entry, dict):
+            continue
+        if _entry_label(entry) not in _REST_LABELS:
+            continue
+        pre = _entry_readiness(entry)
+        if pre is not None and 0.0 <= pre <= 1.0:
+            readiness_values.append(pre)
+            continue
+        samples = _entry_samples(entry)
+        if samples is None:
+            continue
+        entry_fs = _entry_fs(entry, fs)
+        entry_channels = _entry_channels(entry, channel_names)
+        if entry_channels is not None:
+            entry_channels = tuple(str(c) for c in entry_channels)
+        try:
+            result = compute_motor_readiness(
+                samples,
+                sampling_rate=entry_fs,
+                channel_names=entry_channels,
+            )
+        except Exception:
+            continue
+        if isinstance(result, dict) and result.get("available"):
+            try:
+                readiness_values.append(
+                    min(max(float(result.get("motor_readiness", 0.0)), 0.0), 1.0)
+                )
+            except (TypeError, ValueError):
+                continue
+    baseline = float(np.mean(readiness_values)) if readiness_values else 0.0
+    if not np.isfinite(baseline):
+        baseline = 0.0
+    offset = compute_readiness_offset(history, fs=fs, channel_names=channel_names)
+    effective = min(max(0.4 + offset, EFFECTIVE_THRESHOLD_MIN), EFFECTIVE_THRESHOLD_MAX)
+    if audit_log is not None:
+        record_fusion_calibration_offset(
+            audit_log,
+            subject_id=subject_id,
+            offset_value=offset,
+            effective_threshold=effective,
+            n_rest_trials=len(readiness_values),
+            baseline_readiness=baseline,
+            config_hash=config_hash,
+            actor=actor,
+        )
+    return offset
+
+
+__all__ = [
+    "CALIBRATION_BASELINE_ENGINEERING",
+    "CALIBRATION_OFFSET_MAX",
+    "CALIBRATION_OFFSET_MIN",
+    "CALIBRATION_SCALE",
+    "EFFECTIVE_THRESHOLD_MAX",
+    "EFFECTIVE_THRESHOLD_MIN",
+    "apply_calibration_offset",
+    "compute_readiness_offset",
+    "record_fusion_calibration_offset",
+]
