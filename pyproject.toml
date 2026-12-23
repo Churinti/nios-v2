@@ -133,7 +133,9 @@ ignore = ["S101", "S311"]
 "tests/test_motor_readiness.py" = ["PLR2004", "E501", "PLR0913"]
 "tests/test_fusion_calibration_offset.py" = ["PLR2004", "E501"]
 "tests/test_fusion_overhead.py" = ["PLR2004", "E501"]
+"tests/test_fitts_benchmark.py" = ["PLR2004", "E501", "PLC0415", "PLR0915"]
 "src/nios/motor_readiness.py" = ["PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR2004"]
+"src/nios/fitts_benchmark.py" = ["TRY003", "TRY004", "PLR2004", "E501", "UP035", "PLR0912", "PLR0915", "RUF100", "S607", "C401", "UP017"]
 "tests/test_degradation_explainability.py" = ["PLR2004", "E501"]
 "tests/test_hardware_profiles_v216.py" = ["PLR2004", "E501"]
 # Testes de fusão: limiares e valores de contrato explícitos; muitos argumentos no construtor.
@@ -142,6 +144,7 @@ ignore = ["S101", "S311"]
  "dashboard.py" = ["PLR0912", "PLR0913", "PLR0915"]
 # Wrapper do stream resiliente: leitura/reconexão tem ramos explícitos e estado.
 "src/nios/drivers/resilient.py" = ["PLR0912", "PLR0915", "PLR0913"]
+"src/nios/cli.py" = ["PLR2004"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nios"]

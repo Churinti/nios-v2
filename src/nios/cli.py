@@ -78,6 +78,25 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     )
     chaos.add_argument("--seed", type=int, default=0, help="deterministic seed")
 
+    fitts = benchmark_sub.add_parser(
+        "fitts", help="run the deterministic Fitts ergonomic benchmark"
+    )
+    fitts.add_argument("--task", default="center_out_2d", choices=["center_out_2d"])
+    fitts.add_argument("--conditions", type=int, default=9, help="number of D/W conditions")
+    fitts.add_argument("--blocks", type=int, default=3, help="number of blocks")
+    fitts.add_argument(
+        "--output",
+        default="reports/fitts_benchmark.json",
+        help="report path (default: reports/fitts_benchmark.json)",
+    )
+    fitts.add_argument("--seed", type=int, default=0, help="deterministic seed")
+    fitts.add_argument("--json", action="store_true", help="emit JSON")
+    fitts.add_argument(
+        "--check",
+        action="store_true",
+        help="only validate the existing report (fail if missing/invalid)",
+    )
+
     app = subparsers.add_parser("app", help="scaffold or validate a Neural App package")
     app_sub = app.add_subparsers(dest="app_command", required=True)
     app_init = app_sub.add_parser("init", help="create a new Neural App package")
@@ -412,6 +431,65 @@ def _run_benchmark_chaos(args: argparse.Namespace) -> int:
             f"NIOS chaos benchmark: {result['scenarios']} scenarios, "
             f"pass_rate={summary['scenario_pass_rate']}, "
             f"safety_violations={summary['safety_violations']}"
+        )
+    return EXIT_OK
+
+
+def _run_benchmark_fitts(args: argparse.Namespace) -> int:
+    from nios import (  # noqa: PLC0415
+        load_fitts_report,
+        validate_fitts_report,
+        write_fitts_report,
+    )
+
+    if args.conditions != 9:
+        return _fail("fitts benchmark supports exactly 9 D/W conditions in this version")
+    if args.check:
+        try:
+            payload = load_fitts_report(args.output)
+        except (OSError, ValueError) as exc:
+            if args.json:
+                _print_json({"output": str(args.output), "valid": False, "error": str(exc)})
+            else:
+                print(f"error: {exc}", file=sys.stderr)
+            return EXIT_FAILURE
+        summary = payload["summary"]
+        result = {
+            "output": str(args.output),
+            "valid": True,
+            "conditions": len(payload["conditions"]),
+            "TPe_overall": summary["TPe_overall"],
+            "hit_rate_overall": summary["hit_rate_overall"],
+        }
+        if args.json:
+            _print_json(result)
+        else:
+            print(f"{args.output}: valid ({len(payload['conditions'])} conditions)")
+        return EXIT_OK
+    try:
+        payload = validate_fitts_report(
+            write_fitts_report(args.output, seed=args.seed, n_blocks=args.blocks)
+        )
+    except (OSError, ValueError) as exc:
+        return _fail(f"invalid fitts benchmark: {exc}")
+    summary = payload["summary"]
+    result = {
+        "output": str(args.output),
+        "valid": True,
+        "seed": payload["seed"],
+        "config_hash": payload["config_hash"],
+        "commit": payload["commit"],
+        "conditions": len(payload["conditions"]),
+        "TPe_overall": summary["TPe_overall"],
+        "hit_rate_overall": summary["hit_rate_overall"],
+    }
+    if args.json:
+        _print_json(result)
+    else:
+        print(
+            f"NIOS fitts benchmark: {result['conditions']} conditions, "
+            f"TPe_overall={summary['TPe_overall']:.4f}, "
+            f"hit_rate={summary['hit_rate_overall']:.4f}"
         )
     return EXIT_OK
 
@@ -854,6 +932,11 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0911
         and getattr(args, "benchmark_command", None) == "chaos"
     ):
         return _run_benchmark_chaos(args)
+    if (
+        args.command == "benchmark"
+        and getattr(args, "benchmark_command", None) == "fitts"
+    ):
+        return _run_benchmark_fitts(args)
     return _HANDLERS[args.command](args)
 
 
