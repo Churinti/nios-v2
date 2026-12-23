@@ -12,6 +12,36 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [2.19.0] — 2026-12-22
+
+### Adicionado — Frente A (derivação descritiva de motor_readiness)
+- `src/nios/motor_readiness.py`: `compute_motor_readiness` via Welch PSD na banda beta (13–30 Hz), mapeamento ERD/ERS simétrico em [0.0, 1.0], baseline EMA e janela deslizante.
+- Guardas fail-closed para sinal plano, sem canais motores e janela curta (`MIN_SAMPLES_FOR_ERD`).
+- Schema `nios-motor-readiness` v1 com `diagnostic_disclaimer` (não causal).
+- Re-exportado em `channel_diagnostics` e top-level `nios`.
+- 29 testes em `tests/test_motor_readiness.py`.
+- Contrato: `docs/specs/MOTOR_READINESS_CONTRACT_v2.md`.
+
+### Adicionado — Frente B (calibração personalizada de offset de prontidão)
+- `src/nios/calibration.py`: `compute_readiness_offset`, `apply_calibration_offset`, `record_fusion_calibration_offset` a partir do histórico do `GuidedCalibrationProtocol`.
+- `FusionConfig.readiness_calibration_offset` e `effective_readiness_threshold` com clipping estrito em [0.2, 0.6] (canônico 0.4 preservado).
+- Gating do `MultimodalFusionEngine` por threshold efetivo; auditoria `fusion_calibration_offset_applied`.
+- 22 testes em `tests/test_fusion_calibration_offset.py`.
+- Contrato: `docs/specs/FUSION_CALIBRATION_OFFSET_CONTRACT_v2.md`.
+
+### Adicionado — Frente C (profiler de overhead e guia do operador)
+- `src/nios/profiling.py`: `LatencyProfiler.record_fusion_latency`, estatísticas de overhead no summary/report e alerta de orçamento de 2.0 ms.
+- Integração de telemetria por decisão no `MultimodalFusionEngine` (parâmetro `profiler`).
+- 9 testes em `tests/test_fusion_overhead.py`, incluindo 1000 iterações com p95 <= 2.0 ms.
+- Guia do operador: `docs/FUSION_OPERATOR_GUIDE.md`; contrato: `docs/specs/FUSION_OVERHEAD_PROFILER_CONTRACT_v2.md`.
+
+### Alterado
+- `pyproject.toml`: per-file-ignores para os novos testes; omit de `src/nios/labs/*` na cobertura.
+- `src/nios/__init__.py`: re-exportações das frentes A/B/C.
+
+### Verificação
+- Gate: `result: ok` (1191 testes, cobertura >=93%, ruff + mypy limpos).
+
 ## [2.18.0] — 2026-12-22
 
 ### Adicionado — Frente 7 (Fusão Multimodal Adaptativa)

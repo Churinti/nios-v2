@@ -143,3 +143,10 @@ Plano em `docs/specs/V2_18_PLAN.md`. Contrato em `docs/specs/MULTIMODAL_FUSION_C
 4. Invariantes de segurança F1–F7.
 
 Fora de escopo: hardware físico, micro-containers, rodada científica cara, "tempo real" sem medição.
+
+## v2.19.0 — Neurophysiological Grounding & Operational Readiness (concluída)
+
+- [x] Frente A — derivação descritiva de `motor_readiness` via ERD beta.
+- [x] Frente B — calibração personalizada de offset de prontidão.
+- [x] Frente C — profiler de overhead de fusão e guia do operador.
+- [ ] Release v2.19.0 (tag/push/publicação) — pendente de autorização explícita.
