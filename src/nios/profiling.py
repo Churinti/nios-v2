@@ -15,6 +15,9 @@ from typing import Any
 DEFAULT_MAX_SAMPLES = 1000
 DEFAULT_PERCENTILES: tuple[float, ...] = (50.0, 95.0)
 
+FUSION_LATENCY_BUDGET_MS: float = 2.0
+FUSION_OVERHEAD_STAGE: str = "fusion_overhead"
+
 
 @dataclass(frozen=True)
 class LatencySummary:
@@ -66,6 +69,7 @@ class LatencyProfiler:
         self,
         max_samples: int = DEFAULT_MAX_SAMPLES,
         deadline_budget_ms: float | None = None,
+        fusion_latency_budget_ms: float | None = None,
     ) -> None:
         if max_samples < 1:
             msg = f"max_samples must be >= 1, got {max_samples}"
@@ -75,6 +79,10 @@ class LatencyProfiler:
         self._deadline_stage = "decode_total"
         self._deadline_budget_ms: float | None = None
         self.set_deadline_budget(deadline_budget_ms)
+        if fusion_latency_budget_ms is None:
+            self._fusion_latency_budget_ms = float(FUSION_LATENCY_BUDGET_MS)
+        else:
+            self._fusion_latency_budget_ms = float(fusion_latency_budget_ms)
         self._deadline_misses = 0
         self._deadline_total = 0
         self._degradation_current_state = "NORMAL"
@@ -112,6 +120,45 @@ class LatencyProfiler:
     def record_acquisition(self, duration_ms: float) -> None:
         """Record acquisition time; outside the decode deadline budget."""
         self.record("acquisition_ms", duration_ms)
+
+    def record_fusion_latency(self, latency_ms: float) -> None:
+        """Record one ``MultimodalFusionEngine.fuse()`` duration (ms)."""
+        self.record(FUSION_OVERHEAD_STAGE, latency_ms)
+
+    @property
+    def fusion_latency_budget_ms(self) -> float:
+        return float(self._fusion_latency_budget_ms)
+
+    @property
+    def fusion_overhead_budget_exceeded(self) -> bool:
+        summary = self.summary(FUSION_OVERHEAD_STAGE)
+        if summary is None or summary.count <= 0:
+            return False
+        return bool(
+            summary.mean_ms > self._fusion_latency_budget_ms
+            or summary.p95_ms > self._fusion_latency_budget_ms
+        )
+
+    @property
+    def fusion_overhead_alert(self) -> bool:
+        return self.fusion_overhead_budget_exceeded
+
+    def fusion_overhead_exceeds_budget(self) -> bool:
+        return self.fusion_overhead_budget_exceeded
+
+    def fusion_overhead_summary(self) -> dict[str, Any] | None:
+        summary = self.summary(FUSION_OVERHEAD_STAGE)
+        if summary is None or summary.count <= 0:
+            return None
+        return {
+            "fusion_overhead_count": int(summary.count),
+            "fusion_overhead_mean_ms": float(summary.mean_ms),
+            "fusion_overhead_p50_ms": float(summary.p50_ms),
+            "fusion_overhead_p95_ms": float(summary.p95_ms),
+            "fusion_overhead_max_ms": float(summary.max_ms),
+            "fusion_overhead_budget_ms": float(self._fusion_latency_budget_ms),
+            "fusion_overhead_budget_exceeded": bool(self.fusion_overhead_budget_exceeded),
+        }
 
     @property
     def deadline_misses(self) -> int:
@@ -196,6 +243,24 @@ class LatencyProfiler:
             summary = self.summary(stage)
             if summary is not None:
                 result[stage] = summary.to_dict()
+        if FUSION_OVERHEAD_STAGE in result:
+            fusion_summary = self.summary(FUSION_OVERHEAD_STAGE)
+            if fusion_summary is not None:
+                result[FUSION_OVERHEAD_STAGE].update(
+                    {
+                        "fusion_overhead_count": int(fusion_summary.count),
+                        "fusion_overhead_mean_ms": round(fusion_summary.mean_ms, 3),
+                        "fusion_overhead_p50_ms": round(fusion_summary.p50_ms, 3),
+                        "fusion_overhead_p95_ms": round(fusion_summary.p95_ms, 3),
+                        "fusion_overhead_max_ms": round(fusion_summary.max_ms, 3),
+                        "fusion_overhead_budget_ms": round(
+                            self._fusion_latency_budget_ms, 3
+                        ),
+                        "fusion_overhead_budget_exceeded": bool(
+                            self.fusion_overhead_budget_exceeded
+                        ),
+                    }
+                )
         return result
 
     def reset(self) -> None:

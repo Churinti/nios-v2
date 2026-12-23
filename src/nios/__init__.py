@@ -48,8 +48,11 @@ from nios.bridge import (
 from nios.bus import CognitiveBus
 from nios.calibration import (
     GuidedCalibrationProtocol,
+    apply_calibration_offset,
     calibrate_from_protocol,
+    compute_readiness_offset,
     load_subject_profile,
+    record_fusion_calibration_offset,
     save_subject_profile,
 )
 from nios.channel_diagnostics import (
@@ -57,6 +60,7 @@ from nios.channel_diagnostics import (
     DIAGNOSTIC_SCHEMA,
     DIAGNOSTIC_WARNING,
     compute_channel_band_diagnostic,
+    compute_motor_readiness,
     unavailable_diagnostic,
 )
 from nios.chaos_benchmark import (
@@ -175,7 +179,12 @@ from nios.neural_api import (
     NeuralAPI,
     StimulationConfirmation,
 )
-from nios.profiling import LatencyProfiler, LatencySummary
+from nios.profiling import (
+    FUSION_LATENCY_BUDGET_MS,
+    FUSION_OVERHEAD_STAGE,
+    LatencyProfiler,
+    LatencySummary,
+)
 from nios.protocols import (
     NeurofeedbackProtocol,
     ProtocolEngine,
@@ -218,6 +227,8 @@ __all__ = [
     "DIAGNOSTIC_WARNING",
     "EXPLANATION_METHOD",
     "EXPLANATION_SCHEMA",
+    "FUSION_LATENCY_BUDGET_MS",
+    "FUSION_OVERHEAD_STAGE",
     "HEADSET_PROFILES",
     "MOTOR_CANONICAL_CHANNELS",
     "PRESET_RULES",
@@ -338,6 +349,7 @@ __all__ = [
     "TrajectoryEvent",
     "TrajectoryKind",
     "__version__",
+    "apply_calibration_offset",
     "apply_temperature",
     "assess_channel_quality",
     "assess_motor_coverage",
@@ -345,6 +357,8 @@ __all__ = [
     "build_default_registry",
     "calibrate_from_protocol",
     "compute_channel_band_diagnostic",
+    "compute_motor_readiness",
+    "compute_readiness_offset",
     "create_driver",
     "evaluate_calibrator",
     "expected_calibration_error",
@@ -366,6 +380,7 @@ __all__ = [
     "load_subject_profile",
     "make_explanation",
     "notch_filter",
+    "record_fusion_calibration_offset",
     "reliability_curve",
     "replay_through_api",
     "resample_signal",
