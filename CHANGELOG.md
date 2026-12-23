@@ -12,6 +12,29 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [2.20.0] — 2026-12-22
+
+### Adicionado — Frente 14 (Benchmark Ergonômico de Fitts)
+- `src/nios/fitts_benchmark.py`: `FittsBenchmark` com formulação de Shannon (ISO 9241-9), cálculo de TP, TP_e, W_e, eficiência de trajetória, mapeamento cardinal 4-class e CLI `nios benchmark fitts`.
+- 37 testes em `tests/test_fitts_benchmark.py`.
+- Contrato: `docs/specs/FITTS_BENCHMARK_CONTRACT_v2.md`.
+
+### Adicionado — Frente 15 (Governança e Rejeição Fisiológica de Artefatos)
+- `src/nios/artifact_governance.py`: `assess_artifact_contamination` para EOG, EMG, flatline e saturação, fallback `FC3/FC4` com sensibilidade reduzida, banda adaptativa para `fs < 250 Hz`.
+- Integração fail-closed na `NeuralAPI` (`gate = "artifact_rejection"`), parada da adaptação de `W_ref` e isolamento dos contadores de degradação `K_1`/`K_2`.
+- 13 testes em `tests/test_artifact_governance.py`.
+- Contrato: `docs/specs/ARTIFACT_GOVERNANCE_CONTRACT_v2.md`.
+
+### Adicionado — Frente 16 (Sincronizador Automático do Whitepaper)
+- `scripts/sync_whitepaper_tables.py`: ferramenta determinística de sincronização/verificação (`--check`, `--sync`, `--write`) para `docs/WHITEPAPER.md`.
+- Marcadores para validação pareada, chaos benchmark, agentic benchmark e quality baseline.
+- `scripts/quality_gate.py`: etapa fail-closed `sync_whitepaper_tables.py --check`.
+- 4 testes em `tests/test_sync_whitepaper.py`.
+
+### Alterado
+- Versão do projeto: `2.20.0`.
+- Badges de testes atualizados para 1232 coletados/aprovados.
+
 ## [2.19.0] — 2026-12-22
 
 ### Adicionado — Frente A (derivação descritiva de motor_readiness)

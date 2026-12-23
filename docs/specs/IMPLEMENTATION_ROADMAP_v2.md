@@ -278,3 +278,10 @@ Plano em `docs/specs/V2_19_PLAN.md`. Contratos: `docs/specs/MOTOR_READINESS_CONT
 - [x] Frente B — calibração personalizada de offset de prontidão (22 testes).
 - [x] Frente C — profiler de overhead de fusão e guia do operador (9 testes, p95 <= 2.0 ms).
 - [ ] Release v2.19.0 (tag/push/publicação) — pendente de autorização explícita.
+
+## v2.20.0 — Ergonomic Throughput, Fitts' Law & Artifact Governance (concluída localmente)
+
+- [x] Frente 14 — Benchmark Ergonômico de Fitts (37 testes).
+- [x] Frente 15 — Governança e Rejeição Fisiológica de Artefatos (13 testes).
+- [x] Frente 16 — Sincronizador Automático de Tabelas do Whitepaper (4 testes).
+- [ ] Release v2.20.0 (tag/push/publicação) — pendente de autorização explícita.
