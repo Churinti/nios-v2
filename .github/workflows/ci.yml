@@ -36,5 +36,9 @@ jobs:
           PYTHONPATH=src python scripts/run_chaos_benchmark.py
           PYTHONPATH=src python scripts/run_chaos_benchmark.py --check
 
+      - name: Run example scripts
+        run: |
+          for f in examples/*.py; do PYTHONPATH=src python "$f"; done
+
       - name: Run quality gate
         run: PYTHONPATH=src python scripts/quality_gate.py
