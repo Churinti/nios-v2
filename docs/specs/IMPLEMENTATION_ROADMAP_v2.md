@@ -308,4 +308,14 @@ Contrato em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md`; plano em `docs/specs/V
 - [x] `tests/test_property_stream.py`: S1–S5 (stream corrompido, janela, `DegradationController`).
 - [x] `tests/test_property_fusion.py`: G0, F1, F3, F4, F5, F6/F8 e F7.
 - [x] Correções: `_clip` trata `NaN` como 0.0; timestamp não finito vira lacuna `timestamp_invalid`; `samples_lost` limitado por `MAX_GAP_SAMPLES = 10_000_000`.
-- [ ] Release v2.23.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.23.0 (tag/push/publicação) — concluída.
+
+## v2.24.0 — Pipeline Câmera-Ready do Whitepaper (LaTeX e Figuras Vetoriais) (implementado — release pendente)
+
+Contrato em `docs/specs/PAPER_BUILD_CONTRACT_v2.md`.
+
+- [x] `scripts/build_paper.py` (biblioteca padrão): `.tex` determinístico, manifesto `nios-paper-figures` v1 (14 figuras geradas + 5 pendentes) e falha fail-closed.
+- [x] `scripts/build_paper_figures.py`: 14 figuras vetoriais PDF a partir de `reports/*.json` com `SOURCE_DATE_EPOCH=0`.
+- [x] `tests/test_paper_build.py` (8 testes) e checks `--check-sync`/`--determinism-check` no gate.
+- [x] `matplotlib` movido do extra `dev` para `science`.
+- [ ] Release v2.24.0 (tag/push/publicação) — pendente de autorização explícita.

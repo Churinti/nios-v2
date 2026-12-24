@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Proposto — aguardando aprovação; sem implementação |
+| **Status** | Aprovado — Fase GREEN concluída; release v2.24.0 pendente de autorização explícita |
 | **Data** | 2026-12-24 |
 | **Versão alvo** | v2.24.0 |
-| **Versão atual** | 2.23.0 |
+| **Versão atual** | 2.24.0 |
 | **Relacionados** | `docs/WHITEPAPER.md`, `scripts/sync_whitepaper_tables.py`, `PROPERTY_TESTING_CONTRACT_v2.md`, `FITTS_BENCHMARK_CONTRACT_v2.md`, `CALIBRATION_CONFIDENCE_CONTRACT_v2.md`, `HARDWARE_PROFILES_MAPPING_CONTRACT_v2.md` |
 
 ## 1. Objetivo e princípios
@@ -295,19 +295,19 @@ o manifesto ainda não existem; os testes 1–7 não dependem de `matplotlib`.
 
 ## 9. Critérios de aceite
 
-- [ ] Contrato aprovado; terminologia corrigida em CHANGELOG, release notes
+- [x] Contrato aprovado; terminologia corrigida em CHANGELOG, release notes
       e whitepaper (seção 2).
-- [ ] `matplotlib` em `science`; nenhuma dependência nova de runtime.
-- [ ] `build_paper.py` em Python padrão gera manifesto e `.tex`
+- [x] `matplotlib` em `science`; nenhuma dependência nova de runtime.
+- [x] `build_paper.py` em Python padrão gera manifesto e `.tex`
       determinísticos byte a byte.
-- [ ] Figuras geradas saem de `reports/*.json` com hash e proveniência;
+- [x] Figuras geradas saem de `reports/*.json` com hash e proveniência;
       figuras sem dado ficam `pending`, sem ilustração.
-- [ ] Relatório obrigatório ausente ou whitepaper divergente → falha
+- [x] Relatório obrigatório ausente ou whitepaper divergente → falha
       explícita; nenhum `.tex` parcial.
-- [ ] Template IEEEtran fora do repositório; compilação de PDF fora do CI.
-- [ ] Testes 1–7 verdes sem `matplotlib`; teste 8 verde (ou pulado) e verde
+- [x] Template IEEEtran fora do repositório; compilação de PDF fora do CI.
+- [x] Testes 1–7 verdes sem `matplotlib`; teste 8 verde (ou pulado) e verde
       em ambiente `.[science]`.
-- [ ] Gate continua verde (`result: ok`) e `sync_whitepaper_tables.py --check`
+- [x] Gate continua verde (`result: ok`) e `sync_whitepaper_tables.py --check`
       permanece no gate.
 - [ ] Release v2.24.0 só com autorização explícita.
 

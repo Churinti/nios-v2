@@ -12,6 +12,26 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [2.24.0] — 2026-12-24
+
+### Adicionado — Pipeline Câmera-Ready do Whitepaper (LaTeX e Figuras Vetoriais)
+- `scripts/build_paper.py` (só biblioteca padrão): converte `docs/WHITEPAPER.md` em `.tex` com `\documentclass[conference]{IEEEtran}` (template fora do repositório), gera o manifesto canônico `nios-paper-figures` v1 (14 figuras geradas + 5 pendentes) com SHA-256 das fontes e do whitepaper, `config_hash` e `commit` (ou `"not_recorded"`), e expõe `--all`, `--tex`, `--figures-manifest`, `--check-sync` e `--determinism-check`; falha sem `.tex` parcial se relatório obrigatório faltar/estiver corrompido ou se o whitepaper divergir dos relatórios; escrita atômica e serialização determinística (`sort_keys=True`, `indent=2`, LF, UTF-8 sem BOM).
+- `scripts/build_paper_figures.py`: renderiza 14 figuras vetoriais em PDF a partir de `reports/*.json`, com `SOURCE_DATE_EPOCH=0` e metadados PDF fixos, e atualiza os hashes no manifesto.
+- `tests/test_paper_build.py` (8 testes): determinismo do `.tex`/manifesto, schema, hashes e proveniência, fail-closed para relatório ausente/corrompido e whitepaper divergente, pendências só como comentário, isolamento sem `matplotlib` (testes 1–6 em subprocesso) e renderização vetorial determinística.
+- `docs/specs/PAPER_BUILD_CONTRACT_v2.md`; `docs/WHITEPAPER.md` recebe 19 marcadores `<!-- NIOS-FIGURE:id -->` (14 geradas + 5 pendentes).
+- `scripts/quality_gate.py`: acrescenta `build_paper.py --check-sync` e `--determinism-check` após `sync_whitepaper_tables.py --check`.
+
+### Alterado
+- `matplotlib` movido do extra `dev` para o extra `science`.
+- Versão do projeto: `2.24.0`; badges e contagem atualizados para 1269 testes coletados/aprovados.
+
+### Pendências de dados (declaradas, sem ilustração)
+- `fig-calibration-reliability`, `fig-risk-coverage`, `fig-roc-detection`, `fig-fitts-throughput` e `fig-topomap` saem como `pending` no manifesto e só como comentário no `.tex`, até existirem relatórios correspondentes em `reports/`.
+
+### Verificação
+- 1269 testes coletados/aprovados; gate `result: ok` (cobertura >= 93%, ruff e mypy limpos).
+- Compilação real do PDF com `pdflatex`/IEEEtran não faz parte do gate nem do CI (opcional e local).
+
 ## [2.23.0] — 2026-12-24
 
 ### Adicionado — Property-Based Testing & Fuzzing Generativo

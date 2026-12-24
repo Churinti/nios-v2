@@ -180,4 +180,14 @@ Fora de escopo: hardware físico, micro-containers, rodada científica cara, "te
 - [x] Fuzzer de fusão: domínio e confiança finita, F1, F3–F8 (G0, F1, F4, F5, F6/F8, F7, F3).
 - [x] Correções mínimas: `_clip` trata `NaN` como 0.0; timestamp não finito vira lacuna `timestamp_invalid` com `samples_lost` limitado (`MAX_GAP_SAMPLES`).
 - [x] CHANGELOG, ROADMAP, `IMPLEMENTATION_ROADMAP_v2.md` e contagem (1261 testes) atualizados.
-- [ ] Release v2.23.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.23.0 (tag/push/publicação) — concluída.
+
+## v2.24.0 — Pipeline Câmera-Ready do Whitepaper (LaTeX e Figuras Vetoriais) (implementado — release pendente)
+
+- [x] Contrato em `docs/specs/PAPER_BUILD_CONTRACT_v2.md`.
+- [x] `scripts/build_paper.py` (biblioteca padrão): `.tex` determinístico, manifesto `nios-paper-figures` v1 (14 figuras geradas + 5 pendentes) e falha fail-closed.
+- [x] `scripts/build_paper_figures.py`: 14 figuras vetoriais PDF a partir de `reports/*.json` com `SOURCE_DATE_EPOCH=0`.
+- [x] `tests/test_paper_build.py` (8 testes) e checks `--check-sync`/`--determinism-check` no gate.
+- [x] `matplotlib` movido do extra `dev` para `science`.
+- [x] CHANGELOG, ROADMAP, `IMPLEMENTATION_ROADMAP_v2.md` e contagem (1269 testes) atualizados.
+- [ ] Release v2.24.0 (tag/push/publicação) — pendente de autorização explícita.
