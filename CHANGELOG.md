@@ -15,9 +15,9 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [2.23.0] — 2026-12-24
 
 ### Adicionado — Property-Based Testing & Fuzzing Generativo
-- `tests/test_property_agentic.py` (5 testes, 60 exemplos cada): planos agênticos aleatórios (DAGs, ciclos, ids duplicados, dependências inválidas, timeouts especiais, payloads malformados, tier 4 falsificado) provam que `validate_plan` e `AgenticCore.submit` são totais e fail-closed; o parser externo (`ExternalAgentAdapter`) nunca levanta exceção não tratada e rejeita payloads inválidos (A1–A5).
-- `tests/test_property_stream.py` (2 testes, 60 exemplos cada): chunks fora de ordem, resets de sequência, silêncio, erros de leitura, timestamps não finitos/saltos gigantescos e `NaN`/`±Inf` nas amostras provam que o stream só falha por `TimeoutError`/`StreamFailedError`, mantém contadores e buffer sãos, nunca costura lacuna e preserva I3/I4/I5 no `DegradationController` (S1–S5).
-- `tests/test_property_fusion.py` (7 testes, 50 exemplos cada): entradas arbitrárias (incluindo `NaN`/`±Inf` e valores fora de faixa) provam domínio fechado, confiança finita em [0, 1], F1 (veto), F3 (tier 4 inatingível), F4 (conflito → abstenção), F5 (degradação segura), F6/F8 (auditoria e consentimento registrado) e F7 (determinismo).
+- `tests/test_property_agentic.py` (5 testes, 60 exemplos cada, `derandomize=True`): planos agênticos aleatórios (DAGs, ciclos, ids duplicados, dependências inválidas, timeouts especiais, payloads malformados, tier 4 falsificado) verificam por amostragem generativa que `validate_plan` e `AgenticCore.submit` são totais e fail-closed; o parser externo (`ExternalAgentAdapter`) nunca levanta exceção não tratada e rejeita payloads inválidos (A1–A5).
+- `tests/test_property_stream.py` (2 testes, 60 exemplos cada, `derandomize=True`): chunks fora de ordem, resets de sequência, silêncio, erros de leitura, timestamps não finitos/saltos gigantescos e `NaN`/`±Inf` nas amostras verificam por amostragem generativa que o stream só falha por `TimeoutError`/`StreamFailedError`, mantém contadores e buffer sãos, nunca costura lacuna e preserva I3/I4/I5 no `DegradationController` (S1–S5).
+- `tests/test_property_fusion.py` (7 testes, 50 exemplos cada, `derandomize=True`): entradas arbitrárias (incluindo `NaN`/`±Inf` e valores fora de faixa) verificam por amostragem generativa domínio fechado, confiança finita em [0, 1], F1 (veto), F3 (tier 4 inatingível), F4 (conflito → abstenção), F5 (degradação segura), F6/F8 (auditoria e consentimento registrado) e F7 (determinismo).
 - Contrato em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md` e plano em `docs/specs/V2_23_PLAN.md`; `hypothesis>=6.100.0,<7.0.0` no extra `dev` (sem dependência nova de runtime).
 
 ### Corrigido
@@ -30,6 +30,8 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Verificação
 - 1261 testes coletados/aprovados; gate `result: ok` (cobertura >= 93%, ruff e mypy limpos).
+- Escopo da evidência: verificação por amostragem generativa (property-based testing) com 60, 60 e 50 exemplos por teste, não prova formal nem exaustiva. Os oráculos valem para o espaço de entrada declarado nas estratégias.
+- Imagens Docker: o workflow `.github/workflows/docker.yml` publica apenas `ghcr.io/churinti/nios-v2:edge` e `:latest` no push para `main`; não publica tag versionada `2.23.0`.
 
 ## [2.22.0] — 2026-12-22
 

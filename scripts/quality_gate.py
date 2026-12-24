@@ -156,6 +156,18 @@ def main(argv: list[str] | None = None) -> int:
             extra_env={"PYTHONPATH": str(ROOT / "src")},
         )
     )
+    commands.append(
+        _run_command(
+            [sys.executable, "scripts/build_paper.py", "--check-sync"],
+            extra_env={"PYTHONPATH": str(ROOT / "src")},
+        )
+    )
+    commands.append(
+        _run_command(
+            [sys.executable, "scripts/build_paper.py", "--determinism-check"],
+            extra_env={"PYTHONPATH": str(ROOT / "src")},
+        )
+    )
     if not args.skip_tests:
         commands.append(
             _run_command(

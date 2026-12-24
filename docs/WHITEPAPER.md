@@ -191,11 +191,15 @@ empírica: EA **por sujeito** (whitener individual) supera EA global. Em
 `_decode_with_calibrated`, EA é aplicada após o buffer de 256 amostras; EMA
 incremental (α=0,1) atualiza a referência online.
 
+<!-- NIOS-FIGURE:fig-ea-validation -->
+
 ### 3.4 Few-shot (geodesic blending)
 
 `calibrate_trials(trials, labels)` calcula centróides riemannianos por classe e
 a referência EA. Blending geodésico: α = k/(k+10) mistura fonte (prior) e
 alvo. Split estratificado e determinístico: k=20 → 5/classe, k=40 → 10/classe.
+
+<!-- NIOS-FIGURE:fig-kcurve -->
 
 ### 3.5 Seleção de canais (Lee2019)
 
@@ -204,11 +208,17 @@ seleção (1–10), avaliado cegamente nos sujeitos de avaliação (11–20). 62
 canais candidatos, alvo 7 canais. Máscara de canais sensorimotores aplicada
 para evitar perseguição de EOG/alpha espúrio.
 
+<!-- NIOS-FIGURE:fig-channel-selection -->
+
+<!-- NIOS-FIGURE:fig-topomap -->
+
 ### 3.6 Blended few-shot (Lee2019 → Lee2019)
 
 Fonte: 10 sujeitos Lee2019 (sessão 1, branqueados individualmente, LOSO).
 Alvo: calibração dos outros 10 (sessão 1, k trials). Avaliação cega na
 sessão 2. k ∈ {0, 10, 20, 40}, kappa_blend=10.
+
+<!-- NIOS-FIGURE:fig-blended-lee2019 -->
 
 ### 3.7 Language SLM v2
 
@@ -228,7 +238,21 @@ sessão 2. k ∈ {0, 10, 20, 40}, kappa_blend=10.
 - Meta-escalonador: score multi-objetivo com caps de custo/energia.
 - Handshake 2FA: token de uso único com TTL para estimulação.
 
+### 3.9 Verificação por amostragem generativa (v2.23)
+
+A suíte de propriedades usa `hypothesis` com orçamento fixo por teste: 60
+exemplos nos fuzzers agêntico e de stream (5 e 2 testes) e 50 exemplos no fuzzer
+de fusão (7 testes), com `derandomize=True`. Isso é **verificação por
+amostragem generativa** (*property-based testing*), não prova formal nem
+verificação exaustiva: um oráculo aprovado é evidência empírica para o espaço
+de entrada declarado nas estratégias, e um exemplo reprovado é um bug. As
+propriedades e o escopo estão em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md`.
+
 ---
+
+<!-- NIOS-FIGURE:fig-agentic -->
+
+<!-- NIOS-FIGURE:fig-chaos -->
 
 ## 4. Resultados
 
@@ -286,6 +310,10 @@ A divergência de 2,01 pp vem de ~21/288 épocas de fronteira (confiança ~0,50)
 sensíveis ao erro numérico da aproximação de Chebyshev (300 termos) do
 logaritmo matricial.
 
+<!-- NIOS-FIGURE:fig-onnx-loso -->
+
+<!-- NIOS-FIGURE:fig-onnx-global -->
+
 ### 4.6 EA cross-session (BNCI2014_001)
 
 Calibração da referência em `0train` (20 s), teste em `1test` (5 sujeitos,
@@ -300,6 +328,10 @@ Calibração da referência em `0train` (20 s), teste em `1test` (5 sujeitos,
 
 Pior kappa cross: 0,111 (sessão) / -0,125 (blocos).
 
+<!-- NIOS-FIGURE:fig-ea-cross-session-bnci -->
+
+<!-- NIOS-FIGURE:fig-online-adaptation -->
+
 ### 4.7 EA cross-day (Lee2019_MI)
 
 Sessões 1→2 (dias diferentes), 20 sujeitos, 100 épocas de teste/sujeito,
@@ -313,6 +345,8 @@ reamostrado a 250 Hz:
 
 Pior kappa cross: 0,000 (sujeito 2).
 
+<!-- NIOS-FIGURE:fig-ea-cross-day-lee2019 -->
+
 ### 4.8 Janela de inferência (BNCI, sujeitos 1–5, 20 s de EA)
 
 | Janela | Acurácia | Kappa |
@@ -321,6 +355,8 @@ Pior kappa cross: 0,000 (sujeito 2).
 | 2 s | 0,619 | 0,239 |
 | 3 s | 0,675 | 0,350 |
 | 4,004 s (treinada) | **0,689** | **0,378** |
+
+<!-- NIOS-FIGURE:fig-window-length -->
 
 ### 4.9 Paradoxo do ITR multiclasse (BNCI2014_001)
 
@@ -333,6 +369,14 @@ Pior kappa cross: 0,000 (sujeito 2).
 O modelo 4-classes com acurácia menor (0,483) entrega +39,5% mais bits por
 minuto (5,44) que o binário (0,709, 3,9). A decisão é tomada em janela de
 2 s. Relatório: `reports/multiclass_bnci.json`.
+
+<!-- NIOS-FIGURE:fig-multiclass-itr -->
+
+<!-- NIOS-FIGURE:fig-calibration-reliability -->
+
+<!-- NIOS-FIGURE:fig-risk-coverage -->
+
+<!-- NIOS-FIGURE:fig-roc-detection -->
 
 ### 4.10 Seleção de canais (Lee2019, 20 sujeitos)
 
@@ -382,6 +426,10 @@ se sustenta: κ permanece ~0,20 para todos os k, com dispersão extrema
 | Handshake 2FA | `test_neural_api.py` |
 
 ---
+
+<!-- NIOS-FIGURE:fig-paired-validation -->
+
+<!-- NIOS-FIGURE:fig-fitts-throughput -->
 
 ## 5. Discussão
 
