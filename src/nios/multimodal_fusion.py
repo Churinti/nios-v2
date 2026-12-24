@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -41,6 +42,9 @@ COMPATIBILITY: dict[str, str | None] = {
 
 
 def _clip(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
+    """Limita ao intervalo; NaN vira o piso (fail-closed, confiança finita)."""
+    if math.isnan(value):
+        return lo
     if value < lo:
         return lo
     if value > hi:
