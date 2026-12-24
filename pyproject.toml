@@ -40,6 +40,7 @@ dependencies = [
 dev = [
     "pytest>=8.0.0",
     "pytest-cov>=5.0.0",
+    "hypothesis>=6.100.0,<7.0.0",
     "ruff>=0.5.0,<0.16.0",
     "mypy>=1.10.0,<2.4.0",
     # Dependencias usadas por testes e pelo dashboard de pesquisa.
@@ -151,6 +152,10 @@ ignore = ["S101", "S311"]
 # Wrapper do stream resiliente: leitura/reconexão tem ramos explícitos e estado.
 "src/nios/drivers/resilient.py" = ["PLR0912", "PLR0915", "PLR0913"]
 "src/nios/cli.py" = ["PLR2004"]
+# Property-based testing (v2.23): limiares, N e estratégias explícitos nos testes.
+"tests/test_property_agentic.py" = ["PLR2004", "E501", "PLR0915", "PLR0913", "PLC0415", "ARG001"]
+"tests/test_property_stream.py" = ["PLR2004", "E501", "PLR0915", "PLR0913", "PLC0415", "ARG001"]
+"tests/test_property_fusion.py" = ["PLR2004", "E501", "PLR0915", "PLR0913", "PLC0415", "ARG001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nios"]
