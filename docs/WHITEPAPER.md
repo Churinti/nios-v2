@@ -164,6 +164,25 @@ via skl2onnx (input string, Tfidf interno, zipmap=False), com metadata JSON
 separado (threshold calibrado 0,234). Acurácia de validação: 0,9362; paridade
 ONNX/sklearn: 1,0 (adversariais).
 
+### 2.7 Enquadramento regulatório e de segurança (SaMD)
+
+O NIOS foi concebido sob princípios de engenharia de software biomédico
+alinhados aos requisitos de ciclo de vida de SaMD (*Software as a Medical
+Device*), adotando uma arquitetura de segregação estrita correspondente à
+Classe B da norma IEC 62304:2006/AMD 1:2015 e uma esteira automatizada de
+rastreabilidade bidirecional de riscos orientada pela ISO 14971:2019.
+O módulo `src/nios/compliance.py` organiza a matriz de requisitos e a
+rastreabilidade das invariantes I1-I6 e F1-F9 a testes e módulos; ele gera
+artefatos de DHF (*Design History File*), sem emitir juízo de certificação.
+
+Ressalta-se que o presente trabalho descreve uma plataforma de pesquisa de
+código aberto com controles de engenharia pré-regulatórios. A conformidade
+regulatória formal, a auditoria de DHF e uma eventual submissão (por exemplo,
+FDA 510(k)/PMA ou Marcação CE MDR) dependem do dispositivo médico específico
+no qual o núcleo for integrado e do escopo de uso clínico pretendido
+(*Intended Use*). Nenhuma alegação deste whitepaper constitui certificação,
+clearance ou aprovação regulatória prévia.
+
 ---
 
 ## 3. Metodologia
@@ -242,11 +261,14 @@ sessão 2. k ∈ {0, 10, 20, 40}, kappa_blend=10.
 
 A suíte de propriedades usa `hypothesis` com orçamento fixo por teste: 60
 exemplos nos fuzzers agêntico e de stream (5 e 2 testes) e 50 exemplos no fuzzer
-de fusão (7 testes), com `derandomize=True`. Isso é **verificação por
-amostragem generativa** (*property-based testing*), não prova formal nem
-verificação exaustiva: um oráculo aprovado é evidência empírica para o espaço
-de entrada declarado nas estratégias, e um exemplo reprovado é um bug. As
-propriedades e o escopo estão em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md`.
+de fusão (7 testes), com `derandomize=True`. Isso soma 770 exemplos gerados
+por execução (5×60 + 2×60 + 7×50). O Chaos Benchmark complementa essa
+verificação com 22 cenários de falhas injetadas em ambiente simulado. Isso é
+**verificação por amostragem generativa** (*property-based testing*), não prova
+formal, verificação exaustiva ou verificação estática de equivalência de
+modelos: um oráculo aprovado é evidência empírica para o espaço de entrada
+declarado nas estratégias, e um exemplo reprovado é um bug. As propriedades e
+o escopo estão em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md`.
 
 ---
 
@@ -344,6 +366,23 @@ reamostrado a 250 Hz:
 | EA ideal (mesma sessão) | 0,625 | 0,250 |
 
 Pior kappa cross: 0,000 (sujeito 2).
+
+Transparência do baseline: na avaliação inter-sessão sem calibração prévia no
+dia de teste (*zero-shot transfer*, Lee2019, N=20), o pipeline não alinhado de
+referência colapsa integralmente ao nível de chance (acurácia=0,500 e
+κ=0,000 nos 20 sujeitos). Isso reflete a não-estacionariedade severa da
+covariância entre dias distintos, não um classificador alternativo otimizado.
+A aplicação da Euclidean Alignment recupera a separabilidade estatística entre
+classes: acurácia média 0,601 (desvio amostral 0,089) e κ=0,202 (desvio
+amostral 0,179); a condição ideal na mesma sessão atinge 0,625 e κ=0,250.
+No teste pareado de Wilcoxon (N=20; 15 diferenças positivas, 5 empates, 0
+negativas; diferença mediana de κ=0,200, IC 95% [0,080; 0,260]), o valor é
+p=0,000639 (estatística W=0,0 no relatório), p ajustado por Holm=0,002554 e
+rank-biserial=1,000, com `status: ok` em
+`reports/paired_validation_lee2019_cross_session_ea.json`. O ganho pareado
+decorre da restauração da capacidade discriminativa frente a um baseline
+estático em colapso, e não de superioridade sobre classificadores adaptativos
+alternativos.
 
 <!-- NIOS-FIGURE:fig-ea-cross-day-lee2019 -->
 
@@ -522,6 +561,16 @@ pessoa viva permanecem pendentes (V3).
 - Uso fechado em pessoa viva não validado.
 - Sandbox não é barreira absoluta contra código hostil (container/seccomp para
   não confiável).
+- Cinco figuras do paper permanecem pendentes por ausência de dado canônico em
+  `reports/`: confiabilidade/ECE/Brier e cobertura-risco (sem relatório de
+  calibração), ROC/detecção (sem scores por trial), throughput de Fitts (sem
+  `reports/fitts_benchmark.json`) e topomap (sem valor por canal). O manifesto
+  de figuras registra essas pendências; nenhum valor foi inventado.
+- Os benchmarks agêntico e de chaos avaliam comportamentos em ambiente
+  simulado, com 13 e 22 cenários; são evidência empírica de engenharia, não
+  validação clínica nem prova formal de segurança.
+- Os relatórios científicos não registram `config_hash` nem `commit`; no
+  manifesto de figuras esses campos constam como `not_recorded`.
 
 ---
 
