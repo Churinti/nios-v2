@@ -319,4 +319,13 @@ Contrato em `docs/specs/PAPER_BUILD_CONTRACT_v2.md`.
 - [x] `tests/test_paper_build.py` (8 testes) e checks `--check-sync`/`--determinism-check` no gate.
 - [x] `matplotlib` movido do extra `dev` para `science`.
 - [x] Correção pós-release: `reports/cross_session_lee2019.json` restaurado para N=20 (commit `b949028`) e relatórios pareados restaurados de `82e7f02`; guarda fail-closed e workflows sem escrita em `reports/`.
-- [ ] Release v2.24.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.24.0 (tag/push/publicação) — concluída.
+
+## v2.25.0 — Integridade Científica, Relatórios Canônicos e Refinamento do Whitepaper (implementado — release pendente)
+
+- [x] Lee2019 canônico N=20 restaurado e CI blindado contra escrita em `reports/` (token `contents: read`, `$RUNNER_TEMP`, guarda fail-closed exit 2).
+- [x] `scripts/run_calibration_benchmark.py` e `reports/calibration_benchmark.json` (BNCI2014_001, 5 sujeitos, 720 trials; ECE 0,0916 → 0,0559, Brier 0,2076 → 0,1995).
+- [x] `reports/fitts_benchmark.json` (9 condições, TPe 2,069 bits/s) e renderizadores vetoriais no `build_paper_figures.py`.
+- [x] Manifesto com 17 geradas + 2 pendentes (`fig-roc-detection`, `fig-topomap`) e `tests/test_paper_build.py` atualizado.
+- [x] Whitepaper refinado (baseline chance-level, SaMD pré-regulatório, 770 exemplos de amostragem generativa).
+- [ ] Release v2.25.0 (tag/push/publicação) — pendente de autorização explícita.

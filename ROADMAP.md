@@ -191,4 +191,13 @@ Fora de escopo: hardware físico, micro-containers, rodada científica cara, "te
 - [x] `matplotlib` movido do extra `dev` para `science`.
 - [x] CHANGELOG, ROADMAP, `IMPLEMENTATION_ROADMAP_v2.md` e contagem (1269 testes) atualizados.
 - [x] Correção pós-release: `reports/cross_session_lee2019.json` restaurado para N=20 (commit `b949028`) e relatórios pareados restaurados de `82e7f02`; guarda fail-closed e workflows sem escrita em `reports/`.
-- [ ] Release v2.24.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.24.0 (tag/push/publicação) — concluída.
+
+## v2.25.0 — Integridade Científica, Relatórios Canônicos e Refinamento do Whitepaper (implementado — release pendente)
+
+- [x] Lee2019 canônico N=20 restaurado (EA 0,601 / κ=0,202; pareado p=0,000639, Holm p=0,002554, `status: ok`) e CI blindado contra escrita em `reports/`.
+- [x] Relatórios canônicos `reports/calibration_benchmark.json` (BNCI2014_001, 5 sujeitos, 720 trials; ECE 0,0916 → 0,0559) e `reports/fitts_benchmark.json` (TPe 2,069 bits/s).
+- [x] Manifesto `nios-paper-figures` v1 com 17 figuras geradas e 2 pendências documentadas (ROC por trial e topomap).
+- [x] Whitepaper refinado: baseline ao nível de chance, enquadramento pré-regulatório SaMD e escopo empírico dos testes.
+- [x] CHANGELOG, ROADMAP, `IMPLEMENTATION_ROADMAP_v2.md` e versão 2.25.0 atualizados; 1269 testes.
+- [ ] Release v2.25.0 (tag/push/publicação) — pendente de autorização explícita.

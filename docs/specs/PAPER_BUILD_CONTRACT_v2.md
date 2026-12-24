@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |-------|-------|
-| **Status** | Aprovado — Fase GREEN concluída; release v2.24.0 pendente de autorização explícita |
+| **Status** | Aprovado — implementado; 17 figuras geradas + 2 pendentes; release v2.25.0 pendente de autorização explícita |
 | **Data** | 2026-12-24 |
-| **Versão alvo** | v2.24.0 |
-| **Versão atual** | 2.24.0 |
+| **Versão alvo** | v2.25.0 |
+| **Versão atual** | 2.25.0 |
 | **Relacionados** | `docs/WHITEPAPER.md`, `scripts/sync_whitepaper_tables.py`, `PROPERTY_TESTING_CONTRACT_v2.md`, `FITTS_BENCHMARK_CONTRACT_v2.md`, `CALIBRATION_CONFIDENCE_CONTRACT_v2.md`, `HARDWARE_PROFILES_MAPPING_CONTRACT_v2.md` |
 
 ## 1. Objetivo e princípios
@@ -315,7 +315,8 @@ o manifesto ainda não existem; os testes 1–7 não dependem de `matplotlib`.
       em ambiente `.[science]`.
 - [x] Gate continua verde (`result: ok`) e `sync_whitepaper_tables.py --check`
       permanece no gate.
-- [ ] Release v2.24.0 só com autorização explícita.
+- [x] Release v2.24.0 concluída.
+- [ ] Release v2.25.0 só com autorização explícita.
 
 ## 10. Pendências declaradas e fora de escopo
 

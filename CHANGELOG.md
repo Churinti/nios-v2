@@ -12,14 +12,38 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
-## [Não lançado]
+## [2.25.0] — 2026-12-24
 
-### Corrigido — Auditoria da regressão Lee2019 (N=20 → N=5)
+### Corrigido — Integridade Científica & Blindagem do CI (Auditoria Lee2019 N=20 → N=5)
 - `reports/cross_session_lee2019.json` restaurado do commit `b949028` (N=20; EA entre dias 0,601 / kappa 0,202; baseline 0,500 / 0,000). O workflow semanal `cross_session.yml` rodava `validate_cross_session.py --dataset lee2019` sem `--subjects`, e o padrão de 5 sujeitos sobrescreveu o relatório no commit `b881791`.
 - Relatórios pareados (`reports/paired_validation_*.json` e `paired_validation_summary.json`) restaurados de `82e7f02`, derivados do N=20 (lee2019: N=20, Wilcoxon p=0,000639, Holm p=0,002554, status `ok`); expectativas de `tests/test_paired_statistical_validation.py` e tabela sincronizada do whitepaper realinhadas.
 - `scripts/validate_cross_session.py`: padrão Lee2019 passa a ser 1–20 e gravação em `reports/` exige o conjunto canônico de sujeitos do dataset (BNCI 1–5; Lee2019 1–20); execuções rápidas com subconjunto falham com saída 2 e devem usar `--out` fora de `reports/`.
 - `.github/workflows/cross_session.yml`: permissão reduzida para `contents: read`, smoke tests gravam em `$RUNNER_TEMP`, removido o passo de commit/push e adicionada verificação que falha se `reports/` mudar.
 - `.github/workflows/ci.yml`: benchmarks agêntico e de caos gravam em `$RUNNER_TEMP`, validam o relatório canônico com `--check` e o CI falha se `reports/` mudar.
+
+### Adicionado — Relatórios Canônicos de Calibração & Fitts
+- `scripts/run_calibration_benchmark.py`: ajusta a temperatura na sessão 1 (split `validation`) e avalia congelado na sessão 2 com EA (BNCI2014_001, 5 sujeitos, 720 trials reais de teste); guarda fail-closed exige o conjunto canônico 1–5 para gravar em `reports/`.
+- `reports/calibration_benchmark.json` (`nios-calibration-report`): ECE 0,0916 → 0,0559 e Brier 0,2076 → 0,1995, com 722 pontos reais de cobertura-risco, curva de confiabilidade e proveniência (`config_hash`, `commit`, `seed`, `protocol`).
+- `reports/fitts_benchmark.json` (`nios-fitts-benchmark-report`): 9 condições, TPe = 2,069 bits/s e taxa de acerto de 1,0.
+
+### Alterado — Pipeline de Figuras do Paper
+- `scripts/build_paper.py`: `fig-calibration-reliability`, `fig-risk-coverage` e `fig-fitts-throughput` passam de `pending` para `generated`, com fonte e campos validados.
+- `scripts/build_paper_figures.py`: novos renderizadores vetoriais para confiabilidade, cobertura-risco e Fitts.
+- Manifesto `nios-paper-figures` v1 avança de 14 para 17 figuras geradas, mantendo 2 pendências documentadas (`fig-roc-detection` sem scores por trial e `fig-topomap` sem valores por canal/coordenadas).
+- `tests/test_paper_build.py` atualizado para 17 geradas + 2 pendentes, com os novos relatórios no workspace de teste.
+
+### Alterado — Refinamento do Whitepaper
+- `docs/WHITEPAPER.md` §4.7: baseline sem EA declarado como colapso ao nível de chance (acurácia 0,500, κ=0,000 nos 20 sujeitos do Lee2019); EA (0,601; κ=0,202) descrita como recuperação de separabilidade, não superioridade sobre classificadores adaptativos. Estatísticas do relatório: p=0,000639, Holm p=0,002554, rank-biserial 1,000, 15 diferenças positivas, 5 empates, 0 negativas.
+- `docs/WHITEPAPER.md` §2.7: IEC 62304 e ISO 14971 enquadrados como controles de engenharia pré-regulatórios; o texto nega certificação, clearance ou aprovação prévia.
+- `docs/WHITEPAPER.md` §3.9: escopo empírico explicitado em 770 exemplos gerados (`derandomize=True`) e 22 cenários de chaos simulados, sem alegação de prova formal.
+- `docs/WHITEPAPER.md` §7 e `docs/specs/PAPER_BUILD_CONTRACT_v2.md`: 2 figuras pendentes, escopo simulado dos benchmarks e proveniência `not_recorded` documentados.
+
+### Alterado
+- Versão do projeto: `2.25.0` em `pyproject.toml`, `nios.__version__` e READMEs.
+- Contagem de testes confirmada: 1269 coletados/aprovados.
+
+### Verificação
+- 1269 testes coletados/aprovados; gate `result: ok` (cobertura >= 93%, ruff e mypy limpos, sync do whitepaper e determinismo do paper verificados).
 
 ## [2.24.0] — 2026-12-24
 

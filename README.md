@@ -2,7 +2,7 @@
   <img src="logo.png" alt="NIOS logo — Neural Interface Operating System" width="420">
 </p>
 
-# 🧠 NIOS v2.24.0 — Neural Interface Operating System
+# 🧠 NIOS v2.25.0 — Neural Interface Operating System
 
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -69,7 +69,7 @@ hardware and live-use claims as work in progress.
 | Field | Value |
 |-------|-------|
 | **Name** | NIOS — Neural Interface Operating System |
-| **Version** | 2.24.0 |
+| **Version** | 2.25.0 |
 | **Description** | Operating system for brain–computer symbiosis, mediating communication between the human nervous system and AI modules |
 | **Problem solved** | Lack of a standardized software layer to translate neural signals into digital cognitive actions, with safety, privacy and user isolation |
 | **Target audience** | BCI researchers, neural interface developers, computational neuroscientists, cognitive AI enthusiasts |
@@ -749,7 +749,7 @@ print(f'Generated {len(signals)} channels of {len(signals[0])} samples each')
 python -m build
 
 # Production install
-pip install dist/nios-2.24.0-py3-none-any.whl
+pip install dist/nios-2.25.0-py3-none-any.whl
 ```
 
 ---
