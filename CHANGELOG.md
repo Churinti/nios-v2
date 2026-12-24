@@ -12,6 +12,22 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [2.22.0] — 2026-12-22
+
+### Adicionado — Suíte de Exemplos Interativos & DX
+- `examples/01_resilient_stream_and_artifacts.py`: simulação de stream com injeção de falhas, máquina de estados de degradação e rejeição de artefatos fisiológicos.
+- `examples/02_guided_calibration_and_confidence.py`: calibração guiada trial a trial, ajuste de covariância Riemanniana EA, curvas ECE/Brier e offset de prontidão auditável.
+- `examples/03_multimodal_fusion_and_agentic_loop.py`: fusão entre Language SLM v2 e dinâmica motora, veto biológico e curto-circuito agêntico F9.
+- `examples/04_bids_custody_and_samd_dhf.py`: exportação completa BIDS-EEG com custódia criptográfica e geração do Design History File com matriz de risco ISO 14971.
+
+### Adicionado — Regressão Automatizada de Exemplos
+- Teste parametrizado `tests/test_examples.py` executando os 4 scripts de ponta a ponta (asserção de exit 0).
+- Etapa no workflow do CI executando os exemplos antes do quality gate.
+
+### Alterado
+- Versão do projeto: `2.22.0`.
+- Badges de testes atualizados para 1247 coletados/aprovados.
+
 ## [2.21.0] — 2026-12-22
 
 ### Adicionado — Frente 17 (Conformidade Regulatória SaMD)

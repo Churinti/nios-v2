@@ -286,9 +286,15 @@ Plano em `docs/specs/V2_19_PLAN.md`. Contratos: `docs/specs/MOTOR_READINESS_CONT
 - [x] Frente 16 — Sincronizador Automático de Tabelas do Whitepaper (4 testes).
 - [x] Release v2.20.0 (tag/push/publicação) — concluída.
 
-## v2.21.0 — Avenidas Estratégicas (implementado — release pendente)
+## v2.21.0 — Avenidas Estratégicas (concluída)
 
 - [x] Frente 17 — Regulatório & Conformidade (DHF, matriz de rastreabilidade).
 - [x] Frente 18 — Portabilidade & Borda (manifesto de bundle ONNX).
 - [x] Frente 19 — Feedback de Erro & Co-Adaptação (decodificador ErrP sintético).
-- [ ] Release v2.21.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.21.0 (tag/push/publicação) — concluída.
+
+## v2.22.0 — Suíte de Exemplos Interativos & DX (implementado — release pendente)
+
+- [x] 4 scripts de exemplo end-to-end em `examples/`.
+- [x] Regressão parametrizada `tests/test_examples.py` e etapa de exemplos no CI.
+- [ ] Release v2.22.0 (tag/push/publicação) — pendente de autorização explícita.
