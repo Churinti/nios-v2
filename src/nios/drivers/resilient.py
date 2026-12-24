@@ -28,6 +28,8 @@ from nios.types import CalibrationResult, NeuralSignal
 
 FloatArray = npt.NDArray[np.float64]
 WAKEUP_SLEEP = time.sleep
+# Teto de sanidade para amostras perdidas reportadas em uma única lacuna.
+MAX_GAP_SAMPLES = 10_000_000
 
 
 class StreamState(Enum):
@@ -464,11 +466,17 @@ class ResilientStream(BaseBCIDriver):
         if n_samples < 1:
             msg = "chunk must contain at least one sample"
             raise ValueError(msg)
-        timestamps = list(raw.timestamps)
+        timestamps = [float(value) for value in raw.timestamps]
+        timestamps_invalid = len(timestamps) == n_samples and not all(
+            math.isfinite(value) for value in timestamps
+        )
         if len(timestamps) != n_samples:
             timestamps = list(self._fallback_timestamps(n_samples))
-        first_ts = float(timestamps[0])
-        last_ts = float(timestamps[-1])
+        finite_timestamps = [
+            value for value in timestamps if math.isfinite(value)
+        ]
+        first_ts = finite_timestamps[0] if finite_timestamps else None
+        last_ts = finite_timestamps[-1] if finite_timestamps else None
         period = self._sample_period()
 
         if raw.sequence is None:
@@ -485,7 +493,10 @@ class ResilientStream(BaseBCIDriver):
                 and sequence > self._last_sequence + 1
             )
             sequence_lost = (
-                (sequence - self._last_sequence - 1) * n_samples
+                min(
+                    MAX_GAP_SAMPLES,
+                    (sequence - self._last_sequence - 1) * n_samples,
+                )
                 if sequence_gap and self._last_sequence is not None
                 else 0
             )
@@ -498,18 +509,27 @@ class ResilientStream(BaseBCIDriver):
             reasons.append("sequence")
         if sequence_reset:
             reasons.append("sequence_reset")
-        timestamp_gap = (
-            self._last_timestamp is not None
-            and first_ts > self._last_timestamp + self._effective_gap_threshold()
-        )
+        if timestamps_invalid:
+            reasons.append("timestamp_invalid")
         timestamp_lost = 0
-        if timestamp_gap and self._last_timestamp is not None:
+        if (
+            not timestamps_invalid
+            and first_ts is not None
+            and self._last_timestamp is not None
+            and first_ts > self._last_timestamp + self._effective_gap_threshold()
+        ):
             delta_periods = (first_ts - self._last_timestamp) / period
-            timestamp_lost = max(0, round(delta_periods) - 1)
+            timestamp_lost = (
+                min(MAX_GAP_SAMPLES, max(0, round(delta_periods) - 1))
+                if math.isfinite(delta_periods)
+                else MAX_GAP_SAMPLES
+            )
             reasons.append("timestamp")
 
         gap = bool(reasons)
         lost = max(sequence_lost, timestamp_lost)
+        if timestamps_invalid:
+            lost = max(lost, min(n_samples, MAX_GAP_SAMPLES))
         gap_before = self._discontinuity or gap
         self._discontinuity = False
         if gap:
@@ -526,7 +546,8 @@ class ResilientStream(BaseBCIDriver):
             )
 
         self._last_sequence = sequence
-        self._last_timestamp = last_ts
+        if not timestamps_invalid and last_ts is not None:
+            self._last_timestamp = last_ts
         self._last_seq_for_events = sequence
 
         buffered = _BufferedChunk(
