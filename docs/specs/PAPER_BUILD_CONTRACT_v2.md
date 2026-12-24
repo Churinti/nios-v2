@@ -103,6 +103,9 @@ Levantamento dos campos presentes em `reports/*.json`:
 | `fig-paired-validation` | Validação pareada (N, p Wilcoxon, p Holm, status) | `paired_validation_summary.json` | `reports[]` |
 | `fig-agentic` | Taxas do benchmark agêntico | `agentic_benchmark.json` | `summary` |
 | `fig-chaos` | Taxas de segurança do chaos benchmark | `chaos_benchmark.json` | `summary` |
+| `fig-calibration-reliability` | Curva de confiabilidade + ECE/Brier antes/depois | `calibration_benchmark.json` | `ece`, `ece_before`, `brier`, `brier_before`, `reliability` |
+| `fig-risk-coverage` | Curva cobertura-risco | `calibration_benchmark.json` | `calibrator.threshold`, `n`, `risk_coverage` |
+| `fig-fitts-throughput` | Throughput de Fitts (TPe vs ID) | `fitts_benchmark.json` | `summary.TPe_overall`, `summary.hit_rate_overall`, `conditions[]` |
 
 Regras comuns:
 
@@ -119,11 +122,14 @@ Regras comuns:
 
 | ID | Figura | Motivo da pendência | Condição de saída |
 |----|--------|---------------------|-------------------|
-| `fig-calibration-reliability` | Curva de confiabilidade + ECE/Brier antes/depois | Não existe `reports/calibration_*.json` | Relatório `nios-calibration-report` commitado em `reports/` |
-| `fig-risk-coverage` | Curva cobertura-risco | Mesmo motivo | Mesmo relatório com `risk_coverage` |
 | `fig-roc-detection` | Curvas ROC/detecção | Nenhum relatório salva scores por trial | Relatório com scores/rótulos por trial |
-| `fig-fitts-throughput` | Throughput de Fitts (TPe vs ID) | `reports/fitts_benchmark.json` não existe | `write_fitts_report` rodado e relatório commitado |
 | `fig-topomap` | Topomap por canal | Sem valor por canal em relatório; sem coordenadas no repositório | Relatório com valores por canal + montagem 10-20 rastreável |
+
+Resolvidas na Frente 2: `fig-calibration-reliability` e `fig-risk-coverage` usam
+`reports/calibration_benchmark.json` (`nios-calibration-report`, BNCI2014_001,
+5 sujeitos, sessões 1->2, gerado por `scripts/run_calibration_benchmark.py`);
+`fig-fitts-throughput` usa `reports/fitts_benchmark.json` (gerado pela CLI
+`nios benchmark fitts`).
 
 Figuras pendentes aparecem no manifesto com `status: "pending"` e
 `pending_reason`. No `.tex` entram apenas como comentário
@@ -314,10 +320,7 @@ o manifesto ainda não existem; os testes 1–7 não dependem de `matplotlib`.
 ## 10. Pendências declaradas e fora de escopo
 
 - **Pendências de dados (não resolvidas por este contrato):**
-  - commit de relatório de calibração (`nios-calibration-report`) em
-    `reports/` para liberar ECE/Brier e cobertura-risco;
   - relatório com scores por trial para liberar ROC/detecção;
-  - geração e commit de `reports/fitts_benchmark.json` para liberar Fitts;
   - relatório com valores por canal e montagem rastreável para liberar
     topomap;
   - `config_hash` e `commit` nos geradores dos relatórios científicos

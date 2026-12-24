@@ -561,11 +561,13 @@ pessoa viva permanecem pendentes (V3).
 - Uso fechado em pessoa viva não validado.
 - Sandbox não é barreira absoluta contra código hostil (container/seccomp para
   não confiável).
-- Cinco figuras do paper permanecem pendentes por ausência de dado canônico em
-  `reports/`: confiabilidade/ECE/Brier e cobertura-risco (sem relatório de
-  calibração), ROC/detecção (sem scores por trial), throughput de Fitts (sem
-  `reports/fitts_benchmark.json`) e topomap (sem valor por canal). O manifesto
-  de figuras registra essas pendências; nenhum valor foi inventado.
+- Duas figuras do paper permanecem pendentes por ausência de dado canônico em
+  `reports/`: ROC/detecção (nenhum relatório salva scores ou rótulos por trial)
+  e topomap (sem valor por canal e sem coordenadas 10-20 rastreadas). O
+  manifesto de figuras registra essas pendências; nenhum valor foi inventado.
+  As figuras de calibração e de Fitts usam os relatórios canônicos
+  `reports/calibration_benchmark.json` (BNCI2014_001, 5 sujeitos, sessões 1->2)
+  e `reports/fitts_benchmark.json` (benchmark sintético declarado no contrato).
 - Os benchmarks agêntico e de chaos avaliam comportamentos em ambiente
   simulado, com 13 e 22 cenários; são evidência empírica de engenharia, não
   validação clínica nem prova formal de segurança.

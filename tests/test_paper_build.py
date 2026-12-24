@@ -41,6 +41,8 @@ FIGURE_REPORTS = [
     "channel_selection_lee2019.json",
     "blended_lee2019.json",
     "online_adaptation_bnci.json",
+    "calibration_benchmark.json",
+    "fitts_benchmark.json",
 ]
 
 SCRIPTS = ["build_paper.py", "build_paper_figures.py", "sync_whitepaper_tables.py"]
@@ -60,13 +62,13 @@ GENERATED_IDS = {
     "fig-paired-validation",
     "fig-agentic",
     "fig-chaos",
+    "fig-calibration-reliability",
+    "fig-risk-coverage",
+    "fig-fitts-throughput",
 }
 
 PENDING_IDS = {
-    "fig-calibration-reliability",
-    "fig-risk-coverage",
     "fig-roc-detection",
-    "fig-fitts-throughput",
     "fig-topomap",
 }
 

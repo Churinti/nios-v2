@@ -245,19 +245,29 @@ FIGURES: list[dict[str, Any]] = [
     {
         "id": "fig-calibration-reliability",
         "title": "Curva de confiabilidade e ECE/Brier antes/depois",
-        "pending": True,
-        "pending_reason": (
-            "não existe relatório reports/calibration_*.json com curvas "
-            "de confiabilidade (ECE/Brier)"
+        "sources": ["reports/calibration_benchmark.json"],
+        "caption": (
+            "Curva de confiabilidade e ECE/Brier antes e depois da temperatura "
+            "(fonte: calibration_benchmark.json)."
         ),
+        "numbers": [
+            ("ece",),
+            ("ece_before",),
+            ("brier",),
+            ("brier_before",),
+        ],
+        "lists": [("reliability",)],
     },
     {
         "id": "fig-risk-coverage",
         "title": "Curva cobertura-risco",
-        "pending": True,
-        "pending_reason": (
-            "não existe relatório reports/calibration_*.json com risk_coverage"
+        "sources": ["reports/calibration_benchmark.json"],
+        "caption": (
+            "Cobertura e risco com o limiar de aceitação "
+            "(fonte: calibration_benchmark.json)."
         ),
+        "numbers": [("calibrator", "threshold"), ("n",)],
+        "lists": [("risk_coverage",)],
     },
     {
         "id": "fig-roc-detection",
@@ -270,8 +280,14 @@ FIGURES: list[dict[str, Any]] = [
     {
         "id": "fig-fitts-throughput",
         "title": "Throughput de Fitts (TPe vs ID)",
-        "pending": True,
-        "pending_reason": "reports/fitts_benchmark.json não existe",
+        "sources": ["reports/fitts_benchmark.json"],
+        "caption": (
+            "Throughput efetivo (TPe) por índice de dificuldade nominal "
+            "(fonte: fitts_benchmark.json)."
+        ),
+        "numbers": [("summary", "TPe_overall"), ("summary", "hit_rate_overall")],
+        "lists": [("conditions",)],
+        "items": [(("conditions",), ("ID", "TPe"))],
     },
     {
         "id": "fig-topomap",

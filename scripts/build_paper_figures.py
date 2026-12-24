@@ -297,6 +297,58 @@ def _render_chaos(root: Path, item: dict[str, Any]) -> None:
     _save(fig, root, item["id"])
 
 
+def _render_calibration(root: Path, item: dict[str, Any]) -> None:
+    payload = _load_sources(root, item)[0]
+    rows = [row for row in payload["reliability"] if float(row.get("count", 0)) > 0]
+    confidence = [float(row["mean_confidence"]) for row in rows]
+    accuracy = [float(row["accuracy"]) for row in rows]
+    fig, ax = plt.subplots(figsize=(5.5, 3.2))
+    ax.plot([0, 1], [0, 1], linestyle="--", color="tab:gray", label="Ideal")
+    ax.plot(confidence, accuracy, marker="o", label="Calibrado")
+    ax.set_xlabel("Confiança média")
+    ax.set_ylabel("Acurácia")
+    ax.set_title(
+        f"Confiabilidade: ECE {float(payload['ece_before']):.3f} → "
+        f"{float(payload['ece']):.3f}"
+    )
+    ax.legend()
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    _save(fig, root, item["id"])
+
+
+def _render_risk_coverage(root: Path, item: dict[str, Any]) -> None:
+    rows = _load_sources(root, item)[0]["risk_coverage"]
+    coverage = [float(row["coverage"]) for row in rows]
+    risk = [float(row["risk"]) for row in rows]
+    fig, ax = plt.subplots(figsize=(5.5, 3.2))
+    ax.plot(coverage, risk, marker=".")
+    ax.set_xlabel("Cobertura")
+    ax.set_ylabel("Risco (erro entre aceitos)")
+    ax.set_title("Curva cobertura-risco")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    _save(fig, root, item["id"])
+
+
+def _render_fitts(root: Path, item: dict[str, Any]) -> None:
+    conditions = _load_sources(root, item)[0]["conditions"]
+    ids = [float(row["ID"]) for row in conditions]
+    tpe = [float(row["TPe"]) for row in conditions]
+    labels = [f"{row['D_px']}x{row['W_px']}" for row in conditions]
+    order = sorted(range(len(ids)), key=lambda index: ids[index])
+    fig, ax = plt.subplots(figsize=(5.5, 3.2))
+    ax.plot([ids[i] for i in order], [tpe[i] for i in order], marker="o")
+    for i in order:
+        ax.annotate(labels[i], (ids[i], tpe[i]), fontsize=6)
+    ax.set_xlabel("Índice de dificuldade nominal ID (bits)")
+    ax.set_ylabel("TPe (bits/s)")
+    ax.set_title("Throughput de Fitts (Center-Out 2D)")
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    _save(fig, root, item["id"])
+
+
 def render_figure(root: Path, item: dict[str, Any]) -> None:
     fid = str(item["id"])
     if fid == "fig-kcurve":
@@ -327,6 +379,12 @@ def render_figure(root: Path, item: dict[str, Any]) -> None:
         _render_agentic(root, item)
     elif fid == "fig-chaos":
         _render_chaos(root, item)
+    elif fid == "fig-calibration-reliability":
+        _render_calibration(root, item)
+    elif fid == "fig-risk-coverage":
+        _render_risk_coverage(root, item)
+    elif fid == "fig-fitts-throughput":
+        _render_fitts(root, item)
     else:
         raise RuntimeError(f"sem renderizador para a figura: {fid}")
 
