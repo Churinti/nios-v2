@@ -3,7 +3,7 @@
 A brain-computer interface operating system for cognitive symbiosis.
 """
 
-__version__ = "2.22.0"
+__version__ = "2.23.0"
 __author__ = "NIOS Team"
 __email__ = "team@nios.dev"
 

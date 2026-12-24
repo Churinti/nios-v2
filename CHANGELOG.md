@@ -12,6 +12,25 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [2.23.0] — 2026-12-24
+
+### Adicionado — Property-Based Testing & Fuzzing Generativo
+- `tests/test_property_agentic.py` (5 testes, 60 exemplos cada): planos agênticos aleatórios (DAGs, ciclos, ids duplicados, dependências inválidas, timeouts especiais, payloads malformados, tier 4 falsificado) provam que `validate_plan` e `AgenticCore.submit` são totais e fail-closed; o parser externo (`ExternalAgentAdapter`) nunca levanta exceção não tratada e rejeita payloads inválidos (A1–A5).
+- `tests/test_property_stream.py` (2 testes, 60 exemplos cada): chunks fora de ordem, resets de sequência, silêncio, erros de leitura, timestamps não finitos/saltos gigantescos e `NaN`/`±Inf` nas amostras provam que o stream só falha por `TimeoutError`/`StreamFailedError`, mantém contadores e buffer sãos, nunca costura lacuna e preserva I3/I4/I5 no `DegradationController` (S1–S5).
+- `tests/test_property_fusion.py` (7 testes, 50 exemplos cada): entradas arbitrárias (incluindo `NaN`/`±Inf` e valores fora de faixa) provam domínio fechado, confiança finita em [0, 1], F1 (veto), F3 (tier 4 inatingível), F4 (conflito → abstenção), F5 (degradação segura), F6/F8 (auditoria e consentimento registrado) e F7 (determinismo).
+- Contrato em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md` e plano em `docs/specs/V2_23_PLAN.md`; `hypothesis>=6.100.0,<7.0.0` no extra `dev` (sem dependência nova de runtime).
+
+### Corrigido
+- `nios.multimodal_fusion._clip`: `NaN` passa a ser tratado como o piso do intervalo (0.0, fail-closed); `multimodal_confidence` é sempre finito em [0, 1].
+- `nios.drivers.resilient.ResilientStream._process_chunk`: timestamp não finito vira lacuna `timestamp_invalid` (`gap_before=True`, evento `gap`), `_last_timestamp` nunca recebe valor não finito e `samples_lost`/`sequence_lost` são limitados por `MAX_GAP_SAMPLES = 10_000_000`; saltos gigantescos não produzem mais `OverflowError`.
+
+### Alterado
+- Versão do projeto: `2.23.0`.
+- Badges e contagem atualizados para 1261 testes coletados/aprovados.
+
+### Verificação
+- 1261 testes coletados/aprovados; gate `result: ok` (cobertura >= 93%, ruff e mypy limpos).
+
 ## [2.22.0] — 2026-12-22
 
 ### Adicionado — Suíte de Exemplos Interativos & DX

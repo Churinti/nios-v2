@@ -165,8 +165,19 @@ Fora de escopo: hardware físico, micro-containers, rodada científica cara, "te
 - [x] Frente 19 — Feedback de Erro & Co-Adaptação (decodificador ErrP sintético).
 - [x] Release v2.21.0 (tag/push/publicação) — concluída.
 
-## v2.22.0 — Suíte de Exemplos Interativos & DX (implementado — release pendente)
+## v2.22.0 — Suíte de Exemplos Interativos & DX (concluída)
 
 - [x] 4 scripts de exemplo end-to-end em `examples/` (stream/artefatos, calibração/confiança, fusão/agente, BIDS/DHF).
 - [x] Regressão parametrizada `tests/test_examples.py` e etapa de exemplos no CI.
-- [ ] Release v2.22.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.22.0 (tag/push/publicação) — concluída.
+
+## v2.23.0 — Property-Based Testing & Fuzzing Generativo (implementado — release pendente)
+
+- [x] Contrato em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md` e plano em `docs/specs/V2_23_PLAN.md`.
+- [x] `hypothesis>=6.100.0,<7.0.0` no extra `dev`; nenhuma dependência nova de runtime.
+- [x] Fuzzer agêntico: planos com DAGs, ciclos, duplicatas e payloads malformados; parser externo total e fail-closed (A1–A5).
+- [x] Fuzzer de stream: chunks corrompidos, timestamps não finitos/saltos gigantescos, `NaN`/`±Inf`; janela sem costura e controlador I3/I4/I5 (S1–S5).
+- [x] Fuzzer de fusão: domínio e confiança finita, F1, F3–F8 (G0, F1, F4, F5, F6/F8, F7, F3).
+- [x] Correções mínimas: `_clip` trata `NaN` como 0.0; timestamp não finito vira lacuna `timestamp_invalid` com `samples_lost` limitado (`MAX_GAP_SAMPLES`).
+- [x] CHANGELOG, ROADMAP, `IMPLEMENTATION_ROADMAP_v2.md` e contagem (1261 testes) atualizados.
+- [ ] Release v2.23.0 (tag/push/publicação) — pendente de autorização explícita.

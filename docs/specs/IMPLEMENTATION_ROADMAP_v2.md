@@ -293,8 +293,19 @@ Plano em `docs/specs/V2_19_PLAN.md`. Contratos: `docs/specs/MOTOR_READINESS_CONT
 - [x] Frente 19 — Feedback de Erro & Co-Adaptação (decodificador ErrP sintético).
 - [x] Release v2.21.0 (tag/push/publicação) — concluída.
 
-## v2.22.0 — Suíte de Exemplos Interativos & DX (implementado — release pendente)
+## v2.22.0 — Suíte de Exemplos Interativos & DX (concluída)
 
 - [x] 4 scripts de exemplo end-to-end em `examples/`.
 - [x] Regressão parametrizada `tests/test_examples.py` e etapa de exemplos no CI.
-- [ ] Release v2.22.0 (tag/push/publicação) — pendente de autorização explícita.
+- [x] Release v2.22.0 (tag/push/publicação) — concluída.
+
+## v2.23.0 — Property-Based Testing & Fuzzing Generativo (implementado — release pendente)
+
+Contrato em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md`; plano em `docs/specs/V2_23_PLAN.md`.
+
+- [x] `hypothesis>=6.100.0,<7.0.0` no extra `dev`; nenhuma dependência de runtime.
+- [x] `tests/test_property_agentic.py`: A1–A5 (planos aleatórios, validador, `AgenticCore`, parser externo).
+- [x] `tests/test_property_stream.py`: S1–S5 (stream corrompido, janela, `DegradationController`).
+- [x] `tests/test_property_fusion.py`: G0, F1, F3, F4, F5, F6/F8 e F7.
+- [x] Correções: `_clip` trata `NaN` como 0.0; timestamp não finito vira lacuna `timestamp_invalid`; `samples_lost` limitado por `MAX_GAP_SAMPLES = 10_000_000`.
+- [ ] Release v2.23.0 (tag/push/publicação) — pendente de autorização explícita.
