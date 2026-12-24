@@ -600,9 +600,9 @@ NIOS v2.14.0 · Licença MIT.*
 <!-- NIOS-SYNC:BEGIN paired-validation -->
 | Dataset | Coorte | N | Wilcoxon p | Holm p | Status |
 | --- | --- | --- | --- | --- | --- |
-| bnci2014_001 | cross_session_ea | 5 | 0.0625 | 0.1875 | insufficient_evidence |
-| bnci2014_001 | within_session_ea | 9 | 0.00390625 | 0.015625 | insufficient_evidence |
-| lee2019 | cross_session_ea | 5 | 0.125 | 0.25 | insufficient_evidence |
+| bnci2014_001 | cross_session_ea | 5 | 0.0625 | 0.125 | insufficient_evidence |
+| bnci2014_001 | within_session_ea | 9 | 0.00390625 | 0.0117188 | insufficient_evidence |
+| lee2019 | cross_session_ea | 20 | 0.000638611 | 0.00255444 | ok |
 | physionetmi | within_session_ea | 5 | 0.625 | 0.625 | insufficient_evidence |
 
 Correção: `holm` · semente: `20261222` · reamostragens: `10000`.

@@ -15,11 +15,15 @@ Protocolo por sujeito:
 Relatórios padrão: ``reports/cross_session_bnci.json``,
 ``reports/cross_session_bnci_runs.json`` e ``reports/cross_session_lee2019.json``.
 
+Gravação dentro de ``reports/`` exige o conjunto canônico de sujeitos do dataset
+(BNCI: 1-5; Lee2019: 1-20). Execuções rápidas com subconjunto devem usar
+``--out`` fora de ``reports/``.
+
 Uso:
     python scripts/validate_cross_session.py
     python scripts/validate_cross_session.py --dataset lee2019
     python scripts/validate_cross_session.py --level run
-    python scripts/validate_cross_session.py --subjects 1 2 3 --out reports/cross_session_3suj.json
+    python scripts/validate_cross_session.py --subjects 1 2 3 --out ci_tmp/cross_session_3suj.json
 """
 
 from __future__ import annotations
@@ -42,6 +46,7 @@ from nios.neural_api import NeuralAPI, NeuralAPIConfig
 
 LABELS = ("left_hand", "right_hand")
 DEFAULT_SUBJECTS = [1, 2, 3, 4, 5]
+LEE2019_CANONICAL_SUBJECTS = list(range(1, 21))
 DEFAULT_SECONDS = 20.0
 DEFAULT_ONNX = "models/motor_imagery_v2.onnx"
 DEFAULT_REPORTS = {
@@ -60,11 +65,35 @@ DATASETS: dict[str, dict[str, Any]] = {
     "lee2019": {
         "dataset_name": "Lee2019_MI",
         "label": "Lee2019_MI (MOABB)",
-        "subjects": DEFAULT_SUBJECTS,
+        "subjects": LEE2019_CANONICAL_SUBJECTS,
         "resample": SAMPLING_RATE,
         "reports": {"session": "reports/cross_session_lee2019.json"},
     },
 }
+
+
+def _is_inside(path: Path, directory: Path) -> bool:
+    try:
+        path.resolve().relative_to(directory.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def _canonical_report_guard(
+    out_report: str, subjects: list[int], dataset: str, spec: dict[str, Any]
+) -> str | None:
+    reports_dir = Path(__file__).resolve().parents[1] / "reports"
+    canonical = sorted(int(item) for item in spec["subjects"])
+    if not _is_inside(Path(out_report), reports_dir):
+        return None
+    if sorted(subjects) == canonical:
+        return None
+    return (
+        f"Recusado: gravar em reports/ exige o conjunto canônico de sujeitos de "
+        f"{dataset} (N={len(canonical)}, {canonical[0]}..{canonical[-1]}); "
+        "use --out fora de reports/ para execuções rápidas."
+    )
 
 
 def _load_subject(
@@ -182,6 +211,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0915
     subjects = args.subjects or list(spec["subjects"])
     out_default = spec["reports"][args.level]
     out_report = args.out or out_default
+    guard_error = _canonical_report_guard(out_report, subjects, args.dataset, spec)
+    if guard_error is not None:
+        print(guard_error, file=sys.stderr)
+        return 2
 
     if not Path(args.onnx).exists():
         print(f"artefato ONNX não encontrado: {args.onnx}")

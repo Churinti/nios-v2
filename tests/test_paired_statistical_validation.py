@@ -186,7 +186,7 @@ def test_report_schema_and_generated_files_validate() -> None:
         ("bnci2014_001", "within_session_ea", 9, "insufficient_evidence"),
         ("physionetmi", "within_session_ea", 5, "insufficient_evidence"),
         ("bnci2014_001", "cross_session_ea", 5, "insufficient_evidence"),
-        ("lee2019", "cross_session_ea", 5, "insufficient_evidence"),
+        ("lee2019", "cross_session_ea", 20, "ok"),
     ):
         path = ROOT / "reports" / report_filename(dataset, cohort)
         assert path.is_file()
@@ -282,7 +282,7 @@ def test_small_n_and_degenerate_differences() -> None:
 
 def test_export_analysis_ready_records() -> None:
     records = export_records(ROOT)
-    assert len(records) == 24
+    assert len(records) == 39
     assert validate_input_records(records) == []
     counts: dict[tuple[str, str], int] = {}
     for record in records:
@@ -292,7 +292,7 @@ def test_export_analysis_ready_records() -> None:
         ("bnci2014_001", "within_session_ea"): 9,
         ("physionetmi", "within_session_ea"): 5,
         ("bnci2014_001", "cross_session_ea"): 5,
-        ("lee2019", "cross_session_ea"): 5,
+        ("lee2019", "cross_session_ea"): 20,
     }
     seen: set[tuple[str, str, str]] = set()
     for record in records:
@@ -318,9 +318,9 @@ def test_export_analysis_ready_records() -> None:
     assert bnci_one["ea_kappa"] == pytest.approx(0.75)
     physio_one = by_key[("physionetmi", "within_session_ea", "1")]
     assert physio_one["ea_kappa"] == pytest.approx(-0.06153846153846154)
-    lee_two = by_key[("lee2019", "cross_session_ea", "2")]
-    assert lee_two["baseline_kappa"] == pytest.approx(0.0)
-    assert lee_two["ea_kappa"] == pytest.approx(0.0)
+    lee_twenty = by_key[("lee2019", "cross_session_ea", "20")]
+    assert lee_twenty["baseline_kappa"] == pytest.approx(0.0)
+    assert lee_twenty["ea_kappa"] == pytest.approx(0.0)
 
     duplicate = [dict(records[0]), dict(records[0])]
     errors = validate_input_records(duplicate)

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
@@ -39,29 +39,31 @@ jobs:
           key: moabb-lee2019_mi-v1
           restore-keys: moabb-lee2019_mi-
 
-      - name: Regenerate BNCI cross-session report
+      - name: Smoke-test BNCI cross-session (temp output)
         env:
           PYTHONPATH: src
-        run: python scripts/validate_cross_session.py --dataset bnci --level session
+        run: |
+          python scripts/validate_cross_session.py --dataset bnci --level session \
+            --out "$RUNNER_TEMP/cross_session_bnci.json"
 
-      - name: Regenerate Lee2019 cross-session report
+      - name: Smoke-test Lee2019 cross-session (temp output)
         env:
           PYTHONPATH: src
-        run: python scripts/validate_cross_session.py --dataset lee2019 --level session
+        run: |
+          python scripts/validate_cross_session.py --dataset lee2019 --level session \
+            --subjects 1 2 3 4 5 \
+            --out "$RUNNER_TEMP/cross_session_lee2019.json"
 
       - name: Run quality gate
         env:
           PYTHONPATH: src
         run: python scripts/quality_gate.py
 
-      - name: Commit updated report
+      - name: Ensure quick checks did not write to reports/
         run: |
-          git config user.name "nios-bot"
-          git config user.email "bot@nios.dev"
-          git add reports/cross_session_bnci.json reports/cross_session_lee2019.json
-          if git diff --cached --quiet; then
-            echo "Relatorios cross-session sem mudancas."
-          else
-            git commit -m "chore: atualiza relatorios cross-session (BNCI + Lee2019)"
-            git push
+          if [ -n "$(git status --porcelain -- reports/)" ]; then
+            echo "ERRO: o CI escreveu em reports/; relatorios canonicos sao somente leitura no CI."
+            git status --short -- reports/
+            exit 1
           fi
+          echo "reports/ intacto."

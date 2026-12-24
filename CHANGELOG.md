@@ -12,6 +12,15 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [Não lançado]
+
+### Corrigido — Auditoria da regressão Lee2019 (N=20 → N=5)
+- `reports/cross_session_lee2019.json` restaurado do commit `b949028` (N=20; EA entre dias 0,601 / kappa 0,202; baseline 0,500 / 0,000). O workflow semanal `cross_session.yml` rodava `validate_cross_session.py --dataset lee2019` sem `--subjects`, e o padrão de 5 sujeitos sobrescreveu o relatório no commit `b881791`.
+- Relatórios pareados (`reports/paired_validation_*.json` e `paired_validation_summary.json`) restaurados de `82e7f02`, derivados do N=20 (lee2019: N=20, Wilcoxon p=0,000639, Holm p=0,002554, status `ok`); expectativas de `tests/test_paired_statistical_validation.py` e tabela sincronizada do whitepaper realinhadas.
+- `scripts/validate_cross_session.py`: padrão Lee2019 passa a ser 1–20 e gravação em `reports/` exige o conjunto canônico de sujeitos do dataset (BNCI 1–5; Lee2019 1–20); execuções rápidas com subconjunto falham com saída 2 e devem usar `--out` fora de `reports/`.
+- `.github/workflows/cross_session.yml`: permissão reduzida para `contents: read`, smoke tests gravam em `$RUNNER_TEMP`, removido o passo de commit/push e adicionada verificação que falha se `reports/` mudar.
+- `.github/workflows/ci.yml`: benchmarks agêntico e de caos gravam em `$RUNNER_TEMP`, validam o relatório canônico com `--check` e o CI falha se `reports/` mudar.
+
 ## [2.24.0] — 2026-12-24
 
 ### Adicionado — Pipeline Câmera-Ready do Whitepaper (LaTeX e Figuras Vetoriais)

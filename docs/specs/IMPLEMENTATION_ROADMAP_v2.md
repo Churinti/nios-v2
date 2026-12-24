@@ -318,4 +318,5 @@ Contrato em `docs/specs/PAPER_BUILD_CONTRACT_v2.md`.
 - [x] `scripts/build_paper_figures.py`: 14 figuras vetoriais PDF a partir de `reports/*.json` com `SOURCE_DATE_EPOCH=0`.
 - [x] `tests/test_paper_build.py` (8 testes) e checks `--check-sync`/`--determinism-check` no gate.
 - [x] `matplotlib` movido do extra `dev` para `science`.
+- [x] Correção pós-release: `reports/cross_session_lee2019.json` restaurado para N=20 (commit `b949028`) e relatórios pareados restaurados de `82e7f02`; guarda fail-closed e workflows sem escrita em `reports/`.
 - [ ] Release v2.24.0 (tag/push/publicação) — pendente de autorização explícita.
