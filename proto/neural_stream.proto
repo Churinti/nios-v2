@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package nios.v3.transport;
+
+// Normative Phase 1 schema — V3-PHASE1-TRANSPORT.
+// Field numbers MUST NOT change. New fields use new numbers.
+
+option go_package = "nios/v3/transport";
+option java_package = "io.churinti.nios.v3.transport";
+
+// Contiguous neural signal chunk with vector clock and hot-path frame checksum.
+message NeuralChunk {
+  string stream_id = 1;                     // non-empty, UTF-8, <= 128 bytes
+  string subject_id = 2;                    // non-empty, UTF-8, <= 128 bytes
+  uint64 sequence_number = 3;               // strict monotonic per (stream_id, subject_id, session_nonce)
+  double timestamp_utc = 4;                 // finite, > 0; telemetry only, never the ordering authority
+  uint32 sample_rate = 5;                   // 1..100000 Hz inclusive
+  repeated string channel_names = 6;        // 1..1024 entries, non-empty, unique, UTF-8, each <= 64 bytes
+  uint32 n_samples = 7;                     // >= 1
+  bytes float32_data_payload = 8;           // C-contiguous row-major float32 little-endian, n_channels * n_samples * 4 bytes
+  map<string, uint64> vector_clock = 9;     // subject_id -> counter; canonical order = ascending key bytes
+  bool impedance_check_passed = 10;
+  double battery_percentage = 11;           // finite, 0.0..100.0
+  uint64 session_nonce = 12;                // non-zero, fixed per session; replay domain
+  uint32 frame_checksum = 13;               // CRC32C of float32_data_payload (hot path); golden vectors freeze the canonical value
+}
+
+// Biological emergency veto (D1).
+message VetoSignal {
+  string subject_id = 1;                    // non-empty, UTF-8, <= 128 bytes
+  uint64 timestamp_us = 2;                  // monotonic local clock of the emitting node, microseconds
+  string reason = 3;                        // non-empty, UTF-8, <= 256 bytes
+  bytes cryptographic_signature = 4;        // opaque in Phase 1; Ed25519 verified in parallel from Phase 4
+  uint64 session_nonce = 5;                 // non-zero; must match the active session
+}
+
+// Chunk receipt confirmation from the decoder node.
+message AckResponse {
+  string stream_id = 1;
+  string subject_id = 2;
+  uint64 session_nonce = 3;
+  uint64 acknowledged_sequence = 4;
+}
+
+// Receipt and emergency-stop confirmation for a veto.
+message VetoResponse {
+  string subject_id = 1;
+  uint64 session_nonce = 2;
+  bool accepted = 3;
+}
+
+// Heartbeat for the actuation lease (D2).
+message Ping {
+  string node_id = 1;
+  uint64 sequence = 2;
+  uint64 monotonic_ms = 3;
+}
+
+// Master node heartbeat reply; echoes node_id and sequence.
+message Pong {
+  string node_id = 1;
+  uint64 sequence = 2;                      // echoes Ping.sequence
+  uint64 monotonic_ms = 3;
+}
+
+service NeuralTransportService {
+  rpc StreamNeuralData(stream NeuralChunk) returns (stream AckResponse);
+  rpc BroadcastVeto(VetoSignal) returns (VetoResponse);
+  rpc Heartbeat(Ping) returns (Pong);
+}

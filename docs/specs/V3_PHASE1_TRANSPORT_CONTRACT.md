@@ -47,6 +47,7 @@ message NeuralChunk {
   bool impedance_check_passed = 10;
   double battery_percentage = 11;           // finite, 0.0..100.0
   uint64 session_nonce = 12;                // non-zero, fixed per session; replay domain
+  uint32 frame_checksum = 13;               // CRC32C of float32_data_payload (hot path)
 }
 
 message VetoSignal {
@@ -185,7 +186,7 @@ A plan whose clock does not satisfy this assertion MUST be rejected with `Uncaus
 ### 5.2 Frame Integrity (Hot Path) and Chunk Hash (Cold Path)
 Integrity uses two layers (Section 9, decision 2):
 
-- **Hot path (wire/IPC):** each frame carries a CRC32C or xxHash64 checksum. Cost target `< 1 µs`. Synchronous SHA-256 on every chunk is forbidden on the hot path, because it adds jitter to the decoder. A hot-path checksum mismatch fails closed with `InvalidFrameChecksumError`.
+- **Hot path (wire/IPC):** each frame carries a CRC32C or xxHash64 checksum. In the canonical schema, `NeuralChunk.frame_checksum` (field 13, `uint32`) carries the CRC32C of `float32_data_payload`. Cost target `< 1 µs`. Synchronous SHA-256 on every chunk is forbidden on the hot path, because it adds jitter to the decoder. A hot-path checksum mismatch fails closed with `InvalidFrameChecksumError`.
 - **Cold path (custody/audit):** `chunk_hash = SHA-256(canonical_bytes)` where `canonical_bytes` is the deterministic Protobuf serialization of the `NeuralChunk` (Section 2.1), including the sorted map entries and with no unknown fields. The custody node aggregates chunks into session blocks and computes SHA-256 over the manifest / Merkle tree asynchronously.
 - Hash input is the validated canonical encoding, not the raw received bytes.
 - `chunk_hash` is 32 bytes, lowercase hex when printed.

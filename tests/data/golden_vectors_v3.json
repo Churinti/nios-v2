@@ -1,0 +1,124 @@
+{
+  "schema_version": "v3-phase1.0",
+  "contract": "V3-PHASE1-TRANSPORT",
+  "encoding": {
+    "wire_format": "protobuf_v3_binary",
+    "field_order": "ascending_tag",
+    "default_values": "omitted",
+    "map_order": "ascending_utf8_key_bytes",
+    "float32_byte_order": "little_endian",
+    "float32_layout": "c_contiguous_row_major",
+    "frame_checksum": "crc32c_castagnoli"
+  },
+  "vectors": [
+    {
+      "name": "chunk_canonical",
+      "message": "NeuralChunk",
+      "fields": {
+        "stream_id": "eeg-stream-001",
+        "subject_id": "subj-a",
+        "sequence_number": 42,
+        "timestamp_utc": 1735000000.25,
+        "sample_rate": 250,
+        "channel_names": [
+          "C3",
+          "C4"
+        ],
+        "n_samples": 3,
+        "payload_hex": "0000803f000020c00000803e0000000000006040000000be",
+        "payload_float32": [
+          1.0,
+          -2.5,
+          0.25,
+          0.0,
+          3.5,
+          -0.125
+        ],
+        "vector_clock": {
+          "subj-b": 1,
+          "subj-a": 3
+        },
+        "impedance_check_passed": true,
+        "battery_percentage": 87.5,
+        "session_nonce": 11400714819323198485,
+        "frame_checksum": 212640077
+      },
+      "canonical_length": 125,
+      "canonical_hex": "0a0e6565672d73747265616d2d30303112067375626a2d61182a21000010f07fdad94128fa013202433332024334380342180000803f000020c00000803e0000000000006040000000be4a0a0a067375626a2d6110034a0a0a067375626a2d6210015001590000000000e055406095f8a9fa97b7de9b9e0168cdc2b265",
+      "sha256": "0b21c70df34f9ac89ae4ef91b2786aff6e13f1c97ef5f9534c779b7cac669300"
+    },
+    {
+      "name": "chunk_utf8_non_ascii",
+      "message": "NeuralChunk",
+      "fields": {
+        "stream_id": "eeg-α-stream",
+        "subject_id": "sujeito-α",
+        "sequence_number": 2,
+        "timestamp_utc": 1735000000.5,
+        "sample_rate": 500,
+        "channel_names": [
+          "canal-α",
+          "canal-β"
+        ],
+        "n_samples": 2,
+        "payload_hex": "0000003f000000bf0000a03f0000a0bf",
+        "payload_float32": [
+          0.5,
+          -0.5,
+          1.25,
+          -1.25
+        ],
+        "vector_clock": {
+          "sujeito-β": 5,
+          "alpha": 1,
+          "sujeito-α": 2
+        },
+        "impedance_check_passed": false,
+        "battery_percentage": 100.0,
+        "session_nonce": 11400714819323198485,
+        "frame_checksum": 407112662
+      },
+      "canonical_length": 150,
+      "canonical_hex": "0a0d6565672dceb12d73747265616d120a73756a6569746f2dceb1180221000020f07fdad94128f403320863616e616c2dceb1320863616e616c2dceb2380242100000003f000000bf0000a03f0000a0bf4a090a05616c70686110014a0e0a0a73756a6569746f2dceb110024a0e0a0a73756a6569746f2dceb210055900000000000059406095f8a9fa97b7de9b9e0168d69790c201",
+      "sha256": "301f43fa7806b87111dd9eacaf3c10112c1b75133a5819fd4357f18e6864f4b2"
+    },
+    {
+      "name": "veto_signal",
+      "message": "VetoSignal",
+      "fields": {
+        "subject_id": "subj-a",
+        "timestamp_us": 1735000000123456,
+        "reason": "EOG_BLINK_VETO",
+        "cryptographic_signature_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "session_nonce": 11400714819323198485
+      },
+      "canonical_length": 110,
+      "canonical_hex": "0a067375626a2d6110c0a4c5d592bf8a031a0e454f475f424c494e4b5f5645544f2240000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f2895f8a9fa97b7de9b9e01",
+      "sha256": "89aaacf67c0f87c7c17a18082763e02f3bf39c3490bc374ba09b5aa3b74647db"
+    },
+    {
+      "name": "ping",
+      "message": "Ping",
+      "fields": {
+        "node_id": "decoder-node-01",
+        "sequence": 7,
+        "monotonic_ms": 12345678
+      },
+      "canonical_length": 24,
+      "canonical_hex": "0a0f6465636f6465722d6e6f64652d3031100718cec2f105",
+      "sha256": "4d2732569e53ec0e52481a13ede01f526c53737d1924f8df747cf592e6312226"
+    },
+    {
+      "name": "pong",
+      "message": "Pong",
+      "fields": {
+        "node_id": "decoder-node-01",
+        "sequence": 7,
+        "monotonic_ms": 12345700
+      },
+      "canonical_length": 24,
+      "canonical_hex": "0a0f6465636f6465722d6e6f64652d3031100718e4c2f105",
+      "sha256": "9a61b0ab359e30240583acc826225940061a1e6855efaaf0d88dde52573ed87b"
+    }
+  ]
+}
