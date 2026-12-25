@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|-------|
 | **Contract ID** | V3-PHASE1-TRANSPORT |
-| **Status** | Reviewed — Section 9 decisions incorporated (no code yet) |
+| **Status** | Reviewed — all Section 9 decisions closed (no code yet) |
 | **Target milestone** | v3.0.0-alpha.1 |
 | **Created** | 2026-12-25 |
 | **Parent RFC** | `docs/specs/RFC-NIOS-0003.md` |
@@ -179,7 +179,8 @@ A plan whose clock does not satisfy this assertion MUST be rejected with `Uncaus
 - A chunk with `sequence_number <= highest_accepted` fails with `ReplayDetectedError` and is dropped. It MUST NOT update the vector clock or any decoder state.
 - A chunk whose vector clock loses information (same session, lower clock for the same subject sequence) fails with `ReplayDetectedError`.
 - `VetoSignal` and `Ping`/`Pong` MUST carry `session_nonce` or be bound to the session, and MUST be rejected if the nonce does not match the active session (`InvalidSessionError`).
-- The reorder window, if any, belongs to the stream layer and has not yet been specified. Phase 1 rejects out-of-order chunks strictly; later phases may widen this only by contract revision.
+- The reorder window is bounded and fail-closed (Section 9, decision 7). If chunk `N` is missing when `N+1` arrives, the buffer MAY hold `N+1` for at most `Δt_reorder <= 20 ms`, or at most `K_chunks = 2` chunks for `10 ms` chunks, whichever comes first. Within that bound, chunks are re-emitted in canonical sequence order. When the timer expires before `N` arrives: (1) `N` is declared lost; (2) the runtime emits `GapDetected` and increments the canonical `samples_lost` counter; (3) `N+1` is released to the decoder at once, so the stream never freezes; (4) the degradation state machine evaluates transitions to `K1`/`K2` using the existing v2.x rules. Chunks that arrive after the window closes are rejected with `ReplayDetectedError` and change no decoder state.
+- **Short-circuit in severe degradation:** when the node is already in `K2` or `M`, the reorder window collapses to `0 ms`. Every out-of-order chunk is dropped at once to keep residual latency minimal.
 
 ### 5.2 Frame Integrity (Hot Path) and Chunk Hash (Cold Path)
 Integrity uses two layers (Section 9, decision 2):
@@ -223,6 +224,7 @@ The error class is the first failure in this order. Implementations MUST NOT mer
 | `UncausalPlanError` | plan clock fails the causal assertion |
 | `ReplayDetectedError` | non-increasing `sequence_number` or stale clock in the same session |
 | `InvalidSessionError` | zero or mismatched `session_nonce` |
+| `GapDetected` | reorder window expired before missing chunk `N` (event, not a rejection) |
 | `UnknownFieldError` | wire message contains an unknown field number at Core validation (`validate_chunk`) |
 | `InvalidFrameChecksumError` | hot-path CRC32C/xxHash64 checksum mismatch |
 | `StaleLeaseError` | heartbeat lease expired (`D2`) |
@@ -309,6 +311,9 @@ All tests start red. A test is only green when it checks the rule above, not a m
 | P1-T30 | Stale/mismatched Pong | wrong sequence, wrong node, remote monotonic time in future | ignored; lease not renewed |
 | P1-T31 | No lease before first Pong | new channel | starts in Tier 0; does not actuate |
 | P1-T32 | Injectable clock only | advance fake monotonic clock; change wall clock | lease follows fake monotonic clock only |
+| P1-T33 | Reorder within window | `N+1` arrives before `N` within `Δt_reorder` | both delivered in sequence order; no `GapDetected`; `samples_lost` unchanged |
+| P1-T34 | Reorder window expiry | `N` never arrives before `Δt_reorder` (or `K_chunks` bound) | `N` dropped; `GapDetected` emitted; `samples_lost` incremented; `N+1` released; degradation rules evaluated |
+| P1-T35 | Reorder window collapse | node in `K2` or `M`, out-of-order chunk arrives | window is `0 ms`; chunk dropped immediately with no wait |
 
 **Test location (normative once the Phase 1 workspace exists):** Python tests in `python/tests/test_v3_transport_phase1.py` and `python/tests/test_v3_vector_clock.py`; Rust unit/integration tests in `crates/nios-proto/tests/` and `crates/nios-core/tests/`. Until the workspace move, they may live under `tests/` with the `v3_phase1` prefix. Test names keep the `P1-Txx` identifiers in their docstrings or comments.
 
@@ -322,7 +327,7 @@ All tests start red. A test is only green when it checks the rule above, not a m
 
 ---
 
-## 9. Design Decisions (Closed) and Remaining Open Question
+## 9. Design Decisions (Closed)
 
 ### 9.1 Resolved Decisions
 
@@ -332,6 +337,4 @@ All tests start red. A test is only green when it checks the rule above, not a m
 4. **Big-endian support in alpha.1 — software simulation is enough.** A unit test with a byte-swapped buffer (P1-T04) satisfies the acceptance gate. No big-endian CI runner is required for alpha.1.
 5. **Protobuf unknown fields — preserve in transit, reject at Core.** Intermediate gRPC proxies and telemetry collectors MAY preserve unknown fields for forward compatibility. The Core validator (`validate_chunk`) MUST reject them fail-closed with `UnknownFieldError`.
 6. **Golden vector authority — Python generates, Rust validates.** Python produces the canonical vectors in `tests/data/golden_vectors_v3.json` with a frozen schema via a deterministic script. The vectors are committed. `crates/nios-proto` and `crates/nios-core` MUST consume the same files and validate bit-for-bit.
-
-### 9.2 Remaining Open Question
-- **Reorder window:** strict rejection in Phase 1 is specified. If the stream layer later needs a bounded reorder window, the window size and its interaction with `ReplayDetectedError` need a contract revision.
+7. **Reorder window — bounded, fail-closed, drop-oldest.** In closed-loop BCI, latency is the main constraint, so the stream layer MUST NOT use unbounded retransmission or head-of-line blocking. The bound is `Δt_reorder <= 20 ms`, or at most `K_chunks = 2` chunks for `10 ms` chunks. If `N` arrives inside the window, chunks are re-emitted in canonical sequence order. If the timer expires: `N` is declared lost, `GapDetected` is emitted, `samples_lost` increases, `N+1` is released to the decoder at once and the degradation state machine evaluates `K1`/`K2` with the v2.x rules. In `K2` or `M`, the window collapses to `0 ms` and every out-of-order chunk is dropped immediately. Wiring and tests: Sections 5.1, 6.1, 8 (`P1-T33`–`P1-T35`).
