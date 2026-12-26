@@ -2,7 +2,7 @@
   <img src="logo.png" alt="Logo do NIOS — Neural Interface Operating System" width="420">
 </p>
 
-# 🧠 NIOS v2.25.0 — Neural Interface Operating System
+# 🧠 NIOS v3.0.0 — Neural Interface Operating System
 
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
-[![Tests](https://img.shields.io/badge/tests-1374%20passed-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-1409%20passed-brightgreen)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)](tests/)
 [![Apoie o projeto](https://img.shields.io/badge/Apoie%20o%20projeto-Pix%20%7C%20BMC-ff69b4?style=flat-square)](docs/SUPPORT.md)
 
@@ -18,7 +18,7 @@
 
 ---
 
-> **NIOS (Neural Interface Operating System)** é um sistema operacional conceitual para simbiose cérebro–computador. A v2.0 implementa uma camada de software que media a comunicação entre o sistema nervoso humano e módulos de inteligência artificial, funcionando como um **coprocessador cognitivo**: o biológico fica com consciência, intuição, percepção e valores; a IA fica com raciocínio lógico, memória digital, computação e recuperação de conhecimento.
+> **NIOS (Neural Interface Operating System)** é um sistema operacional conceitual para simbiose cérebro–computador. A plataforma implementa uma camada de software que media a comunicação entre o sistema nervoso humano e módulos de inteligência artificial, funcionando como um coprocessador cognitivo: o componente biológico preserva sua autonomia e suas faculdades cognitivas originais — consciência, percepção, intuição, raciocínio, memória, criatividade, tomada de decisão e valores —, enquanto a inteligência artificial atua como uma camada complementar de ampliação cognitiva, oferecendo recursos adicionais de raciocínio lógico, memória digital, processamento computacional e recuperação de conhecimento.
 By Paul Gonçalves
 ---
 
@@ -61,7 +61,7 @@ afirmações de hardware e uso ao vivo como trabalho em andamento.
 | Campo | Valor |
 |-------|-------|
 | **Nome** | NIOS — Neural Interface Operating System |
-| **Versão** | 2.25.0 |
+| **Versão** | 3.0.0 |
 | **Descrição** | Sistema operacional para simbiose cérebro–computador, mediando comunicação entre o sistema nervoso humano e módulos de IA |
 | **Problema resolvido** | Falta de uma camada de software padronizada para traduzir sinais neurais em ações cognitivas digitais, com segurança, privacidade e isolamento de usuário |
 | **Público-alvo** | Pesquisadores de BCI, desenvolvedores de interfaces neurais, neurocientistas computacionais, entusiastas de IA cognitiva |
@@ -734,7 +734,7 @@ print(f'Gerados {len(signals)} canais de {len(signals[0])} amostras cada')
 python -m build
 
 # Instalação em produção
-pip install dist/nios-2.25.0-py3-none-any.whl
+pip install dist/nios-3.0.0-py3-none-any.whl
 ```
 
 ---

@@ -201,3 +201,9 @@ Fora de escopo: hardware físico, micro-containers, rodada científica cara, "te
 - [x] Whitepaper refinado: baseline ao nível de chance, enquadramento pré-regulatório SaMD e escopo empírico dos testes.
 - [x] CHANGELOG, ROADMAP, `IMPLEMENTATION_ROADMAP_v2.md` e versão 2.25.0 atualizados; 1269 testes.
 - [ ] Release v2.25.0 (tag/push/publicação) — pendente de autorização explícita.
+
+## v3.0.0 — The Distributed & Autonomous BCI OS (GA)
+
+- [x] Fases 1–4 implementadas: transporte Protobuf v3 e vector clocks, hyperscanning multi-sujeito, workspace Rust/PyO3 com paridade, fuzzing de caos, custódia Merkle RFC 6962 e veto Ed25519.
+- [x] 1.409 testes coletados e aprovados; quality gate `result: ok`.
+- [x] Preparação local de release v3.0.0 (bump de versão, READMEs, CHANGELOG e roadmaps).

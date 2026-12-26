@@ -12,6 +12,39 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [3.0.0] — 2026-12-26
+
+### 🚀 Major Architectural Shift: The Distributed & Autonomous BCI OS
+A versão **v3.0.0** representa o maior salto arquitetural do NIOS, evoluindo de um runtime determinístico em processo único para um **Sistema Operacional Neural Distribuído, Multi-Sujeito e Tolerante a Partições de Rede**, com núcleo de alta performance em Rust, interoperabilidade PyO3 e preservação total de 100% dos contratos científicos da v2.x.
+
+#### 1. Transporte Sub-milissegundo & Protocolo de Fio Protobuf v3 (Fase 1)
+- **`proto/neural_stream.proto`:** Esquema canônico em Protocol Buffers v3 para chunks neurais contíguos float32 C-order, sinais de veto de emergência, heartbeats e acks.
+- **Álgebra de Vector Clocks:** Ordenação causal estrita de eventos neurais entre múltiplos dispositivos assíncronos (happens-before ≺, concorrência ∥, merges determinísticos e asserção causal de planos).
+- **Invariantes D1 e D2:** Parada de emergência imediata por veto biológico (D1) e monitoramento de lease de atuação com expiração estrita (D2, > 100 ms).
+- **Buffer de Reordenação:** Tolerância a jitter de rede (≤ 20 ms, drop-oldest fail-closed) com colapso para 0 ms em estados degradados K2/M.
+
+#### 2. Motor de Hyperscanning & Sincronização Multi-Sujeito (Fase 2)
+- **`MultiSubjectSyncEngine`:** Emparelhamento determinístico de múltiplos fluxos neurais assíncronos (S1, S2, …, SM) com ancoragem no suporte comum G, compensação de drift temporal por OLS e tolerância Δt_sync ≤ 25 ms.
+- **Quórum Anti-Split-Brain (D3):** Regra normativa estrita exigindo maioria ativa (Q > 0,5) calculada sobre M_configured para autorizar a execução de planos de Nível ≥ 2.
+- **Alinhamento Euclidiano Estendido (EA_multi):** Extração de matriz de co-covariância inter-cerebral Σ_joint ∈ R^(C1+C2)×(C1+C2) e branqueamento Riemanniano por sujeito com piso EA_EIGENVALUE_FLOOR = 10^-2.
+
+#### 3. Workspace Rust, Bindings PyO3 & Paridade 0-Skip (Fase 3 & 3.1)
+- **`crates/nios-proto` & `crates/nios-core`:** Workspace modular em Rust com geração de stubs via `prost-build` e implementação do núcleo de transporte, relógios vetoriais, CRC32C, buffers de anel e reordenação.
+- **Bindings PyO3 (`nios.v3._core`):** Módulo nativo compilado expondo os tipos e regras Rust para Python com paridade diferencial verificada (N=256, seed 42) e 0 skips no CI dedicado `rust-parity.yml`.
+- **Camada de Compatibilidade v2.x:** `InProcessStreamAdapter` e utilitário `upgrade_config` garantindo transição transparente de código legado.
+
+#### 4. Fuzzing de Caos Distribuído, Custódia Merkle & Veto Ed25519 (Fase 4)
+- **Fuzzer de Caos (D3 & D4):** 128 cenários estocásticos de partição de rede provando que nenhum plano Tier ≥ 2 executa sem quórum, e 64 testes de imunidade contra ataques de replay e sessões forjadas.
+- **Custódia Merkle RFC 6962 (D6):** Encadeamento de auditoria BIDS/DHF com prefixos `0x00`/`0x01`, raiz vazia `SHA256("")`, provas de inclusão e protocolo gossip determinístico com isolamento imediato em estado M sob divergência de hash (`CustodyDivergenceError`).
+- **Verificação Assíncrona Ed25519 (D1):** Assinatura criptográfica de 64 bytes sobre o payload canônico do `VetoSignal` para destravamento auditado do latch (`reset_latch`), mantendo a parada física de emergência (Tier 0) estritamente imediata.
+- **`reports/chaos_v3.json`:** Relatório canônico do benchmark de caos distribuído versionado com rastreabilidade total.
+
+#### 5. Métricas do Quality Gate
+- **Total de Testes:** 1.409 coletados, 1.409 aprovados (0 skips).
+- **Cobertura Global:** ≥ 94,0% (16.098 statements cobertos).
+- **Tipagem Estrita:** `mypy --strict` 100% limpo em 132 arquivos de código.
+- **Linter & Formatação:** `ruff check` 100% limpo.
+
 ## [2.25.0] — 2026-12-24
 
 ### Corrigido — Integridade Científica & Blindagem do CI (Auditoria Lee2019 N=20 → N=5)

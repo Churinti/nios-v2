@@ -329,3 +329,9 @@ Contrato em `docs/specs/PAPER_BUILD_CONTRACT_v2.md`.
 - [x] Manifesto com 17 geradas + 2 pendentes (`fig-roc-detection`, `fig-topomap`) e `tests/test_paper_build.py` atualizado.
 - [x] Whitepaper refinado (baseline chance-level, SaMD pré-regulatório, 770 exemplos de amostragem generativa).
 - [ ] Release v2.25.0 (tag/push/publicação) — pendente de autorização explícita.
+
+## v3.0.0 — The Distributed & Autonomous BCI OS (GA)
+
+- [x] Fases 1–4 implementadas e verdes.
+- [x] 1.409 testes coletados e aprovados; quality gate `result: ok`.
+- [x] Preparação local de release v3.0.0 concluída.
