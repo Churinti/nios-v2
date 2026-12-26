@@ -4,7 +4,7 @@
 
 # 🧠 NIOS v3.0.1 — Neural Interface Operating System
 
-[![DOI](https://zenodo.org/badge/1501108070.svg)](https://zenodo.org/badge/latestdoi/1501108070)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25667127.svg)](https://doi.org/10.5281/zenodo.25667127)
 
 [![Python Version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)

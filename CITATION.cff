@@ -4,6 +4,7 @@ title: "NIOS - Neural Interface Operating System"
 version: 3.0.1
 date-released: "2026-12-26"
 license: MIT
+doi: 10.5281/zenodo.25667127
 repository-code: "https://github.com/Churinti/nios"
 authors:
   - family-names: "NIOS Team"
@@ -31,3 +32,4 @@ preferred-citation:
     - family-names: "NIOS Team"
   year: 2026
   url: "https://github.com/Churinti/nios"
+  doi: 10.5281/zenodo.25667127
