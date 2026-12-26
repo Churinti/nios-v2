@@ -7,7 +7,8 @@ license: MIT
 doi: 10.5281/zenodo.25667127
 repository-code: "https://github.com/Churinti/nios"
 authors:
-  - family-names: "NIOS Team"
+  - family-names: "Gonçalves"
+    given-names: "Paul"
     email: "team@nios.dev"
 keywords:
   - brain-computer interface
@@ -29,7 +30,8 @@ preferred-citation:
   title: "NIOS - Neural Interface Operating System"
   version: 3.0.1
   authors:
-    - family-names: "NIOS Team"
+    - family-names: "Gonçalves"
+      given-names: "Paul"
   year: 2026
   url: "https://github.com/Churinti/nios"
   doi: 10.5281/zenodo.25667127
