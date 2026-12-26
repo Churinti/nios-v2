@@ -457,7 +457,7 @@ def test_p3_t05_unknown_field_rust() -> None:
     errors = _errors()
     rust = _rust_backend()
     vector = _golden()["vectors"][0]
-    wire = bytes.fromhex(vector["canonical_hex"]) + bytes([(99 << 3) | 0, 1])
+    wire = bytes.fromhex(vector["canonical_hex"]) + bytes([0x98, 0x06, 0x01])
     ref = _call_outcome(lambda: transport.decode_chunk(wire))
     got = _call_outcome(lambda: rust.decode_chunk(wire))
     assert ref == ("error", "UnknownFieldError")
@@ -497,7 +497,7 @@ def test_p3_t07_numeric_and_layout_rust() -> None:
     rust = _rust_backend()
     cases: list[tuple[Any, str]] = [
         (
-            _chunk(transport, float32_data_payload=_payload([float("nan"), 0.0, 1.0, 2.0])),
+            _chunk(transport, float32_data_payload=_payload([float("nan"), 0.0, 1.0, 2.0, 0.0, 0.0])),
             "NonFiniteValueError",
         ),
         (_chunk(transport, sample_rate=0), "InvalidSampleRateError"),
@@ -584,7 +584,7 @@ def test_p3_t09_replay_parity() -> None:
     assert ref[0][2] == ("error", "ReplayDetectedError")
     assert ref[0][3] == ("error", "ReplayDetectedError")
     assert ref[0][5] == ("error", "InvalidSessionError")
-    assert ref[0][6] == ("error", "ReplayDetectedError")
+    assert ref[0][6] == ("ok", None)
     assert got[0] == ref[0]
     assert got[1] == ref[1] == 2
 

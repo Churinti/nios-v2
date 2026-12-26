@@ -5,6 +5,9 @@ use std::collections::{BTreeMap, VecDeque};
 
 use sha2::{Digest, Sha256};
 
+#[cfg(feature = "python")]
+mod python;
+
 pub const UINT64_MAX: u64 = u64::MAX;
 pub const LEASE_TIMEOUT_MS: u64 = 100;
 pub const SAFE_TIER: u8 = 0;

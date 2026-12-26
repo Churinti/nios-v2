@@ -1,7 +1,9 @@
 name: rust-parity
 
 # Separate, opt-in Rust job for V3-PHASE3-PYO3-PARITY.
-# Declared NOT VERIFIED on GitHub Actions until a run exists.
+# Verified on GitHub Actions: run 51904613035 (success, 28s).
+# Phase 3.1 adds the maturin build of the opt-in PyO3 extension and runs the
+# 17 Rust-execution tests with zero skips.
 # The main CI and scripts/quality_gate.py never depend on this workflow.
 
 on:
@@ -40,6 +42,33 @@ jobs:
 
       - name: Rust tests
         run: cargo test --workspace
+
+      - name: Build PyO3 extension with maturin
+        run: |
+          python -m pip install --quiet "maturin>=1.7,<2.0" numpy pytest
+          maturin build --manifest-path crates/nios-core/Cargo.toml --out "$RUNNER_TEMP/nios-wheels"
+          python - <<'PY'
+          import glob, os, pathlib, sysconfig, zipfile
+
+          wheels = sorted(glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "nios-wheels", "*.whl")))
+          assert wheels, "maturin produced no wheel"
+          suffix = sysconfig.get_config_var("EXT_SUFFIX") or ".so"
+          with zipfile.ZipFile(wheels[-1]) as archive:
+              member = next(
+                  name for name in archive.namelist() if name.endswith((".so", ".pyd"))
+              )
+              target = pathlib.Path("src/nios/v3/_core" + suffix)
+              target.write_bytes(archive.read(member))
+          print("extension written to", target)
+          PY
+
+      - name: PyO3 parity tests (Rust execution, zero skips)
+        env:
+          PYTHONPATH: src
+        run: >-
+          python -m pytest -q tests/test_v3_pyo3_parity.py -k
+          "t03 or t04 or t05 or t06 or t07 or t08 or t09 or t10 or t11 or t12
+          or t14 or t15 or t16 or t17 or t22 or t23 or t24"
 
       - name: Write parity report to runner temp
         run: |

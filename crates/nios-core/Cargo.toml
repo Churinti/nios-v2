@@ -5,8 +5,17 @@ edition = "2021"
 license = "MIT"
 description = "NIOS v3 vector clocks, validation, replay, D1/D2 state and bounded buffers."
 
+[lib]
+name = "nios_core"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+python = ["dep:pyo3"]
+
 [dependencies]
 nios-proto = { path = "../nios-proto" }
 prost = "0.12"
 sha2 = "0.10"
 crc32c = "0.6"
+pyo3 = { version = "0.23", features = ["extension-module", "abi3-py310"], optional = true }

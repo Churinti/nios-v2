@@ -6,6 +6,9 @@ __pycache__/
 .coverage
 htmlcov/
 target/
+src/nios/v3/_core*.pyd
+src/nios/v3/_core*.so
+src/nios/v3/_core*.dylib
 *.egg-info/
 build/
 dist/

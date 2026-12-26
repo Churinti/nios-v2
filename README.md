@@ -10,8 +10,8 @@
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fchurinti%2Fnios--v2-blue?logo=docker)](https://github.com/Churinti/nios-v2/pkgs/container/nios-v2)
 [![Ruff](https://img.shields.io/badge/linter-ruff-ff6b35.svg)](https://github.com/astral-sh/ruff)
 [![Mypy Strict](https://img.shields.io/badge/typing-mypy%20strict-blueviolet)](https://www.mypy-lang.org/)
-[![Tests](https://img.shields.io/badge/tests-1269%20passed-brightgreen)](tests/)
-[![Coverage](https://img.shields.io/badge/coverage-93%25-brightgreen)](tests/)
+[![Tests](https://img.shields.io/badge/tests-1374%20passed-brightgreen)](tests/)
+[![Coverage](https://img.shields.io/badge/coverage-94%25-brightgreen)](tests/)
 [![Support the project](https://img.shields.io/badge/Support%20the%20project-Pix%20%7C%20BMC-ff69b4?style=flat-square)](docs/SUPPORT.md)
 
 **Language:** English · [Português (BR)](README.pt-BR.md)
@@ -136,6 +136,8 @@ nios-v2/
 ├── requirements.txt            # Required dependencies
 ├── README.md                   # This file
 ├── .github/workflows/ci.yml    # CI pipeline (ruff + mypy + pytest)
+├── .github/workflows/rust-parity.yml  # Separate opt-in Rust CI job (not used by quality_gate.py)
+├── crates/                     # Rust workspace (v3 opt-in): nios-proto, nios-core (PyO3 cdylib behind feature `python`)
 ├── docs/specs/                 # Technical specifications (14 RFCs)
 │   ├── AGENTIC_INTEGRATION_CONTRACT_v2.md
 │   ├── ARCHITECTURE_FREEZE_v2.md
@@ -194,7 +196,7 @@ nios-v2/
 │   ├── benchmark_eegbci.py          # Benchmark on PhysioNet EEGBCI
 │   ├── validate_ea_physionet.py     # EA validation on PhysionetMI (v2.11)
 │   └── quality_gate.py              # Single quality gate (v2.11)
-├── tests/                      # 1269 collected tests (1269 passed, 0 skipped)
+├── tests/                      # 1374 collected tests (1374 passed, 0 skipped with the Rust extension; 17 skipped without it)
 │   ├── test_basic.py
 │   ├── test_benchmark.py
 │   ├── test_firewall.py
@@ -795,14 +797,30 @@ pytest tests/test_basic.py -v
 | Unit | `tests/test_interop.py` | EEG-BIDS: full tree, export of JSON/encrypted, NPZ and frame/event roundtrip |
 | Unit | `tests/test_operational_v211.py` | v2.11: latency, abstention, quality, EA profile, drift, pure EEG mode, hybrid selector, LSL `read_window`, factory, recording/replay and quality gate |
 | Unit | `tests/test_future_v212.py` | v2.12: guided calibration, protected subject profile, confidence (ECE/Brier/temperature), short window, encrypted EA and abstention in the closed loop |
+| Unit/Differential | `tests/test_v3_pyo3_parity.py` | v3 PyO3 parity: Python reference vs `nios.v3._core` (wire, validation, vector clocks, replay, lease, reorder, ring buffer); 17 tests need the compiled extension and skip without it |
 
 ### Expected result
 
 ```
-1269 collected, 1269 passed in ~74s (0 skipped)
+1374 collected, 1374 passed in ~100s (0 skipped with the Rust extension)
 ```
 
+Without the compiled extension (pure-Python install), 17 Rust-execution tests are skipped and the quality gate still passes.
+
 Network/dataset tests are opt-in: the suite runs offline and the real benchmark is run by script.
+
+### Optional Rust core (v3)
+
+The Python implementation is the default and the only backend used by `scripts/quality_gate.py`. The Rust workspace (`crates/nios-proto`, `crates/nios-core`) is opt-in: the PyO3 extension `nios.v3._core` must be built explicitly.
+
+```bash
+# Build the extension (requires Rust and maturin) and place it next to the Python package
+maturin build --manifest-path crates/nios-core/Cargo.toml --out dist-rs
+# Extract the wheel's .so/.pyd to src/nios/v3/_core<EXT_SUFFIX>, then:
+PYTHONPATH=src pytest tests/test_v3_pyo3_parity.py -q   # 35 passed, 0 skipped
+```
+
+The separate workflow `.github/workflows/rust-parity.yml` runs `cargo fmt`, `cargo clippy`, `cargo test --workspace`, builds the extension and runs the Rust-execution tests with zero skips. It never gates the Python CI.
 
 To measure coverage:
 
@@ -810,10 +828,10 @@ To measure coverage:
 pytest tests/ --cov=src/nios --cov-report=term
 ```
 
-Current coverage: **93.13%** (gate `--cov-fail-under=93` in CI and in the local command below).
+Current coverage: **94%** (1024 missing lines, gate `--cov-fail-under=93` in CI and in the local command below).
 
 ```bash
-pytest tests/ --cov=src --cov-fail-under=92 -q
+pytest tests/ --cov=src --cov-fail-under=93 -q
 ```
 
 ---
