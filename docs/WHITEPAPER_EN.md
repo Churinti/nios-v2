@@ -1,20 +1,20 @@
 # NIOS v3.0.0 — Technical and Scientific Whitepaper
 
 > **Neural Interface Operating System — Human-AI Cognitive Coprocessor**
-> Version 3.0.0 · Closing date: 2026-12-26 · MIT License
+> Version 3.0.1 · Closing date: 2026-12-26 · MIT License
 > Format: technical preprint (IEEE / arXiv style)
 
 ---
 
 ## Title
 
-**NIOS v3.0.0 — Neural Interface Operating System: Empirical Validation of v2.x and Distributed Architecture**
+**NIOS v3.0.1 — Neural Interface Operating System: Empirical Validation of v2.x and Distributed Architecture**
 
 ---
 
 ## Abstract
 
-NIOS v3.0.0 evolves NIOS into a **Distributed, Multi-Subject, Network-Partition-Tolerant Neural Operating System**, with a high-performance Rust core, PyO3 bindings, Protobuf v3 transport, vector clocks, hyperscanning, RFC 6962 Merkle custody, and Ed25519 veto. This whitepaper preserves and delimits the empirical results of v2.x in Sections 1-6 and Appendix A: neural decoding validated on real EEG, online operation, cognitive security, and the Language SLM. The distributed contributions of v3.0 appear in the synchronized tables at the end and in `reports/chaos_v3.json`. Real hardware (OpenBCI) and closed-loop use on a living person remain pending.
+NIOS v3.0.1 evolves NIOS into a **Distributed, Multi-Subject, Network-Partition-Tolerant Neural Operating System**, with a high-performance Rust core, PyO3 bindings, Protobuf v3 transport, vector clocks, hyperscanning, RFC 6962 Merkle custody, and Ed25519 veto. This whitepaper preserves and delimits the empirical results of v2.x in Sections 1-6 and Appendix A: neural decoding validated on real EEG, online operation, cognitive security, and the Language SLM. The distributed contributions of v3.0 appear in the synchronized tables at the end and in `reports/chaos_v3.json`. Real hardware (OpenBCI) and closed-loop use on a living person remain pending.
 
 **Keywords:** brain-computer interface; motor imagery; Riemannian geometry; Euclidean alignment; information transfer rate; BCI inefficiency; process sandbox; meta-scheduler; language SLM.
 
@@ -454,4 +454,4 @@ Reports in `reports/` (JSON with protocol, seeds, versions). Tests: 815+ passing
 ---
 
 *Generated from reports in `reports/` and code in `src/nios/`.
-NIOS v3.0.0 · MIT License.*
+NIOS v3.0.1 · MIT License.*

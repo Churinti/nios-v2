@@ -12,6 +12,18 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 
 
+## [3.0.1] — 2026-12-26
+
+### Patch — Consistência pós-renomeação, citação e whitepaper em inglês
+
+- Repositório referenciado como `Churinti/nios` em README.md, README.pt-BR.md e docs/WHITEPAPER.md (badge de CI e comando de clone).
+- Adicionado `CITATION.cff` com metadados do projeto para citação e arquivamento no Zenodo.
+- Adicionada versão em inglês do whitepaper em `docs/WHITEPAPER_EN.md`.
+- Versão bumped para 3.0.1 em pyproject.toml, `nios.__version__`, crates, fallbacks de relatório e CITATION.cff.
+
+### Verificação
+- Working tree limpo; commits locais prontos para push/tag.
+
 ## [3.0.0] — 2026-12-26
 
 ### 🚀 Major Architectural Shift: The Distributed & Autonomous BCI OS

@@ -335,3 +335,10 @@ Contrato em `docs/specs/PAPER_BUILD_CONTRACT_v2.md`.
 - [x] Fases 1–4 implementadas e verdes.
 - [x] 1.409 testes coletados e aprovados; quality gate `result: ok`.
 - [x] Preparação local de release v3.0.0 concluída.
+
+## v3.0.1 — Consistência pós-renomeação e citação (patch)
+
+- [x] READMEs e whitepaper alinhados para `Churinti/nios`.
+- [x] `CITATION.cff` adicionado.
+- [x] Whitepaper em inglês (`docs/WHITEPAPER_EN.md`).
+- [x] Bump de versão para 3.0.1.

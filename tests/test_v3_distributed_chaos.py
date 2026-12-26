@@ -150,7 +150,7 @@ def _veto(**overrides: Any) -> Any:
 
 def _provenance() -> dict[str, Any]:
     return {
-        "nios_version": "3.0.0",
+        "nios_version": "3.0.1",
         "config_hash": "a" * 64,
         "commit": "b" * 40,
         "seed": 42,

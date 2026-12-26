@@ -1,20 +1,20 @@
-# NIOS v3.0.0 — Whitepaper Técnico e Científico
+# NIOS v3.0.1 — Whitepaper Técnico e Científico
 
 > **Neural Interface Operating System — Coprocessador Cognitivo Humano–IA**
-> Versão 3.0.0 · Data de fechamento: 2026-12-26 · Licença MIT
+> Versão 3.0.1 · Data de fechamento: 2026-12-26 · Licença MIT
 > Formato: preprint técnico (estilo IEEE / arXiv)
 
 ---
 
 ## Título
 
-**NIOS v3.0.0 — Neural Interface Operating System: Empirical Validation of v2.x and Distributed Architecture**
+**NIOS v3.0.1 — Neural Interface Operating System: Empirical Validation of v2.x and Distributed Architecture**
 
 ---
 
 ## Resumo (Abstract)
 
-O NIOS v3.0.0 evolui o NIOS para um **Sistema Operacional Neural Distribuído,
+O NIOS v3.0.1 evolui o NIOS para um **Sistema Operacional Neural Distribuído,
 Multi-Sujeito e Tolerante a Partições de Rede**, com núcleo de alta performance
 em Rust, bindings PyO3, transporte Protobuf v3, vector clocks, hyperscanning,
 custódia Merkle RFC 6962 e veto Ed25519. Este whitepaper preserva e delimita os
@@ -624,7 +624,7 @@ passando, cobertura 93%, ruff e mypy limpos. CI: `.github/workflows/ci.yml`.
 ---
 
 *Gerado a partir dos relatórios em `reports/` e do código em `src/nios/`.
-NIOS v3.0.0 · Licença MIT.*
+NIOS v3.0.1 · Licença MIT.*
 
 
 ## Tabelas sincronizadas (canônicas)

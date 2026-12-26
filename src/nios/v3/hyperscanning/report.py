@@ -109,7 +109,7 @@ def _nios_version() -> str:
     try:
         return metadata.version("nios")
     except metadata.PackageNotFoundError:  # pragma: no cover - editable installs
-        return "3.0.0"
+        return "3.0.1"
 
 
 def _environment() -> dict[str, str]:

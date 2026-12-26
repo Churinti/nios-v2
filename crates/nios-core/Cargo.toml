@@ -1,6 +1,6 @@
 [package]
 name = "nios-core"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2021"
 license = "MIT"
 description = "NIOS v3 vector clocks, validation, replay, D1/D2 state and bounded buffers."
