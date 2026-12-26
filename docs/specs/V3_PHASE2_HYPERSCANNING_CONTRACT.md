@@ -89,8 +89,8 @@ a_i = t̄ - b_i q̄
 
 - With fewer than 2 chunks the map is the nominal `b_i = 1 / f_i` and `a_i = t_0`.
 - Drift ratio `r_i = b_i * f_i - 1`. If `|r_i| > r_max` (default `1e-3`, i.e. 1000 ppm), the engine emits `DriftToleranceExceededWarning` and marks subject `i` degraded to `K1` (fail-closed).
-- **Common grid.** The aligned window is sampled on the common grid `t_g = t_ref + g / f_common`, `g = 0..T-1`, `T = round(W * f_common)`. For each subject and each `t_g`, the sample index is `q = (t_g - a_i) / b_i`. When `q` falls strictly between two observed samples `l < q < h`, the value is linear interpolation: `x(t_g) = x_l + (q - l)(x_h - x_l)`. When `q` is outside the observed range of the chunk pair, no extrapolation is allowed: the window is rejected with `InsufficientOverlapError`.
-- **Overlap.** The common support of all paired chunks MUST cover at least `overlap_min * W`; otherwise `InsufficientOverlapError`.
+- **Anchor window and common support.** The anchor window has duration `W` and starts at `t_A`. The common support of the pair is `G = [g_start, g_end)` with `g_start = max_i t_start_i` and `g_end = g_start + min(W, min_i (t_end_i - t_start_i))`, where `t_end_i = t_start_i + n_samples_i / f_i`. The overlap fraction is `|G| / W` and MUST be at least `overlap_min`; otherwise the pair is rejected with `InsufficientOverlapError`.
+- **Common grid.** The aligned window is sampled on `t_g = g_start + g / f_common`, `g = 0..T-1`, with `T = round(|G| * f_common)`. For each subject and each `t_g`, the sample index is `q = (t_g - a_i) / b_i`. When `q` falls strictly between two observed samples `l < q < h`, the value is linear interpolation: `x(t_g) = x_l + (q - l)(x_h - x_l)`. When `q` is outside the observed range of the chunk pair, no extrapolation is allowed: the window is rejected with `InsufficientOverlapError`.
 - Linear interpolation is causal and deterministic. The common grid exists for temporal alignment of windows and time-domain covariance only. Phase 2 MUST NOT claim fine spectral invariance or that resampled signals preserve band power above `f_common / 2`.
 
 ### 3.4 Output
@@ -238,9 +238,9 @@ For `JointArbitrator.submit_plan(plan, triggers)` the first failure in this orde
 
 1. **Session and identity:** non-zero `session_nonce` matching the active session; known participants; non-empty plan id (`InvalidSessionError`, `UnknownSubjectError`, `InvalidConfigurationError`).
 2. **Veto terminal check:** if any veto was applied to the session, reject with `SessionVetoedError`.
-3. **Causal assertion:** §6.1 (`UncausalPlanError`).
-4. **Degradation check:** `State_col` is `M` (`DegradationAbortError`).
-5. **D3 quorum:** for `risk_tier >= TIER_2_REVERSIBLE`, `Q > 0.5` (§4.2, `QuorumUnavailableError`).
+3. **Degradation check:** `State_col` is `M` (`DegradationAbortError`).
+4. **D3 quorum:** for `risk_tier >= TIER_2_REVERSIBLE`, `Q > 0.5` (§4.2, `QuorumUnavailableError`).
+5. **Causal assertion:** §6.1 (`UncausalPlanError`). The plan clock MUST contain every subject that appears as a plan participant or as a trigger sender; dominance is checked on those subjects (a missing participant or missing trigger key fails closed).
 6. **State freshness:** the FSM snapshot used in step 4–5 MUST be the current snapshot; a stale snapshot is invalid (`InvalidConfigurationError`). This step is checked before any actuator dispatch, not as a retryable afterthought.
 
 All errors are fail-closed: a rejected plan produces no actuator command and no side effects.

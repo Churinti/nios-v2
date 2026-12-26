@@ -164,8 +164,12 @@ ignore = ["S101", "S311"]
 "scripts/generate_v3_golden_vectors.py" = ["TRY003", "PLR0913", "RUF001"]
 # Fase RED v3: contrato normativo com limiares, IDs P1-Txx e múltiplos asserts.
 "tests/test_v3_transport.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415"]
+# Fase RED v3 (Fase 2): contrato de hyperscanning com limiares, IDs P2-Txx e asserts múltiplos.
+"tests/test_v3_hyperscanning.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415", "S101"]
 # Transporte v3: mensagens de erro normativas da taxonomia do contrato.
 "src/nios/v3/transport/*.py" = ["TRY003"]
+# Hyperscanning v3: mensagens normativas, limiares de contrato e construtores com muitos parâmetros.
+"src/nios/v3/hyperscanning/*.py" = ["TRY003", "PLR2004", "PLR0912", "PLR0913", "PLR0915"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nios"]
