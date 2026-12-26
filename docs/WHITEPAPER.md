@@ -1,40 +1,28 @@
-# NIOS v2 — Whitepaper Técnico e Científico
+# NIOS v3.0.0 — Whitepaper Técnico e Científico
 
 > **Neural Interface Operating System — Coprocessador Cognitivo Humano–IA**
-> Versão 2.14.0 · Data de fechamento: 2026-12-19 · Licença MIT
+> Versão 3.0.0 · Data de fechamento: 2026-12-26 · Licença MIT
 > Formato: preprint técnico (estilo IEEE / arXiv)
 
 ---
 
 ## Título
 
-**NIOS v2: A Cognitive Coprocessor for Brain–Computer Symbiosis — Empirical
-Validation, Negative Results, and OS-Level Cognitive Security**
+**NIOS v3.0.0 — Neural Interface Operating System: Empirical Validation of v2.x and Distributed Architecture**
 
 ---
 
 ## Resumo (Abstract)
 
-O NIOS v2 é uma camada de software para simbiose cérebro–computador, com três
-pilares verificáveis: (i) **decodificação neural validada em EEG real** com
-protocolo sem vazamento (LOSO, permutação, bootstrap); (ii) **operação online
-real** com persistência de calibração, gate de artefatos (piscada/EMG) e
-atualização incremental (EMA) da Euclidean Alignment; (iii) **arquitetura
-modular segura** com kernel cognitivo, sandbox por subprocesso e firewall com
-audit log imutável. Este whitepaper consolida os resultados empíricos até a
-v2.14.0, incluindo quatro contribuições não triviais: (a) a Euclidean
-Alignment por sujeito (e não global) é a chave do salto de 0,5000 para 0,7041
-em imagética motora no BNCI2014_001; (b) o **paradoxo do ITR multiclasse**:
-um modelo 4-classes com acurácia menor (0,483) entrega +39,5% mais bits por
-minuto (5,44 bits/min) que o binário (0,709, 3,9 bits/min); (c) a **autópsia
-do Lee2019**: o teto de κ≈0,20 é o teto biológico da coorte ingênua (BCI-
-inefficiency), não um defeito do decodificador; (d) **segurança cognitiva em
-nível de SO**: sandbox de processo real com PEP 578, handshake 2FA para
-estimulação neural e meta-escalonador multi-objetivo (Conf × Lat × Cost ×
-Energy). A hipótese do domínio do prior foi testada e falsificada em 4
-experimentos independentes. O pipeline de EA + Riemann (MDM) está validado e
-opera no limite teórico dos dados. Hardware real (OpenBCI) e uso fechado em
-pessoa viva permanecem pendentes.
+O NIOS v3.0.0 evolui o NIOS para um **Sistema Operacional Neural Distribuído,
+Multi-Sujeito e Tolerante a Partições de Rede**, com núcleo de alta performance
+em Rust, bindings PyO3, transporte Protobuf v3, vector clocks, hyperscanning,
+custódia Merkle RFC 6962 e veto Ed25519. Este whitepaper preserva e delimita os
+resultados empíricos da v2.x nas Seções 1–6 e no Apêndice A: decodificação
+neural validada em EEG real, operação online, segurança cognitiva e Language
+SLM. As contribuições distribuídas da v3.0 aparecem nas tabelas sincronizadas
+ao final e no relatório `reports/chaos_v3.json`. Hardware real (OpenBCI) e uso
+fechado em pessoa viva permanecem pendentes.
 
 **Palavras-chave:** brain-computer interface; motor imagery; Riemannian
 geometry; Euclidean alignment; information transfer rate; BCI inefficiency;
@@ -636,7 +624,7 @@ passando, cobertura 93%, ruff e mypy limpos. CI: `.github/workflows/ci.yml`.
 ---
 
 *Gerado a partir dos relatórios em `reports/` e do código em `src/nios/`.
-NIOS v2.14.0 · Licença MIT.*
+NIOS v3.0.0 · Licença MIT.*
 
 
 ## Tabelas sincronizadas (canônicas)

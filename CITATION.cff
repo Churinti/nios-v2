@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "NIOS - Neural Interface Operating System"
+version: 3.0.0
+date-released: "2026-12-26"
+license: MIT
+repository-code: "https://github.com/Churinti/nios"
+authors:
+  - family-names: "NIOS Team"
+    email: "team@nios.dev"
+keywords:
+  - brain-computer interface
+  - neural interface
+  - BCI
+  - cognitive OS
+  - OpenBCI
+  - ONNX
+  - Riemannian geometry
+  - Euclidean alignment
+abstract: >-
+  NIOS is a Neural Interface Operating System (BCI) providing a neural API,
+  Riemannian Euclidean Alignment, quality gate, and scientific validation.
+  Version 3.0.0 adds a distributed, multi-subject, network-partition-tolerant
+  architecture with Rust core, PyO3 bindings, Protobuf v3 transport, vector
+  clocks, hyperscanning, RFC 6962 Merkle custody, and Ed25519 veto.
+preferred-citation:
+  type: software
+  title: "NIOS - Neural Interface Operating System"
+  version: 3.0.0
+  authors:
+    - family-names: "NIOS Team"
+  year: 2026
+  url: "https://github.com/Churinti/nios"
