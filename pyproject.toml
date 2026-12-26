@@ -51,6 +51,9 @@ dev = [
     "pandas>=2.0.0",
     "pybv>=0.7.0",
     "streamlit>=1.30.0",
+    # rpds-py 2026.12+ traz stubs .pyi com sintaxe PEP 695, que o mypy rejeita
+    # com python_version=3.11; manter a linha anterior até o alvo do mypy subir.
+    "rpds-py<2026.12",
 ]
 bci = [
     "pyserial>=3.5.0",

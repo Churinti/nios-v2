@@ -532,14 +532,26 @@ def test_validate_reports_dir_meta_and_tampering(tmp_path: Path) -> None:
     assert any("reports mismatch" in e for e in meta_errors)
     assert any("invalid seed/resamples/created_at" in e for e in meta_errors)
 
+    tolerated = _copy_reports_root(tmp_path / "tolerated")
+    tolerated_path = tolerated / "reports" / lee_name
+    tolerated_report = json.loads(tolerated_path.read_text(encoding="utf-8"))
+    pvalue = float(tolerated_report["wilcoxon_pvalue"])
+    tolerated_report["wilcoxon_pvalue"] = pvalue + pvalue * 1e-9
+    tolerated_path.write_text(
+        json.dumps(tolerated_report, indent=2) + "\n", encoding="utf-8"
+    )
+    assert validate_reports_dir(tolerated) == []
+
     tampered = _copy_reports_root(tmp_path / "tampered")
     report_path = tampered / "reports" / lee_name
     report = json.loads(report_path.read_text(encoding="utf-8"))
     report["wilcoxon_pvalue"] = 0.5
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     tampered_errors = validate_reports_dir(tampered)
-    assert any("not bit-wise reproducible" in e for e in tampered_errors)
-    assert any("differs from regenerated report" in e for e in tampered_errors)
+    assert any(
+        e.startswith(f"{lee_name}:") and "wilcoxon_pvalue differs from regenerated report" in e
+        for e in tampered_errors
+    )
 
     tampered_summary = _copy_reports_root(tmp_path / "tampered_sum")
     summary_path = tampered_summary / "reports" / summary_name
@@ -548,5 +560,6 @@ def test_validate_reports_dir_meta_and_tampering(tmp_path: Path) -> None:
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     summary_errors = validate_reports_dir(tampered_summary)
     assert any(
-        "summary" in e and "not bit-wise reproducible" in e for e in summary_errors
+        e.startswith(f"{summary_name}:") and "correction differs from regenerated report" in e
+        for e in summary_errors
     )

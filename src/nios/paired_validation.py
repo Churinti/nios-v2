@@ -36,6 +36,11 @@ WIDE_CI_THRESHOLD = 0.30
 CI_LEVEL = 0.95
 CI_WIDTH_TOLERANCE = 1e-9
 SUMMARY_FILENAME = "paired_validation_summary.json"
+# Tolerância para métricas de ponto flutuante regeneradas entre plataformas
+# (diferença de 1 ulp em funções de cauda do scipy). Metadados, contagens,
+# status e estrutura continuam exigindo igualdade exata.
+NUMERIC_REL_TOL = 1e-5
+NUMERIC_ABS_TOL = 1e-8
 
 _TOKEN_RE = re.compile(r"^[a-z0-9_]+$")
 EXCLUSION_REASONS = ("missing_baseline", "missing_ea", "insufficient_sessions")
@@ -1115,8 +1120,56 @@ def validate_report_integrity(
     return errors
 
 
-def _read_normalized(path: Path) -> str:
-    return path.read_text(encoding="utf-8").replace("\r\n", "\n")
+def _values_match(expected: Any, actual: Any) -> bool:
+    """Compara valor regenerado com valor gravado.
+
+    Estrutura, chaves, inteiros, booleanos, strings e null exigem igualdade
+    exata. Métricas de ponto flutuante aceitam tolerância numérica estrita
+    (``rel_tol=1e-5``, ``abs_tol=1e-8``) para permitir diferenças de ulp
+    entre plataformas.
+    """
+    if isinstance(expected, dict):
+        return (
+            isinstance(actual, dict)
+            and expected.keys() == actual.keys()
+            and all(_values_match(expected[key], actual[key]) for key in expected)
+        )
+    if isinstance(expected, list):
+        return (
+            isinstance(actual, list)
+            and len(expected) == len(actual)
+            and all(
+                _values_match(item, other)
+                for item, other in zip(expected, actual, strict=True)
+            )
+        )
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return expected is actual
+    if isinstance(expected, int) and isinstance(actual, int):
+        return expected == actual
+    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
+        return math.isclose(
+            float(expected),
+            float(actual),
+            rel_tol=NUMERIC_REL_TOL,
+            abs_tol=NUMERIC_ABS_TOL,
+        )
+    return type(expected) is type(actual) and expected == actual
+
+
+def _report_differences(
+    expected: dict[str, Any], actual: dict[str, Any]
+) -> list[str]:
+    """Lista campos cujo valor gravado diverge do regenerado."""
+    fields = list(expected)
+    fields.extend(key for key in actual if key not in expected)
+    return [
+        field
+        for field in fields
+        if field not in expected
+        or field not in actual
+        or not _values_match(expected[field], actual[field])
+    ]
 
 
 def _load_json_object(path: Path, label: str, errors: list[str]) -> dict[str, Any] | None:
@@ -1181,38 +1234,20 @@ def _validate_summary(
         resamples=resamples,
         created_at=created_at,
     )
-    summary_path = root / "reports" / SUMMARY_FILENAME
-    _expect(
-        render_report_json(regenerated["summary"]) == _read_normalized(summary_path),
-        f"{SUMMARY_FILENAME}: not bit-wise reproducible",
-        errors,
-    )
+    for field in _report_differences(regenerated["summary"], summary):
+        errors.append(f"{SUMMARY_FILENAME}: {field} differs from regenerated report")
     for report in regenerated["reports"]:
         key = (report["dataset"], report["cohort"])
         if key not in loaded:
             continue
         path = root / "reports" / report_filename(*key)
-        _expect(
-            render_report_json(report) == _read_normalized(path),
-            f"{path.name}: not bit-wise reproducible",
-            errors,
-        )
         actual = loaded[key]
-        for field in (
-            "wilcoxon_pvalue",
-            "permutation_pvalue",
-            "holm_adjusted_pvalue",
-            "status",
-        ):
-            _expect(
-                actual.get(field) == report[field],
-                f"{path.name}: {field} differs from regenerated report",
-                errors,
-            )
+        for field in _report_differences(report, actual):
+            errors.append(f"{path.name}: {field} differs from regenerated report")
 
 
 def validate_reports_dir(root: Path) -> list[str]:
-    """Valida schema, integridade e reprodutibilidade bit-wise dos relatórios."""
+    """Valida schema, integridade e reprodutibilidade numérica dos relatórios."""
     errors: list[str] = []
     try:
         records = export_records(root)
