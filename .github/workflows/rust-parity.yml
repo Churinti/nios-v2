@@ -1,0 +1,52 @@
+name: rust-parity
+
+# Separate, opt-in Rust job for V3-PHASE3-PYO3-PARITY.
+# Declared NOT VERIFIED on GitHub Actions until a run exists.
+# The main CI and scripts/quality_gate.py never depend on this workflow.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-parity:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/cargo-target
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install Protoc (Protobuf Compiler)
+        uses: arduino/setup-protoc@v3
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Format check
+        run: cargo fmt --check
+
+      - name: Clippy deny warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Rust tests
+        run: cargo test --workspace
+
+      - name: Write parity report to runner temp
+        run: |
+          cargo test --workspace -- --nocapture > "$RUNNER_TEMP/rust-parity-report.json"
+          test -s "$RUNNER_TEMP/rust-parity-report.json"
+
+      # This job must never write or commit inside reports/ (read-only guard).
+      - name: Ensure rust job leaves canonical artifacts untouched
+        run: |
+          git status --porcelain -- reports/
+          test -z "$(git status --porcelain -- reports/)"

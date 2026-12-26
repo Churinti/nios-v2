@@ -166,10 +166,17 @@ ignore = ["S101", "S311"]
 "tests/test_v3_transport.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415"]
 # Fase RED v3 (Fase 2): contrato de hyperscanning com limiares, IDs P2-Txx e asserts múltiplos.
 "tests/test_v3_hyperscanning.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415", "S101"]
+# Fase RED v3 (Fase 3): contrato de paridade PyO3 com IDs P3-Txx, subprocessos controlados e helpers.
+"tests/test_v3_pyo3_parity.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415", "S101", "S603", "S607"]
 # Transporte v3: mensagens de erro normativas da taxonomia do contrato.
 "src/nios/v3/transport/*.py" = ["TRY003"]
 # Hyperscanning v3: mensagens normativas, limiares de contrato e construtores com muitos parâmetros.
 "src/nios/v3/hyperscanning/*.py" = ["TRY003", "PLR2004", "PLR0912", "PLR0913", "PLR0915"]
+# Fase 3: mensagens normativas da taxonomia do contrato e parâmetros de contrato.
+"src/nios/v3/bridge/*.py" = ["TRY003"]
+"src/nios/v3/parity/*.py" = ["TRY003", "PLR2004"]
+"src/nios/v3/compat/*.py" = ["TRY003", "PLR2004", "PLR0913"]
+"src/nios/v3/hyperscanning/report.py" = ["TRY003", "PLR2004", "E501", "PLR0911", "PLR0912", "PLR0913"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nios"]

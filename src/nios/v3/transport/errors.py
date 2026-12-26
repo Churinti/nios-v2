@@ -1,6 +1,7 @@
 """Normative fail-closed error taxonomy for the Phase 1 transport contract.
 
 Names follow Section 6.1 of docs/specs/V3_PHASE1_TRANSPORT_CONTRACT.md.
+Phase 3 adds the bridge, parity and report errors (V3-PHASE3-PYO3-PARITY).
 """
 
 from __future__ import annotations
@@ -66,20 +67,50 @@ class StaleLeaseError(TransportError):
     """Heartbeat lease expired (D2)."""
 
 
+class RustCoreUnavailableError(TransportError):
+    """Rust backend was requested explicitly but nios.v3._core is not built."""
+
+
+class UnsupportedBackendError(TransportError):
+    """Backend name is not python or rust."""
+
+
+class ParityMismatchError(TransportError):
+    """Python and Rust disagree on one differential case (case index is reported)."""
+
+
+class GoldenVectorMismatchError(TransportError):
+    """Golden vector file or manifest hash does not match the frozen contract."""
+
+
+class InvalidReportSchemaError(TransportError):
+    """Report violates nios-hyperscanning-report v1 schema or provenance rules."""
+
+
+class CanonicalReportGuardError(TransportError):
+    """Non-canonical run tried to write inside reports/."""
+
+
 __all__ = [
+    "CanonicalReportGuardError",
+    "GoldenVectorMismatchError",
     "InvalidChannelLayoutError",
     "InvalidFrameChecksumError",
     "InvalidPayloadLengthError",
+    "InvalidReportSchemaError",
     "InvalidSampleRateError",
     "InvalidSessionError",
     "InvalidTelemetryError",
     "InvalidTimestampError",
     "InvalidVectorClockError",
     "NonFiniteValueError",
+    "ParityMismatchError",
     "ReplayDetectedError",
+    "RustCoreUnavailableError",
     "StaleLeaseError",
     "TransportError",
     "UncausalPlanError",
     "UnknownFieldError",
+    "UnsupportedBackendError",
     "VectorClockOverflowError",
 ]

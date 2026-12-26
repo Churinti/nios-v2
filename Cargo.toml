@@ -1,0 +1,7 @@
+[workspace]
+# Phase 3 Rust workspace (V3-PHASE3-PYO3-PARITY). Python reference lives in src/nios.
+members = [
+    "crates/nios-proto",
+    "crates/nios-core",
+]
+resolver = "2"

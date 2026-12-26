@@ -1,0 +1,80 @@
+{
+  "commit": "70bbcfa49bc0fd27b71e2bdf1277a30fc3361e6f",
+  "config": {
+    "common_rate_hz": 500.0,
+    "config_hash": "b86bed6810380aee63963197a16c65ebef0d20f5107a20f617974779f87c3d74",
+    "drift_window_chunks": 8,
+    "ea_eigenvalue_floor": 0.01,
+    "k1": 2,
+    "k2": 5,
+    "m": 3,
+    "overlap_min": 0.8,
+    "protocol": "canonical-hyperscanning-v1",
+    "r_max": 0.001,
+    "seed": 0,
+    "sync_tolerance_ms": 25.0,
+    "window_ms": 40.0
+  },
+  "contract": "V3-PHASE2-HYPERSCANNING",
+  "environment": {
+    "cpu": "AMD64",
+    "numpy": "2.2.6",
+    "os": "Windows 10",
+    "python": "3.13.4"
+  },
+  "metrics": {
+    "aligned_covariance_sha256": "a97ae704db646636eff8a04c4cc684baca146f986eb7ce8484b05fc4ca24b8b6",
+    "coherence": {
+      "band_hz": [
+        8.0,
+        12.0
+      ],
+      "descriptive_only": true,
+      "method": "hilbert-plv+welch-msc",
+      "sample_rate_hz": 500.0,
+      "value": 0.9994871141057532,
+      "window_s": 0.5
+    },
+    "covariance_sha256": "c793b65ea11e03eaf60e48ea669b04b864c11985f0b283bdfb61a683e4acabe5",
+    "plv": {
+      "band_hz": [
+        8.0,
+        12.0
+      ],
+      "descriptive_only": true,
+      "method": "hilbert-plv+welch-msc",
+      "sample_rate_hz": 500.0,
+      "value": 0.9974941865029665,
+      "window_s": 0.5
+    },
+    "quorum_decisions": {
+      "accepted": 0,
+      "rejected": 0
+    },
+    "samples_lost": 0,
+    "sync_timeouts": 0
+  },
+  "nios_version": "2.13.0",
+  "outcome": {
+    "notes": [
+      "test_baseline=1339 (1269 v2.25.0 + 35 phase1 + 35 phase2); phase3=35",
+      "n_differential=256; seed=42; golden_vectors_schema=v3-phase1.0",
+      "analytic_extension=coherence_plv descriptive only; no new invariant",
+      "figures_promoted=none",
+      "latency_claims=none (not measured in this harness run)"
+    ],
+    "status": "passed"
+  },
+  "schema": "nios-hyperscanning-report",
+  "schema_version": 1,
+  "topology": {
+    "common_rate_hz": 500.0,
+    "kind": "star",
+    "m_configured": 2,
+    "subjects": [
+      "s1",
+      "s2"
+    ],
+    "window_ms": 40.0
+  }
+}
