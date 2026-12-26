@@ -68,6 +68,7 @@ CANONICAL_REPORTS = (
 )
 PHASE1_NODEIDS = ("tests/test_v3_transport.py::", "tests/test_v3_hyperscanning.py::")
 N_P3 = 35
+N_P4 = 35
 BASELINE_TOTAL = 1339  # 1269 (v2.25.0) + 35 (Phase 1) + 35 (Phase 2)
 SESSION_NONCE = 0x9E3779B97F4A7C15
 UINT64_MAX = (1 << 64) - 1
@@ -1021,7 +1022,7 @@ def test_p3_t25_v2_baseline_intact(collected_nodeids: list[str]) -> None:
 
 
 def test_p3_t26_no_double_count(collected_nodeids: list[str]) -> None:
-    """P3-T26: every baseline node ID is collected exactly once; total is 1339 + N_P3."""
+    """P3-T26: every baseline node ID is collected once; total is 1339 + N_P3 + N_P4."""
     manifest = json.loads(BASELINE_NODEIDS_PATH.read_text(encoding="utf-8"))
     counts: dict[str, int] = {}
     for nodeid in collected_nodeids:
@@ -1030,10 +1031,14 @@ def test_p3_t26_no_double_count(collected_nodeids: list[str]) -> None:
         assert counts.get(nodeid, 0) == 1, nodeid
     duplicated = sorted(nodeid for nodeid, count in counts.items() if count > 1)
     assert duplicated == []
-    assert len(collected_nodeids) == BASELINE_TOTAL + N_P3
-    assert len(set(collected_nodeids)) == BASELINE_TOTAL + N_P3
+    assert len(collected_nodeids) == BASELINE_TOTAL + N_P3 + N_P4
+    assert len(set(collected_nodeids)) == BASELINE_TOTAL + N_P3 + N_P4
     p3_ids = [nodeid for nodeid in collected_nodeids if "test_v3_pyo3_parity.py::" in nodeid]
     assert len(p3_ids) == N_P3
+    p4_ids = [
+        nodeid for nodeid in collected_nodeids if "test_v3_distributed_chaos.py::" in nodeid
+    ]
+    assert len(p4_ids) == N_P4
 
 
 def test_p3_t27_in_process_adapter() -> None:
@@ -1395,8 +1400,11 @@ def test_p3_t35_canonical_reports_revalidated(
     )
     assert status.returncode == 0, status.stderr
     lines = {line.strip() for line in status.stdout.splitlines() if line.strip()}
-    # The Phase 3 report is new in this change set; no existing report may change.
-    assert lines <= {"?? reports/hyperscanning_benchmark.json"}, lines
+    # Phase 3 and Phase 4 reports are new; no existing report may change.
+    assert lines <= {
+        "?? reports/hyperscanning_benchmark.json",
+        "?? reports/chaos_v3.json",
+    }, lines
 
     for name in CANONICAL_REPORTS:
         (tmp_path / name).write_text(

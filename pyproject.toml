@@ -171,6 +171,8 @@ ignore = ["S101", "S311"]
 "tests/test_v3_hyperscanning.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415", "S101"]
 # Fase RED v3 (Fase 3): contrato de paridade PyO3 com IDs P3-Txx, subprocessos controlados e helpers.
 "tests/test_v3_pyo3_parity.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415", "S101", "S603", "S607"]
+# Fase RED v3 (Fase 4): contrato de chaos distribuído com IDs P4-Txx, subprocessos e helpers.
+"tests/test_v3_distributed_chaos.py" = ["E501", "PLR2004", "PLR0913", "PLR0915", "TRY003", "ARG001", "PLC0415", "S101", "S105", "S106", "S603", "S607"]
 # Transporte v3: mensagens de erro normativas da taxonomia do contrato.
 "src/nios/v3/transport/*.py" = ["TRY003"]
 # Hyperscanning v3: mensagens normativas, limiares de contrato e construtores com muitos parâmetros.
@@ -180,6 +182,10 @@ ignore = ["S101", "S311"]
 "src/nios/v3/parity/*.py" = ["TRY003", "PLR2004"]
 "src/nios/v3/compat/*.py" = ["TRY003", "PLR2004", "PLR0913"]
 "src/nios/v3/hyperscanning/report.py" = ["TRY003", "PLR2004", "E501", "PLR0911", "PLR0912", "PLR0913"]
+# Fase 4: mensagens normativas e parâmetros de contrato em chaos, custody e crypto.
+"src/nios/v3/chaos/*.py" = ["TRY003", "PLR2004", "E501", "PLR0912", "PLR0913", "PLR0915"]
+"src/nios/v3/custody/*.py" = ["TRY003", "PLR2004", "E501", "PLR0912"]
+"src/nios/v3/crypto/*.py" = ["TRY003"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nios"]

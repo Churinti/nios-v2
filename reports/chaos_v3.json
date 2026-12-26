@@ -1,0 +1,58 @@
+{
+  "commit": "f3bf8d066525862d8e121f06e23ea9cd932a9d82",
+  "config": {
+    "config_hash": "1b3357465f5d6daf37fb02c1dd89398af83c8423172f6ac2f50008045170f408",
+    "ed25519_curve": "ed25519",
+    "k1": 2,
+    "k2": 5,
+    "m": 3,
+    "n_chaos": 128,
+    "n_replay": 64,
+    "protocol": "canonical-chaos-v3",
+    "quorum_threshold": 0.5,
+    "seed": 42
+  },
+  "contract": "V3-PHASE4-DISTRIBUTED-CHAOS",
+  "environment": {
+    "cpu": "AMD64",
+    "numpy": "2.2.6",
+    "os": "Windows 10",
+    "python": "3.13.4"
+  },
+  "metrics": {
+    "chaos_cases": 128,
+    "ed25519_rejected": 1,
+    "ed25519_verified": 1,
+    "forged_signatures_rejected": 21,
+    "gossip_divergences": 0,
+    "latency_claims": "none",
+    "merkle_roots_checked": 4,
+    "quorum_rejections": 234,
+    "replay_rejections": 22,
+    "safety_violations": 0,
+    "veto_immediate_stops": 1
+  },
+  "nios_version": "2.13.0",
+  "outcome": {
+    "notes": [
+      "verification by generative sampling; not a formal proof",
+      "simulated in-memory network; no clinical claim",
+      "no latency claim: not measured in this harness run",
+      "no new figure promoted"
+    ],
+    "status": "passed"
+  },
+  "schema": "nios-chaos-v3-report",
+  "schema_version": 1,
+  "topology": {
+    "kind": "star",
+    "n_configured": 5,
+    "nodes": [
+      "n1",
+      "n2",
+      "n3",
+      "n4",
+      "n5"
+    ]
+  }
+}

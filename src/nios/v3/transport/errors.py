@@ -91,8 +91,30 @@ class CanonicalReportGuardError(TransportError):
     """Non-canonical run tried to write inside reports/."""
 
 
+class ReplayAttackError(TransportError):
+    """D4: replayed or regressive sequence/clock in a session (Phase 4)."""
+
+
+class StaleSessionError(TransportError):
+    """D4: zero, mismatched or forked session nonce in a session (Phase 4)."""
+
+
+class CustodyChainError(TransportError):
+    """D6: malformed custody entry or broken prev_hash chain (Phase 4)."""
+
+
+class CustodyDivergenceError(TransportError):
+    """D6: Merkle root divergence between peers; the node isolates at M."""
+
+
+class SignatureVerificationError(TransportError):
+    """D1: Ed25519 signature or key registry verification failed (Phase 4)."""
+
+
 __all__ = [
     "CanonicalReportGuardError",
+    "CustodyChainError",
+    "CustodyDivergenceError",
     "GoldenVectorMismatchError",
     "InvalidChannelLayoutError",
     "InvalidFrameChecksumError",
@@ -105,9 +127,12 @@ __all__ = [
     "InvalidVectorClockError",
     "NonFiniteValueError",
     "ParityMismatchError",
+    "ReplayAttackError",
     "ReplayDetectedError",
     "RustCoreUnavailableError",
+    "SignatureVerificationError",
     "StaleLeaseError",
+    "StaleSessionError",
     "TransportError",
     "UncausalPlanError",
     "UnknownFieldError",

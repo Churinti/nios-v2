@@ -138,6 +138,35 @@ def build_agentic_benchmark(reports_dir: Path) -> str:
     return head
 
 
+def build_chaos_v3(reports_dir: Path) -> str:
+    payload = _read_json(reports_dir / "chaos_v3.json")
+    if payload is None:
+        return "_Relatório canônico indisponível: `chaos_v3.json`._"
+    metrics = payload.get("metrics", {})
+    if not isinstance(metrics, dict):
+        metrics = {}
+    rows = [
+        ["Casos de caos", metrics.get("chaos_cases", "—")],
+        ["Violações de segurança", metrics.get("safety_violations", "—")],
+        ["Rejeições de quórum", metrics.get("quorum_rejections", "—")],
+        ["Rejeições de replay", metrics.get("replay_rejections", "—")],
+        [
+            "Assinaturas forjadas rejeitadas",
+            metrics.get("forged_signatures_rejected", "—"),
+        ],
+        ["Raízes Merkle verificadas", metrics.get("merkle_roots_checked", "—")],
+        ["Divergências de gossip", metrics.get("gossip_divergences", "—")],
+        ["Paradas imediatas de veto", metrics.get("veto_immediate_stops", "—")],
+        ["Assinaturas Ed25519 verificadas", metrics.get("ed25519_verified", "—")],
+        ["Assinaturas Ed25519 rejeitadas", metrics.get("ed25519_rejected", "—")],
+    ]
+    head = _table(["Métrica", "Valor"], rows)
+    claims = metrics.get("latency_claims")
+    if isinstance(claims, str):
+        head = f"{head}\n\n_Alegações de latência: `{claims}`._"
+    return head
+
+
 def build_quality_baseline(reports_dir: Path) -> str:
     payload = _read_json(reports_dir / "quality_baseline.json")
     if payload is None:
@@ -166,6 +195,7 @@ BUILDERS: dict[str, Any] = {
     "chaos-benchmark": build_chaos_benchmark,
     "agentic-benchmark": build_agentic_benchmark,
     "quality-baseline": build_quality_baseline,
+    "chaos-v3": build_chaos_v3,
 }
 
 

@@ -26,6 +26,7 @@ SYNC_REPORTS = [
     "chaos_benchmark.json",
     "agentic_benchmark.json",
     "quality_baseline.json",
+    "chaos_v3.json",
 ]
 
 FIGURE_REPORTS = [

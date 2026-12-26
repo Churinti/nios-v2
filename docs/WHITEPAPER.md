@@ -262,13 +262,7 @@ sessão 2. k ∈ {0, 10, 20, 40}, kappa_blend=10.
 A suíte de propriedades usa `hypothesis` com orçamento fixo por teste: 60
 exemplos nos fuzzers agêntico e de stream (5 e 2 testes) e 50 exemplos no fuzzer
 de fusão (7 testes), com `derandomize=True`. Isso soma 770 exemplos gerados
-por execução (5×60 + 2×60 + 7×50). O Chaos Benchmark complementa essa
-verificação com 22 cenários de falhas injetadas em ambiente simulado. Isso é
-**verificação por amostragem generativa** (*property-based testing*), não prova
-formal, verificação exaustiva ou verificação estática de equivalência de
-modelos: um oráculo aprovado é evidência empírica para o espaço de entrada
-declarado nas estratégias, e um exemplo reprovado é um bug. As propriedades e
-o escopo estão em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md`.
+por execução (5×60 + 2×60 + 7×50). O Chaos Benchmark complementa essa verificação com 22 cenários de falhas injetadas em ambiente simulado. A Fase 4 estende essa verificação com 128 casos de caos distribuído (D3) e 64 casos de replay/forgery (D4), com seed fixa 42, custódia Merkle RFC 6962 (D6) e verificação Ed25519 do veto (D1), registrados em `reports/chaos_v3.json`. Isso é **verificação por amostragem generativa** (*property-based testing*), não prova formal, verificação exaustiva ou verificação estática de equivalência de modelos: um oráculo aprovado é evidência empírica para o espaço de entrada declarado nas estratégias, e um exemplo reprovado é um bug. As propriedades e o escopo estão em `docs/specs/PROPERTY_TESTING_CONTRACT_v2.md`.
 
 ---
 
@@ -568,9 +562,8 @@ pessoa viva permanecem pendentes (V3).
   As figuras de calibração e de Fitts usam os relatórios canônicos
   `reports/calibration_benchmark.json` (BNCI2014_001, 5 sujeitos, sessões 1->2)
   e `reports/fitts_benchmark.json` (benchmark sintético declarado no contrato).
-- Os benchmarks agêntico e de chaos avaliam comportamentos em ambiente
-  simulado, com 13 e 22 cenários; são evidência empírica de engenharia, não
-  validação clínica nem prova formal de segurança.
+- Os benchmarks agêntico e de chaos avaliam comportamentos em ambiente simulado, com 13 e 22 cenários; são evidência empírica de engenharia, não validação clínica nem prova formal de segurança.
+- Os resultados da Fase 4 (`reports/chaos_v3.json`) vêm de simulação em memória com seed fixa: partições, drops, jitter, reordenação, replay/forgery, custódia Merkle e Ed25519. São verificação por amostragem generativa, não prova formal, e não fazem alegação clínica nem de latência medida.
 - Os relatórios científicos não registram `config_hash` nem `commit`; no
   manifesto de figuras esses campos constam como `not_recorded`.
 
@@ -717,3 +710,23 @@ Latência por passo (ms): média `0.351602`, p95 `0.930309`.
 | window_length_2s_kappa | reports/window_length_bnci.json | summary.2.mean_kappa | 0.2 | — |
 | window_length_4s_accuracy | reports/window_length_bnci.json | ['summary', '4.004', 'mean_accuracy'] | 0.65 | — |
 <!-- NIOS-SYNC:END quality-baseline -->
+
+
+## Tabelas sincronizadas (canônicas)
+
+<!-- NIOS-SYNC:BEGIN chaos-v3 -->
+| Métrica | Valor |
+| --- | --- |
+| Casos de caos | 128 |
+| Violações de segurança | 0 |
+| Rejeições de quórum | 234 |
+| Rejeições de replay | 22 |
+| Assinaturas forjadas rejeitadas | 21 |
+| Raízes Merkle verificadas | 4 |
+| Divergências de gossip | 0 |
+| Paradas imediatas de veto | 1 |
+| Assinaturas Ed25519 verificadas | 1 |
+| Assinaturas Ed25519 rejeitadas | 1 |
+
+_Alegações de latência: `none`._
+<!-- NIOS-SYNC:END chaos-v3 -->
